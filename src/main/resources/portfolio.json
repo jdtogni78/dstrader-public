@@ -28,5 +28,5 @@
   "cashTarget":  0.15,
   "cashReserveTarget": 0.02,
   "rebalancePeriod": 60,
-  "lastRebalance": "2021-03-25"
+  "lastRebalance": "20210325"
 }

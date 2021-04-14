@@ -37,6 +37,11 @@ public class StockInfo {
         this.symbol = contract.symbol();
     }
 
+    public void resetPrice() {
+        price = 0;
+        priceType = null;
+    }
+
     public void setPrice(double price, TickType priceType) {
         boolean change = false;
         if (this.priceType != null) {

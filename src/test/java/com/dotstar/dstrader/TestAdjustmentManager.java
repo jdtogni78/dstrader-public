@@ -2,6 +2,7 @@ package com.dotstar.dstrader;
 
 import com.dotstar.dstrader.portfolio.AdjustmentManager;
 import com.dotstar.dstrader.portfolio.Portfolio;
+import com.dotstar.dstrader.portfolio.SimulatedOrderExecutor;
 import com.dotstar.dstrader.portfolio.StockInfo;
 import com.ib.client.Order;
 import org.testng.Assert;
@@ -179,19 +180,45 @@ public class TestAdjustmentManager {
     @DataProvider(name="execPlan")
     public Object[][] dpExecPlan() {
         return new Object[][]{
-                //       {symb, mktval, price, pos, action, qty, executed}, totalCash, reserveTarget, cashRequired, reserve
-                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "BUY",  2, true}},  100.0, 0.00, 100.0,   0.0},
-                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "BUY",  2, false}}, 122.0, 0.10, 100.0,  22.2},
-                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "BUY",  2, true}},  123.0, 0.10, 100.0,  22.3},
-                {new Object[][]{{"SOXL", 100.0, 50.0, 1.0, "SELL", 2, true}},  122.0, 0.10,   0.0,  22.2},
-                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "SELL", 2, true}},    0.0, 1.00,   0.0, 100.0},
+                //       {symb, mktval, price, pos, action, qty, executed},
+                //       totalCash, reserveTarget, cashRequired, reserve, left
+                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "BUY",  2, true,  4.0}},
+                        100.0, 0.00, 100.0,   0.0,   0.0},
+                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "BUY",  2, false, 2.0}},
+                        122.0, 0.10, 100.0,  22.2, 122.0},
+                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "BUY",  2, true,  4.0}},
+                        123.0, 0.10, 100.0,  22.3,  23.0},
+                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "SELL", 2, true,  0.0}},
+                        122.0, 0.10,   0.0,  22.2, 222.0},
+                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "SELL", 2, true,  0.0}},
+                        0.0, 1.00,   0.0, 100.0, 100.0},
         };
     }
 
-    @Test(dataProvider = "execPlan")
+    @DataProvider(name="execPlanFail")
+    public Object[][] dpExecPlanFail() {
+        return new Object[][]{
+                //       {symb, mktval, price, pos, action, qty, executed},
+                //       totalCash, reserveTarget, cashRequired, reserve, left
+                {new Object[][]{{"SOXL", 100.0,100.0, 1.0, "SELL", 2, false, 2.0}},
+                        122.0, 0.10,   0.0,  22.2, 122.0},
+                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "SELL2", 2, true,  0.0}},
+                        0.0, 1.00,   0.0, 100.0, 100.0},
+        };
+    }
+
+    @Test(dataProvider = "execPlanFail", expectedExceptions = Exception.class)
+    public void testPlanExecutionFail(Object[][] stocks,
+                                  double totalCash, double cashReserveTarget,
+                                  double cashRequired, double cashReserve, double cashLeft)
+            throws Exception {
+        testPlanExecution(stocks, totalCash, cashReserveTarget, cashRequired, cashReserve, cashLeft);
+    }
+
+        @Test(dataProvider = "execPlan")
     public void testPlanExecution(Object[][] stocks,
                                   double totalCash, double cashReserveTarget,
-                                  double cashRequired, double cashReserve)
+                                  double cashRequired, double cashReserve, double cashLeft)
             throws Exception {
         LocalDate dt = LocalDate.now().plusDays(-1);
         Portfolio p = new Portfolio();
@@ -200,17 +227,25 @@ public class TestAdjustmentManager {
         p.setNextUpdate(dt);
         List<StockOrder> plan = createPlan(stocks, p);
 
-        AdjustmentManager am = new AdjustmentManager(p);
+        AdjustmentManager am = p.getAdjustmentManager();
+        SimulatedOrderExecutor executor = new SimulatedOrderExecutor(p);
+        am.setExecutor(executor);
+
         System.out.println(am.jsonPlan(plan));
         Assert.assertEquals(am.calculateCashRequired(plan), cashRequired);
         Assert.assertEquals(Math.round((p.getCashReserve() - cashReserve) * 100.0), 0);
+
         am.executePlan(plan);
+        Assert.assertEquals(p.getCashValue(), cashLeft);
+
         for (StockOrder stockOrder : plan) {
             for (Object[] stock : stocks) {
                 String symbol= (String) stock[0];
                 if (symbol.equals(stockOrder.stockInfo.getSymbol())) {
                     boolean executed = (boolean) stock[6];
+                    double position = (double) stock[7];
                     Assert.assertEquals(stockOrder.started, executed);
+                    Assert.assertEquals(p.getStockInfoBySymbol(symbol).getPosition(), position);
                 }
             }
         }

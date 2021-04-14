@@ -8,7 +8,6 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Set;
 
 public class HistoryManager {
     private Portfolio portfolio;
@@ -19,20 +18,40 @@ public class HistoryManager {
         this.portfolio = portfolio;
     }
 
-    public void simulateRebalancePeriod(int periods) {
-        LocalDate today = LocalDate.now();
-        LocalDate start = today.minusDays((periods + 1) * portfolio.getRebalancePeriod());
-        portfolio.setLastRebalance(PortfolioUtils.dateTimeFormatter.format(start));
+    public void simulateRebalancePeriod(LocalDate start, int periods) throws Exception {
+        portfolio.setLastRebalance(PortfolioUtils.dateFormatter.format(start));
         portfolio.getAdjustmentManager().calculateNextUpdate();
+        int days = portfolio.getRebalancePeriod()*periods;
+
+        for (int day = 0; day < days; day++) {
+            LocalDate today = start.plusDays(day);
+            portfolio.setProcessingDate(today);
+            System.out.println("*** SIM DAY " + day + " " + PortfolioUtils.dateFormatter.format(today));
+
+            portfolio.resetPrices();
+            updateHistory(today);
+
+            AdjustmentManager am = portfolio.getAdjustmentManager();
+            am.run();
+        }
     }
 
-    public void updateHistory(LocalDateTime when) {
+    public void updateHistory(String when) {
         historyUpdated = false;
         PortfolioUtils.waitAndRetry(() -> (historyUpdated), () -> {requestHistory(when);});
     }
 
-    public void requestHistory(LocalDateTime when) {
+    public void updateHistory(LocalDate when) {
+        String queryTime = PortfolioUtils.dateFormatter.format(when) + " 16:00:00";
+        updateHistory(queryTime);
+    }
+
+    public void updateHistory(LocalDateTime when) {
         String queryTime = PortfolioUtils.dateTimeFormatter.format(when);
+        updateHistory(queryTime);
+    }
+
+    public void requestHistory(String queryTime) {
         portfolio.getStocks().forEach(stockInfo -> {
             completed.put(stockInfo.getId(), false);
             System.out.println(stockInfo.getId() + " " + stockInfo.getSymbol());
@@ -44,13 +63,12 @@ public class HistoryManager {
     }
 
     public void historicalData(int reqId, Bar bar) {
-        portfolio.getStocks().forEach(stockInfo -> {
-            if (stockInfo.getId() == reqId) {
-                System.out.println("historicalData reqId = " + reqId + ", bar = " + bar.time() + " " + bar.close());
-                stockInfo.setPrice(bar.close());
-                completed.put(stockInfo.getId(), true);
-            }
-        });
+        StockInfo stockInfo = portfolio.getStocksInfoById(reqId);
+        if (stockInfo != null) {
+            System.out.println("historicalData reqId = " + reqId + ", bar = " + bar.time() + " " + bar.close());
+            stockInfo.setPrice(bar.close());
+            completed.put(stockInfo.getId(), true);
+        }
     }
 
     public void historicalDataEnd(int reqId, String startDateStr, String endDateStr) {

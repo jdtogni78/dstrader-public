@@ -23,8 +23,7 @@ public class Portfolio {
     private double cashTarget;
 
     private int rebalancePeriod;
-    private String lastRebalance = "2000-01-01";
-    private transient LocalDate nextUpdate;
+    private String lastRebalance = "20000101";
 
     private List<StockInfo> stocks = new ArrayList<>();
 
@@ -38,7 +37,9 @@ public class Portfolio {
     private final AccountManager accountManager;
     private final AdjustmentManager adjustmentManager;
     private final HistoryManager historyManager;
-    private String processingDate;
+
+    private transient LocalDate nextUpdate;
+    private transient LocalDate processingDate;
 
     public Portfolio(boolean isMain) {
         if (mainPortfolio == null || isMain) {
@@ -241,11 +242,11 @@ public class Portfolio {
         this.lastRebalance = lastRebalance;
     }
 
-    public void setProcessingDate(String processingDate) {
+    public void setProcessingDate(LocalDate processingDate) {
         this.processingDate = processingDate;
     }
 
-    public String getProcessingDate() {
+    public LocalDate getProcessingDate() {
         return processingDate;
     }
 
@@ -263,5 +264,27 @@ public class Portfolio {
 
     public HistoryManager getHistoryManager() {
         return historyManager;
+    }
+
+    public StockInfo getStockInfoBySymbol(String symbol) {
+        for (StockInfo stockInfo : stocks) {
+            if (stockInfo.getSymbol().equals(symbol)) {
+                return stockInfo;
+            }
+        }
+        return null;
+    }
+
+    public StockInfo getStocksInfoById(int tickerId) {
+        for (StockInfo stockInfo : stocks) {
+            if (stockInfo.getId() == tickerId) {
+                return stockInfo;
+            }
+        }
+        return null;
+    }
+
+    public void resetPrices() {
+        stocks.forEach(StockInfo::resetPrice);
     }
 }

@@ -3,7 +3,6 @@ package com.dotstar.dstrader.portfolio;
 import com.dotstar.dstrader.SimpleWrapper;
 import com.ib.client.Contract;
 
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 
 public class AccountManager {
@@ -64,18 +63,13 @@ public class AccountManager {
 
         validateAccount(accountName);
 
-        AtomicReference<StockInfo> found = new AtomicReference<>();
-        Portfolio.mainPortfolio().getStocks().forEach(stockInfo -> {
-            if (stockInfo.getContract().symbol().equals(contract.symbol())) {
-                stockInfo.setContract(contract);
-                stockInfo.setPosition(position);
-                stockInfo.setPrice(marketPrice);
-                stockInfo.setMarketValue(marketValue);
-                found.set(stockInfo);
-            }
-        });
-
-        if (found.get() == null) {
+        StockInfo stockInfo = Portfolio.mainPortfolio().getStockInfoBySymbol(contract.symbol());
+        if (stockInfo != null) {
+            stockInfo.setContract(contract);
+            stockInfo.setPosition(position);
+            stockInfo.setPrice(marketPrice);
+            stockInfo.setMarketValue(marketValue);
+        } else  {
             portfolio.add(StockInfo.builder()
                     .contract(contract)
                     .symbol(contract.symbol())

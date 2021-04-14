@@ -41,6 +41,12 @@ public class SimpleWrapper implements EWrapper {
 		return wrapper;
 	}
 
+	public static void validateConnection() throws Exception {
+		if (mainWrapper() == null || !mainWrapper().client().isConnected()) {
+			throw new Exception("Not Connected");
+		}
+	}
+
 	protected EClientSocket client() { return m_client; }
 
 	protected SimpleWrapper() {

@@ -8,7 +8,7 @@ import java.util.function.BooleanSupplier;
 import static java.lang.Thread.sleep;
 
 public class PortfolioUtils {
-    public static final DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+    public static final DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("yyyyMMdd");
     public static final DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd HH:mm:ss");
 
     public static void waitAndRetry(BooleanSupplier cond, Runnable start) {

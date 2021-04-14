@@ -24,6 +24,7 @@ public class PriceUpdateManager {
     }
 
     public void updateMissingPrices() throws Exception {
+        SimpleWrapper.validateConnection();
         for (int datatype = 1; datatype < 4; datatype++) {
             SimpleWrapper.mainClient().reqMarketDataType(datatype);
 
@@ -34,7 +35,7 @@ public class PriceUpdateManager {
         }
 
         System.out.println(Portfolio.mainPortfolio().jsonStocks());
-        throw new Exception("updateMissingPrices");
+        throw new Exception("updateMissingPrices failed to update prices");
     }
 
     private boolean haveMissingPrices() {
@@ -52,11 +53,10 @@ public class PriceUpdateManager {
                 field == TickType.CLOSE_PRICE.field ||
                 field == TickType.LAST_PRICE.field ||
                 field == TickType.DELAYED_LAST_PRICE.field) {
-            portfolio.getStocks().forEach(stockInfo -> {
-                if (stockInfo.getId() == tickerId) {
-                    stockInfo.setPrice(price, TickType.valueOf(field));
-                }
-            });
+            StockInfo stockInfo = portfolio.getStocksInfoById(tickerId);
+            if (stockInfo != null) {
+                stockInfo.setPrice(price, TickType.valueOf(field));
+            }
         }
     }
     public void tickSnapshotEnd(int tickerId) {

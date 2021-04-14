@@ -22,10 +22,25 @@ public class AdjustmentManager {
     private boolean m_haveOpenOrders = false;
     private boolean openOrdersEnded;
     private List<Order> openOrders = new ArrayList<>();
+    private OrderExecutor executor;
 
     public AdjustmentManager(Portfolio portfolio) {
+        this(portfolio, new IBOrderExecutor(portfolio));
+    }
+
+    public AdjustmentManager(Portfolio portfolio, OrderExecutor executor) {
         this.portfolio = portfolio;
+        this.executor = executor;
         main = this;
+    }
+
+    public void run() throws Exception {
+        if (needsUpdate()) {
+            List<StockOrder> orders = createRebalancePlan();
+            executePlan(orders);
+        } else {
+            System.out.println("AM run SKIP");
+        }
     }
 
     public boolean needsUpdate() {
@@ -65,7 +80,7 @@ public class AdjustmentManager {
     }
 
     public boolean isDueByDate() {
-        boolean isDue = LocalDate.now().compareTo(portfolio.getNextUpdate()) >= 0;
+        boolean isDue = portfolio.getProcessingDate().compareTo(portfolio.getNextUpdate()) >= 0;
         System.out.println(portfolio.getNextUpdate() + " now " + LocalDate.now() + " " + isDue);
         return isDue;
     }
@@ -97,12 +112,17 @@ public class AdjustmentManager {
             if (sellOnly && so.order.action().toString().equals("BUY")) {
                 continue;
             }
-
-            int orderId = portfolio.getNextOrderId();
-            so.started = true;
-//            SimpleWrapper.mainClient().placeOrder(orderId, so.stockInfo.getContract(), so.order);
+            executor.canPlaceOrder(so);
         }
-        throw new Exception("IMPLEMENT PLAN EXECUTOR");
+
+        for (StockOrder so : orders) {
+            if (sellOnly && so.order.action().toString().equals("BUY")) {
+                continue;
+            }
+
+            so.started = true;
+            executor.placeOrder(so);
+        }
     }
 
     public double calculateCashRequired(List<StockOrder> orders) {
@@ -183,5 +203,9 @@ public class AdjustmentManager {
     public String jsonOpenOrders() {
         Gson gson = new GsonBuilder().setPrettyPrinting().serializeNulls().create();
         return gson.toJson(openOrders);
+    }
+
+    public void setExecutor(SimulatedOrderExecutor executor) {
+        this.executor = executor;
     }
 }

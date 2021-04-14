@@ -18,13 +18,9 @@ public class Main extends SimpleWrapper {
             portfolio.accountManager().updateCurrentAccount();
             portfolio.priceUpdateManager().updateMissingPrices();
 
-            AdjustmentManager am = new AdjustmentManager(portfolio);
+            AdjustmentManager am = portfolio.getAdjustmentManager();
             am.updateOpenOrders();
-
-            if (am.needsUpdate()) {
-                List<StockOrder> orders = am.createRebalancePlan();
-                am.executePlan(orders);
-            }
+            am.run();
         } catch (Exception e) {
             e.printStackTrace();
         }
