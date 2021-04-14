@@ -1,0 +1,121 @@
+package com.dotstar.dstrader;
+
+import com.dotstar.dstrader.portfolio.StockInfo;
+import com.dotstar.dstrader.portfolio.TickType;
+import com.ib.client.Order;
+import org.testng.Assert;
+import org.testng.annotations.DataProvider;
+import org.testng.annotations.Test;
+
+@Test
+public class TestStockInfo {
+    @DataProvider(name="needsRebalance")
+    public Object[][] dpNeedsRebalance() {
+        return new Object[][]{
+                //symb, mktval, tgt%, devi,  total, rebalance
+                {"SOXL", 100.0, 0.10, 0.01, 1000.0, false},
+                {"SOXL", 110.0, 0.10, 0.01, 1000.0, false},
+                {"SOXL", 111.0, 0.10, 0.01, 1000.0, true},
+                {"SOXL",  90.0, 0.10, 0.01, 1000.0, false},
+                {"SOXL",  89.0, 0.10, 0.01, 1000.0, true},
+                // Change scale
+                {"SPXL", 300.0, 0.30, 0.03, 1000.0, false},
+                {"SPXL", 330.0, 0.30, 0.03, 1000.0, false},
+                {"SPXL", 333.0, 0.30, 0.03, 1000.0, true},
+                {"SPXL", 270.0, 0.30, 0.03, 1000.0, false},
+                {"SPXL", 269.0, 0.30, 0.03, 1000.0, true},
+        };
+    }
+
+    @Test(dataProvider = "needsRebalance")
+    public void testNeedsRebalance(String symbol, double marketValue, double targetShare, double deviation,
+                                   double totalMarketValue, boolean expected) {
+        StockInfo stockInfo = StockInfo.builder()
+                .symbol(symbol)
+                .marketValue(marketValue)
+                .targetShare(targetShare)
+                .deviationTrigger(deviation)
+                .build();
+        boolean actual = stockInfo.needsRebalance(totalMarketValue);
+                Assert.assertEquals(actual, expected, stockInfo.json() + " with total " + totalMarketValue);
+    }
+
+    @DataProvider(name="rebalancePlan")
+    public Object[][] dpRebalancePlan() {
+        return new Object[][]{
+                //symb, mktval, tgt%, price, total,  action,  quant
+                {"SOXL", 100.0, 0.10,  50.0, 1000.0, "NA",     0},
+                {"SOXL", 125.0, 0.10,  50.0, 1000.0, "NA",     0},
+                {"SOXL", 126.0, 0.10,  50.0, 1000.0, "SELL",   1},
+                {"SOXL", 175.0, 0.10,  50.0, 1000.0, "SELL",   1},
+                {"SOXL", 176.0, 0.10,  50.0, 1000.0, "SELL",   2},
+                // BUY
+                {"SOXL",   0.0, 0.10,  50.0, 1000.0, "BUY",    2},
+                {"SOXL",  25.0, 0.10,  50.0, 1000.0, "BUY",    2},
+                {"SOXL",  26.0, 0.10,  50.0, 1000.0, "BUY",    1},
+                {"SOXL",  75.0, 0.10,  50.0, 1000.0, "BUY",    1},
+                {"SOXL",  76.0, 0.10,  50.0, 1000.0, "NA",     0},
+                // extreme
+                {"SOXL",   0.0, 0.20,  10.0, 100000.0, "BUY", 2000},
+        };
+    }
+
+    @Test(dataProvider = "rebalancePlan")
+    public void testRebalancePlan(String symbol, double marketValue, double targetShare, double price,
+                                  double totalMarketValue,
+                                  String action, double quantity) {
+        StockInfo stockInfo = StockInfo.builder()
+                .symbol(symbol)
+                .marketValue(marketValue)
+                .targetShare(targetShare)
+                .price(price)
+                .build();
+
+        Order order = stockInfo.rebalance(totalMarketValue);
+        if (quantity == 0) {
+            Assert.assertNull(order);
+            return;
+        }
+        Assert.assertEquals(order.action().name(), action);
+        Assert.assertEquals(order.totalQuantity(), quantity);
+    }
+
+    @DataProvider(name="priceChange")
+    public Object[][] dpPriceChange() {
+        return new Object[][]{
+                //type1, type2, change?
+                {TickType.LAST_PRICE,           TickType.LAST_PRICE,            true},
+                {TickType.DELAYED_LAST_PRICE,   TickType.LAST_PRICE,            true},
+                {TickType.CLOSE_PRICE,          TickType.LAST_PRICE,            true},
+                {TickType.DELAYED_CLOSE_PRICE,  TickType.LAST_PRICE,            true},
+
+                {TickType.LAST_PRICE,           TickType.DELAYED_LAST_PRICE,    false},
+                {TickType.DELAYED_LAST_PRICE,   TickType.DELAYED_LAST_PRICE,    true},
+                {TickType.CLOSE_PRICE,          TickType.DELAYED_LAST_PRICE,    true},
+                {TickType.DELAYED_CLOSE_PRICE,  TickType.DELAYED_LAST_PRICE,    true},
+
+                {TickType.LAST_PRICE,           TickType.CLOSE_PRICE,           false},
+                {TickType.DELAYED_LAST_PRICE,   TickType.CLOSE_PRICE,           false},
+                {TickType.CLOSE_PRICE,          TickType.CLOSE_PRICE,           true},
+                {TickType.DELAYED_CLOSE_PRICE,  TickType.CLOSE_PRICE,           true},
+
+                {TickType.LAST_PRICE,           TickType.DELAYED_CLOSE_PRICE,   false},
+                {TickType.DELAYED_LAST_PRICE,   TickType.DELAYED_CLOSE_PRICE,   false},
+                {TickType.CLOSE_PRICE,          TickType.DELAYED_CLOSE_PRICE,   false},
+                {TickType.DELAYED_CLOSE_PRICE,  TickType.DELAYED_CLOSE_PRICE,   true},
+        };
+    }
+
+    @Test(dataProvider = "priceChange")
+    public void testPriceChange(TickType from, TickType to, boolean change) {
+        StockInfo stockInfo = StockInfo.builder()
+                .symbol("IAU")
+                .price(1)
+                .priceType(from)
+                .build();
+        Assert.assertEquals(stockInfo.getPrice(), 1);
+        stockInfo.setPrice(2, to);
+        Assert.assertEquals(stockInfo.getPrice(), change?2:1);
+    }
+
+}
