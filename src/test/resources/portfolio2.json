@@ -1,0 +1,19 @@
+{
+  "stocks" : [
+    {
+      "symbol": "SPXL",
+      "type": "stock",
+      "targetShare": 0.40,
+      "deviationTrigger": 0.10
+    },
+    {
+      "symbol": "FTBFX",
+      "type": "fund",
+      "targetShare": 0.25,
+      "deviationTrigger": 0.05
+    }
+  ],
+  "cashTarget":  0.35,
+  "cashReserveTarget": 0.10,
+  "rebalancePeriod": 91
+}
