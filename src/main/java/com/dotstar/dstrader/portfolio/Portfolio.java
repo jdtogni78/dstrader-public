@@ -1,6 +1,7 @@
 package com.dotstar.dstrader.portfolio;
 
 import com.dotstar.dstrader.SimpleWrapper;
+import com.dotstar.dstrader.portfolio.history.HistoryManager;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import org.apache.log4j.Logger;

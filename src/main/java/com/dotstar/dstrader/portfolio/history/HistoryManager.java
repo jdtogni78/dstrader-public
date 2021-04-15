@@ -1,6 +1,10 @@
-package com.dotstar.dstrader.portfolio;
+package com.dotstar.dstrader.portfolio.history;
 
 import com.dotstar.dstrader.SimpleWrapper;
+import com.dotstar.dstrader.portfolio.AdjustmentManager;
+import com.dotstar.dstrader.portfolio.Portfolio;
+import com.dotstar.dstrader.portfolio.PortfolioUtils;
+import com.dotstar.dstrader.portfolio.StockInfo;
 import com.ib.client.Bar;
 
 import java.time.LocalDate;
@@ -14,7 +18,7 @@ public class HistoryManager {
     static Logger log = Logger.getLogger("HistoryManager");
 
     private Portfolio portfolio;
-    private final Map<LocalDate, Portfolio> history = new HashMap<>();
+    private PortfolioHistory history = new PortfolioHistory();
     private final Map<Integer, Boolean> completed = new HashMap<>();
     private boolean historyUpdated = false;
 
@@ -103,4 +107,9 @@ public class HistoryManager {
     public synchronized boolean isHistoryUpdated() {
         return historyUpdated;
     }
+
+    public PortfolioHistory getHistory() {
+        return history;
+    }
+
 }

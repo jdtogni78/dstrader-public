@@ -1,4 +1,4 @@
-package com.dotstar.dstrader;
+package com.dotstar.dstrader.portfolio.history;
 
 import javax.swing.*;
 
@@ -7,12 +7,14 @@ import org.jfree.chart.ChartPanel;
 import org.jfree.chart.JFreeChart;
 import org.jfree.data.category.DefaultCategoryDataset;
 
-public class LineChartExample extends JFrame {
+public class PortfolioHistoryChart extends JFrame {
 
     private static final long serialVersionUID = 1L;
+    private final PortfolioHistory history;
 
-    public LineChartExample(String title) {
-        super(title);
+    public PortfolioHistoryChart(PortfolioHistory history) {
+        super("Portfolio History Chart");
+        this.history = history;
         // Create dataset
         DefaultCategoryDataset dataset = createDataset();
         // Create chart
@@ -53,14 +55,4 @@ public class LineChartExample extends JFrame {
         return dataset;
     }
 
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> {
-            LineChartExample example = new LineChartExample("Line Chart Example");
-            example.setAlwaysOnTop(true);
-            example.pack();
-            example.setSize(600, 400);
-            example.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
-            example.setVisible(true);
-        });
-    }
 }
