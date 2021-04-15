@@ -309,4 +309,7 @@ public class Portfolio implements Cloneable {
         return deepCopy;
     }
 
+    public double getTotalMarketValue() {
+        return totalMarketValue;
+    }
 }

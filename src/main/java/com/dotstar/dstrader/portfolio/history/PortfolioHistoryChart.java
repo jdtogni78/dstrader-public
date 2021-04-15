@@ -2,6 +2,8 @@ package com.dotstar.dstrader.portfolio.history;
 
 import javax.swing.*;
 
+import com.dotstar.dstrader.portfolio.Portfolio;
+import com.dotstar.dstrader.portfolio.PortfolioUtils;
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.ChartPanel;
 import org.jfree.chart.JFreeChart;
@@ -31,28 +33,32 @@ public class PortfolioHistoryChart extends JFrame {
 
     private DefaultCategoryDataset createDataset() {
 
-        String series1 = "Visitor";
+        String series1 = "Market Value";
         String series2 = "Unique Visitor";
 
         DefaultCategoryDataset dataset = new DefaultCategoryDataset();
 
-        dataset.addValue(200, series1, "2016-12-19");
-        dataset.addValue(150, series1, "2016-12-20");
-        dataset.addValue(100, series1, "2016-12-21");
-        dataset.addValue(210, series1, "2016-12-22");
-        dataset.addValue(240, series1, "2016-12-23");
-        dataset.addValue(195, series1, "2016-12-24");
-        dataset.addValue(245, series1, "2016-12-25");
-
-        dataset.addValue(150, series2, "2016-12-19");
-        dataset.addValue(130, series2, "2016-12-20");
-        dataset.addValue(95, series2, "2016-12-21");
-        dataset.addValue(195, series2, "2016-12-22");
-        dataset.addValue(200, series2, "2016-12-23");
-        dataset.addValue(180, series2, "2016-12-24");
-        dataset.addValue(230, series2, "2016-12-25");
+        history.getData().forEach((localDate, portfolio) -> {
+            dataset.addValue(portfolio.getTotalMarketValue(), series1, PortfolioUtils.dateFormatter.format(localDate));
+        });
 
         return dataset;
     }
 
+    public static void main(String[] args) {
+        try {
+            Portfolio portfolio = Portfolio.createPortfolio("portfolio1.json");
+            PortfolioHistory history = new PortfolioHistory();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        SwingUtilities.invokeLater(() -> {
+            PortfolioHistoryChart example = new PortfolioHistoryChart(null);
+            example.setAlwaysOnTop(true);
+            example.pack();
+            example.setSize(600, 400);
+            example.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+            example.setVisible(true);
+        });
+    }
 }

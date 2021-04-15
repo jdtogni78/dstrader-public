@@ -20,12 +20,16 @@ public class PortfolioHistory {
 
     public void createChart() {
         SwingUtilities.invokeLater(() -> {
-            PortfolioHistoryChart example = new PortfolioHistoryChart();
+            PortfolioHistoryChart example = new PortfolioHistoryChart(this);
             example.setAlwaysOnTop(true);
             example.pack();
             example.setSize(600, 400);
             example.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
             example.setVisible(true);
         });
+    }
+
+    public Map<LocalDate, Portfolio> getData() {
+        return history;
     }
 }
