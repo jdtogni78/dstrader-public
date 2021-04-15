@@ -8,13 +8,13 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.apache.log4j.Level;
 import org.apache.log4j.Logger;
 
 public class HistoryManager {
     static Logger log = Logger.getLogger("HistoryManager");
 
     private Portfolio portfolio;
+    private final Map<LocalDate, Portfolio> history = new HashMap<>();
     private final Map<Integer, Boolean> completed = new HashMap<>();
     private boolean historyUpdated = false;
 
@@ -24,6 +24,7 @@ public class HistoryManager {
     }
 
     public void simulateRebalancePeriod(LocalDate start, int periods) throws Exception {
+        history.clear();
         portfolio.setLastRebalance(PortfolioUtils.dateFormatter.format(start));
         int days = portfolio.getRebalancePeriod()*periods;
 
@@ -34,6 +35,9 @@ public class HistoryManager {
 
             portfolio.resetPrices();
             if (updateHistory(today)) {
+                portfolio.updateTotalMarketValue();
+                history.put(today, (Portfolio) portfolio.clone());
+                portfolio.printBasics();
                 AdjustmentManager am = portfolio.getAdjustmentManager();
                 am.run();
             } else {
@@ -70,7 +74,7 @@ public class HistoryManager {
     }
 
     public synchronized void historicalData(int reqId, Bar bar) {
-        StockInfo stockInfo = portfolio.getStocksInfoById(reqId);
+        StockInfo stockInfo = portfolio.getStockInfoById(reqId);
         if (stockInfo != null) {
             log.debug("** historicalData reqId = " + reqId + ", symbol = " + stockInfo.getSymbol() +
                     ", bar = " + bar.time() + " " + bar.close());

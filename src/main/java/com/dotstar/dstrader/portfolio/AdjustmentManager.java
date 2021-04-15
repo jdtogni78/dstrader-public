@@ -134,8 +134,9 @@ public class AdjustmentManager {
             so.started = true;
             executor.placeOrder(so);
         }
-        portfolio.printBasics();
+        portfolio.updateTotalMarketValue();
         portfolio.setLastRebalance(PortfolioUtils.dateFormatter.format(portfolio.getProcessingDate()));
+        portfolio.printBasics();
     }
 
     public double calculateCashRequired(List<StockOrder> orders) {

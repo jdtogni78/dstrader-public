@@ -1,0 +1,861 @@
+*** SIM DAY 0 20151001
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 100, symbol = SPXL, bar = 20151001  06:30:00 16.92
+historicalData reqId = 100, symbol = SPXL, bar = 20151001  09:00:00 17.4
+historicalDataEnd reqId = 100, startDateStr = 20150930  16:00:00, endDateStr = 20151001  16:00:00
+historicalData reqId = 101, symbol = IAU, bar = 20151001  06:30:00 10.785
+historicalData reqId = 101, symbol = IAU, bar = 20151001  09:00:00 10.765
+historicalDataEnd reqId = 101, startDateStr = 20150930  16:00:00, endDateStr = 20151001  16:00:00
+*** SIM DAY 1 20151002
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 100, symbol = SPXL, bar = 20151002  06:30:00 17.13
+historicalData reqId = 100, symbol = SPXL, bar = 20151002  09:00:00 18.165
+historicalDataEnd reqId = 100, startDateStr = 20151001  16:00:00, endDateStr = 20151002  16:00:00
+historicalData reqId = 101, symbol = IAU, bar = 20151002  06:30:00 11.005
+historicalData reqId = 101, symbol = IAU, bar = 20151002  09:00:00 10.995
+historicalDataEnd reqId = 101, startDateStr = 20151001  16:00:00, endDateStr = 20151002  16:00:00
+*** SIM DAY 2 20151003
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 100, symbol = SPXL, bar = 20151002  06:30:00 17.13
+historicalData reqId = 100, symbol = SPXL, bar = 20151002  09:00:00 18.165
+historicalDataEnd reqId = 100, startDateStr = 20151002  16:00:00, endDateStr = 20151003  16:00:00
+historicalData reqId = 101, symbol = IAU, bar = 20151002  06:30:00 11.005
+historicalData reqId = 101, symbol = IAU, bar = 20151002  09:00:00 10.995
+historicalDataEnd reqId = 101, startDateStr = 20151002  16:00:00, endDateStr = 20151003  16:00:00
+*** SIM DAY 3 20151004
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 100, symbol = SPXL, bar = 20151002  06:30:00 17.13
+historicalData reqId = 100, symbol = SPXL, bar = 20151002  09:00:00 18.165
+historicalDataEnd reqId = 100, startDateStr = 20151003  16:00:00, endDateStr = 20151004  16:00:00
+historicalData reqId = 101, symbol = IAU, bar = 20151002  06:30:00 11.005
+historicalData reqId = 101, symbol = IAU, bar = 20151002  09:00:00 10.995
+historicalDataEnd reqId = 101, startDateStr = 20151003  16:00:00, endDateStr = 20151004  16:00:00
+*** SIM DAY 4 20151005
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 101, symbol = IAU, bar = 20151005  06:30:00 10.965
+historicalData reqId = 101, symbol = IAU, bar = 20151005  09:00:00 10.965
+historicalDataEnd reqId = 101, startDateStr = 20151004  16:00:00, endDateStr = 20151005  16:00:00
+historicalData reqId = 100, symbol = SPXL, bar = 20151005  06:30:00 18.86
+historicalData reqId = 100, symbol = SPXL, bar = 20151005  09:00:00 19.145
+historicalDataEnd reqId = 100, startDateStr = 20151004  16:00:00, endDateStr = 20151005  16:00:00
+*** SIM DAY 5 20151006
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 100, symbol = SPXL, bar = 20151006  06:30:00 18.81
+historicalData reqId = 100, symbol = SPXL, bar = 20151006  09:00:00 18.95
+historicalDataEnd reqId = 100, startDateStr = 20151005  16:00:00, endDateStr = 20151006  16:00:00
+historicalData reqId = 101, symbol = IAU, bar = 20151006  06:30:00 11.085
+historicalData reqId = 101, symbol = IAU, bar = 20151006  09:00:00 11.075
+historicalDataEnd reqId = 101, startDateStr = 20151005  16:00:00, endDateStr = 20151006  16:00:00
+*** SIM DAY 6 20151007
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+historicalData reqId = 101, symbol = IAU, bar = 20151007  06:30:00 11.085
+historicalData reqId = 101, symbol = IAU, bar = 20151007  09:00:00 11.065
+historicalDataEnd reqId = 101, startDateStr = 20151006  16:00:00, endDateStr = 20151007  16:00:00
+historicalData reqId = 100, symbol = SPXL, bar = 20151007  06:30:00 19.12
+historicalData reqId = 100, symbol = SPXL, bar = 20151007  09:00:00 19.425
+historicalDataEnd reqId = 100, startDateStr = 20151006  16:00:00, endDateStr = 20151007  16:00:00
+waitResponse retry 1000
+*** SIM DAY 7 20151008
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 100, symbol = SPXL, bar = 20151008  06:30:00 19.395
+historicalData reqId = 100, symbol = SPXL, bar = 20151008  09:00:00 19.925
+historicalDataEnd reqId = 100, startDateStr = 20151007  16:00:00, endDateStr = 20151008  16:00:00
+historicalData reqId = 101, symbol = IAU, bar = 20151008  06:30:00 11.055
+historicalData reqId = 101, symbol = IAU, bar = 20151008  09:00:00 11.015
+historicalDataEnd reqId = 101, startDateStr = 20151007  16:00:00, endDateStr = 20151008  16:00:00
+*** SIM DAY 8 20151009
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+historicalData reqId = 101, symbol = IAU, bar = 20151009  06:30:00 11.195
+historicalData reqId = 101, symbol = IAU, bar = 20151009  09:00:00 11.185
+historicalDataEnd reqId = 101, startDateStr = 20151008  16:00:00, endDateStr = 20151009  16:00:00
+historicalData reqId = 100, symbol = SPXL, bar = 20151009  06:30:00 19.985
+historicalData reqId = 100, symbol = SPXL, bar = 20151009  09:00:00 19.975
+historicalDataEnd reqId = 100, startDateStr = 20151008  16:00:00, endDateStr = 20151009  16:00:00
+waitResponse retry 1000
+*** SIM DAY 9 20151010
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 100, symbol = SPXL, bar = 20151009  06:30:00 19.985
+historicalData reqId = 100, symbol = SPXL, bar = 20151009  09:00:00 19.975
+historicalDataEnd reqId = 100, startDateStr = 20151009  16:00:00, endDateStr = 20151010  16:00:00
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+historicalData reqId = 101, symbol = IAU, bar = 20151009  06:30:00 11.195
+historicalData reqId = 101, symbol = IAU, bar = 20151009  09:00:00 11.185
+historicalDataEnd reqId = 101, startDateStr = 20151009  16:00:00, endDateStr = 20151010  16:00:00
+historicalData reqId = 100, symbol = SPXL, bar = 20151009  06:30:00 19.985
+historicalData reqId = 100, symbol = SPXL, bar = 20151009  09:00:00 19.975
+historicalDataEnd reqId = 100, startDateStr = 20151009  16:00:00, endDateStr = 20151010  16:00:00
+*** SIM DAY 10 20151011
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+historicalData reqId = 100, symbol = SPXL, bar = 20151009  06:30:00 19.985
+historicalData reqId = 100, symbol = SPXL, bar = 20151009  09:00:00 19.975
+historicalDataEnd reqId = 100, startDateStr = 20151010  16:00:00, endDateStr = 20151011  16:00:00
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+*** SIM DAY 11 20151012
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+historicalData reqId = 101, symbol = IAU, bar = 20151009  06:30:00 11.195
+historicalData reqId = 101, symbol = IAU, bar = 20151009  09:00:00 11.185
+historicalDataEnd reqId = 101, startDateStr = 20151010  16:00:00, endDateStr = 20151011  16:00:00
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+historicalData reqId = 100, symbol = SPXL, bar = 20151009  06:30:00 19.985
+historicalData reqId = 100, symbol = SPXL, bar = 20151009  09:00:00 19.975
+historicalDataEnd reqId = 100, startDateStr = 20151010  16:00:00, endDateStr = 20151011  16:00:00
+waitResponse retry 1000
+*** SIM DAY 12 20151013
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 101, symbol = IAU, bar = 20151012  06:30:00 11.235
+historicalData reqId = 101, symbol = IAU, bar = 20151012  09:00:00 11.225
+historicalDataEnd reqId = 101, startDateStr = 20151011  16:00:00, endDateStr = 20151012  16:00:00
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+*** SIM DAY 13 20151014
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+historicalData reqId = 101, symbol = IAU, bar = 20151013  06:30:00 11.265
+historicalData reqId = 101, symbol = IAU, bar = 20151013  09:00:00 11.285
+historicalDataEnd reqId = 101, startDateStr = 20151012  16:00:00, endDateStr = 20151013  16:00:00
+historicalData reqId = 100, symbol = SPXL, bar = 20151013  06:30:00 20.04
+historicalData reqId = 100, symbol = SPXL, bar = 20151013  09:00:00 19.63
+historicalDataEnd reqId = 100, startDateStr = 20151012  16:00:00, endDateStr = 20151013  16:00:00
+*** SIM DAY 14 20151015
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 100, symbol = SPXL, bar = 20151015  06:30:00 19.51
+historicalData reqId = 100, symbol = SPXL, bar = 20151015  09:00:00 20.235
+historicalDataEnd reqId = 100, startDateStr = 20151014  16:00:00, endDateStr = 20151015  16:00:00
+historicalData reqId = 101, symbol = IAU, bar = 20151015  06:30:00 11.475
+historicalData reqId = 101, symbol = IAU, bar = 20151015  09:00:00 11.425
+historicalDataEnd reqId = 101, startDateStr = 20151014  16:00:00, endDateStr = 20151015  16:00:00
+*** SIM DAY 15 20151016
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 100, symbol = SPXL, bar = 20151016  06:30:00 20.425
+historicalData reqId = 100, symbol = SPXL, bar = 20151016  09:00:00 20.485
+historicalDataEnd reqId = 100, startDateStr = 20151015  16:00:00, endDateStr = 20151016  16:00:00
+historicalData reqId = 101, symbol = IAU, bar = 20151016  06:30:00 11.405
+historicalData reqId = 101, symbol = IAU, bar = 20151016  09:00:00 11.345
+historicalDataEnd reqId = 101, startDateStr = 20151015  16:00:00, endDateStr = 20151016  16:00:00
+*** SIM DAY 16 20151017
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 100, symbol = SPXL, bar = 20151016  06:30:00 20.425
+historicalData reqId = 100, symbol = SPXL, bar = 20151016  09:00:00 20.485
+historicalDataEnd reqId = 100, startDateStr = 20151016  16:00:00, endDateStr = 20151017  16:00:00
+historicalData reqId = 101, symbol = IAU, bar = 20151016  06:30:00 11.405
+historicalData reqId = 101, symbol = IAU, bar = 20151016  09:00:00 11.345
+historicalDataEnd reqId = 101, startDateStr = 20151016  16:00:00, endDateStr = 20151017  16:00:00
+*** SIM DAY 17 20151018
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+historicalData reqId = 101, symbol = IAU, bar = 20151016  06:30:00 11.405
+historicalData reqId = 101, symbol = IAU, bar = 20151016  09:00:00 11.345
+historicalDataEnd reqId = 101, startDateStr = 20151017  16:00:00, endDateStr = 20151018  16:00:00
+historicalData reqId = 100, symbol = SPXL, bar = 20151016  06:30:00 20.425
+historicalData reqId = 100, symbol = SPXL, bar = 20151016  09:00:00 20.485
+historicalDataEnd reqId = 100, startDateStr = 20151017  16:00:00, endDateStr = 20151018  16:00:00
+*** SIM DAY 18 20151019
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 100, symbol = SPXL, bar = 20151019  06:30:00 20.505
+historicalData reqId = 100, symbol = SPXL, bar = 20151019  09:00:00 20.54
+historicalDataEnd reqId = 100, startDateStr = 20151018  16:00:00, endDateStr = 20151019  16:00:00
+historicalData reqId = 101, symbol = IAU, bar = 20151019  06:30:00 11.315
+historicalData reqId = 101, symbol = IAU, bar = 20151019  09:00:00 11.295
+historicalDataEnd reqId = 101, startDateStr = 20151018  16:00:00, endDateStr = 20151019  16:00:00
+*** SIM DAY 19 20151020
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+historicalData reqId = 101, symbol = IAU, bar = 20151020  06:30:00 11.355
+historicalData reqId = 101, symbol = IAU, bar = 20151020  09:00:00 11.375
+historicalDataEnd reqId = 101, startDateStr = 20151019  16:00:00, endDateStr = 20151020  16:00:00
+historicalData reqId = 100, symbol = SPXL, bar = 20151020  06:30:00 20.47
+historicalData reqId = 100, symbol = SPXL, bar = 20151020  09:00:00 20.46
+historicalDataEnd reqId = 100, startDateStr = 20151019  16:00:00, endDateStr = 20151020  16:00:00
+*** SIM DAY 20 20151021
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 100, symbol = SPXL, bar = 20151021  06:30:00 20.525
+historicalData reqId = 100, symbol = SPXL, bar = 20151021  09:00:00 20.085
+historicalDataEnd reqId = 100, startDateStr = 20151020  16:00:00, endDateStr = 20151021  16:00:00
+historicalData reqId = 101, symbol = IAU, bar = 20151021  06:30:00 11.265
+historicalData reqId = 101, symbol = IAU, bar = 20151021  09:00:00 11.275
+historicalDataEnd reqId = 101, startDateStr = 20151020  16:00:00, endDateStr = 20151021  16:00:00
+*** SIM DAY 21 20151022
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+historicalData reqId = 101, symbol = IAU, bar = 20151022  06:30:00 11.265
+historicalData reqId = 101, symbol = IAU, bar = 20151022  09:00:00 11.265
+historicalDataEnd reqId = 101, startDateStr = 20151021  16:00:00, endDateStr = 20151022  16:00:00
+historicalData reqId = 100, symbol = SPXL, bar = 20151022  06:30:00 20.93
+historicalData reqId = 100, symbol = SPXL, bar = 20151022  09:00:00 21.095
+historicalDataEnd reqId = 100, startDateStr = 20151021  16:00:00, endDateStr = 20151022  16:00:00
+waitResponse retry 1000
+*** SIM DAY 22 20151023
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 100, symbol = SPXL, bar = 20151023  06:30:00 21.49
+historicalData reqId = 100, symbol = SPXL, bar = 20151023  09:00:00 21.805
+historicalDataEnd reqId = 100, startDateStr = 20151022  16:00:00, endDateStr = 20151023  16:00:00
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+historicalData reqId = 101, symbol = IAU, bar = 20151023  06:30:00 11.225
+historicalData reqId = 101, symbol = IAU, bar = 20151023  09:00:00 11.245
+historicalDataEnd reqId = 101, startDateStr = 20151022  16:00:00, endDateStr = 20151023  16:00:00
+historicalData reqId = 100, symbol = SPXL, bar = 20151023  06:30:00 21.49
+historicalData reqId = 100, symbol = SPXL, bar = 20151023  09:00:00 21.805
+historicalDataEnd reqId = 100, startDateStr = 20151022  16:00:00, endDateStr = 20151023  16:00:00
+*** SIM DAY 23 20151024
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+historicalData reqId = 101, symbol = IAU, bar = 20151023  06:30:00 11.225
+historicalData reqId = 101, symbol = IAU, bar = 20151023  09:00:00 11.245
+historicalDataEnd reqId = 101, startDateStr = 20151023  16:00:00, endDateStr = 20151024  16:00:00
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+*** SIM DAY 24 20151025
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+historicalData reqId = 100, symbol = SPXL, bar = 20151023  06:30:00 21.49
+historicalData reqId = 100, symbol = SPXL, bar = 20151023  09:00:00 21.805
+historicalDataEnd reqId = 100, startDateStr = 20151023  16:00:00, endDateStr = 20151024  16:00:00
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+historicalData reqId = 101, symbol = IAU, bar = 20151023  06:30:00 11.225
+historicalData reqId = 101, symbol = IAU, bar = 20151023  09:00:00 11.245
+historicalDataEnd reqId = 101, startDateStr = 20151023  16:00:00, endDateStr = 20151024  16:00:00
+waitResponse retry 1000
+*** SIM DAY 25 20151026
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 100, symbol = SPXL, bar = 20151023  06:30:00 21.49
+historicalData reqId = 100, symbol = SPXL, bar = 20151023  09:00:00 21.805
+historicalDataEnd reqId = 100, startDateStr = 20151024  16:00:00, endDateStr = 20151025  16:00:00
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+*** SIM DAY 26 20151027
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+historicalData reqId = 100, symbol = SPXL, bar = 20151026  06:30:00 21.605
+historicalData reqId = 100, symbol = SPXL, bar = 20151026  09:00:00 21.635
+historicalDataEnd reqId = 100, startDateStr = 20151025  16:00:00, endDateStr = 20151026  16:00:00
+historicalData reqId = 101, symbol = IAU, bar = 20151026  06:30:00 11.255
+historicalData reqId = 101, symbol = IAU, bar = 20151026  09:00:00 11.235
+historicalDataEnd reqId = 101, startDateStr = 20151025  16:00:00, endDateStr = 20151026  16:00:00
+*** SIM DAY 27 20151028
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 100, symbol = SPXL, bar = 20151028  06:30:00 21.995
+historicalData reqId = 100, symbol = SPXL, bar = 20151028  09:00:00 22.245
+historicalDataEnd reqId = 100, startDateStr = 20151027  16:00:00, endDateStr = 20151028  16:00:00
+historicalData reqId = 101, symbol = IAU, bar = 20151028  06:30:00 11.395
+historicalData reqId = 101, symbol = IAU, bar = 20151028  09:00:00 11.175
+historicalDataEnd reqId = 101, startDateStr = 20151027  16:00:00, endDateStr = 20151028  16:00:00
+*** SIM DAY 28 20151029
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 100, symbol = SPXL, bar = 20151029  06:30:00 22.19
+historicalData reqId = 100, symbol = SPXL, bar = 20151029  09:00:00 22.225
+historicalDataEnd reqId = 100, startDateStr = 20151028  16:00:00, endDateStr = 20151029  16:00:00
+historicalData reqId = 101, symbol = IAU, bar = 20151029  06:30:00 11.105
+historicalData reqId = 101, symbol = IAU, bar = 20151029  09:00:00 11.065
+historicalDataEnd reqId = 101, startDateStr = 20151028  16:00:00, endDateStr = 20151029  16:00:00
+*** SIM DAY 29 20151030
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 100, symbol = SPXL, bar = 20151030  06:30:00 22.175
+historicalData reqId = 100, symbol = SPXL, bar = 20151030  09:00:00 21.895
+historicalDataEnd reqId = 100, startDateStr = 20151029  16:00:00, endDateStr = 20151030  16:00:00
+historicalData reqId = 101, symbol = IAU, bar = 20151030  06:30:00 11.005
+historicalData reqId = 101, symbol = IAU, bar = 20151030  09:00:00 11.025
+historicalDataEnd reqId = 101, startDateStr = 20151029  16:00:00, endDateStr = 20151030  16:00:00
+*** SIM DAY 30 20151031
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 101, symbol = IAU, bar = 20151030  06:30:00 11.005
+historicalData reqId = 101, symbol = IAU, bar = 20151030  09:00:00 11.025
+historicalDataEnd reqId = 101, startDateStr = 20151030  16:00:00, endDateStr = 20151031  16:00:00
+waitResponse retry 2000
+historicalData reqId = 100, symbol = SPXL, bar = 20151030  06:30:00 22.175
+historicalData reqId = 100, symbol = SPXL, bar = 20151030  09:00:00 21.895
+historicalDataEnd reqId = 100, startDateStr = 20151030  16:00:00, endDateStr = 20151031  16:00:00
+*** SIM DAY 31 20151101
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 100, symbol = SPXL, bar = 20151030  06:30:00 22.175
+historicalData reqId = 100, symbol = SPXL, bar = 20151030  09:00:00 21.895
+historicalDataEnd reqId = 100, startDateStr = 20151031  16:00:00, endDateStr = 20151101  16:00:00
+historicalData reqId = 101, symbol = IAU, bar = 20151030  06:30:00 11.005
+historicalData reqId = 101, symbol = IAU, bar = 20151030  09:00:00 11.025
+historicalDataEnd reqId = 101, startDateStr = 20151031  16:00:00, endDateStr = 20151101  16:00:00
+*** SIM DAY 32 20151102
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+historicalData reqId = 100, symbol = SPXL, bar = 20151102  06:30:00 22.3
+historicalData reqId = 100, symbol = SPXL, bar = 20151102  08:00:00 22.685
+historicalDataEnd reqId = 100, startDateStr = 20151101  16:00:00, endDateStr = 20151102  16:00:00
+historicalData reqId = 101, symbol = IAU, bar = 20151102  06:30:00 10.955
+historicalData reqId = 101, symbol = IAU, bar = 20151102  08:00:00 10.955
+historicalDataEnd reqId = 101, startDateStr = 20151101  16:00:00, endDateStr = 20151102  16:00:00
+waitResponse retry 1000
+*** SIM DAY 33 20151103
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 100, symbol = SPXL, bar = 20151103  06:30:00 22.67
+historicalData reqId = 100, symbol = SPXL, bar = 20151103  08:00:00 22.875
+historicalDataEnd reqId = 100, startDateStr = 20151102  16:00:00, endDateStr = 20151103  16:00:00
+historicalData reqId = 101, symbol = IAU, bar = 20151103  06:30:00 10.845
+historicalData reqId = 101, symbol = IAU, bar = 20151103  08:00:00 10.785
+historicalDataEnd reqId = 101, startDateStr = 20151102  16:00:00, endDateStr = 20151103  16:00:00
+*** SIM DAY 34 20151104
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+historicalData reqId = 101, symbol = IAU, bar = 20151104  06:30:00 10.745
+historicalData reqId = 101, symbol = IAU, bar = 20151104  08:00:00 10.685
+historicalDataEnd reqId = 101, startDateStr = 20151103  16:00:00, endDateStr = 20151104  16:00:00
+historicalData reqId = 100, symbol = SPXL, bar = 20151104  06:30:00 22.735
+historicalData reqId = 100, symbol = SPXL, bar = 20151104  08:00:00 22.685
+historicalDataEnd reqId = 100, startDateStr = 20151103  16:00:00, endDateStr = 20151104  16:00:00
+waitResponse retry 1000
+*** SIM DAY 35 20151105
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 100, symbol = SPXL, bar = 20151105  06:30:00 22.375
+historicalData reqId = 100, symbol = SPXL, bar = 20151105  08:00:00 22.6
+historicalDataEnd reqId = 100, startDateStr = 20151104  16:00:00, endDateStr = 20151105  16:00:00
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+historicalData reqId = 100, symbol = SPXL, bar = 20151105  06:30:00 22.375
+historicalData reqId = 100, symbol = SPXL, bar = 20151105  08:00:00 22.6
+historicalDataEnd reqId = 100, startDateStr = 20151104  16:00:00, endDateStr = 20151105  16:00:00
+historicalData reqId = 101, symbol = IAU, bar = 20151105  06:30:00 10.685
+historicalData reqId = 101, symbol = IAU, bar = 20151105  08:00:00 10.655
+historicalDataEnd reqId = 101, startDateStr = 20151104  16:00:00, endDateStr = 20151105  16:00:00
+*** SIM DAY 36 20151106
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+historicalData reqId = 100, symbol = SPXL, bar = 20151106  06:30:00 22.38
+historicalData reqId = 100, symbol = SPXL, bar = 20151106  08:00:00 22.565
+historicalDataEnd reqId = 100, startDateStr = 20151105  16:00:00, endDateStr = 20151106  16:00:00
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+*** SIM DAY 37 20151107
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+historicalData reqId = 101, symbol = IAU, bar = 20151106  06:30:00 10.505
+historicalData reqId = 101, symbol = IAU, bar = 20151106  08:00:00 10.505
+historicalDataEnd reqId = 101, startDateStr = 20151105  16:00:00, endDateStr = 20151106  16:00:00
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+historicalData reqId = 100, symbol = SPXL, bar = 20151106  06:30:00 22.38
+historicalData reqId = 100, symbol = SPXL, bar = 20151106  08:00:00 22.565
+historicalDataEnd reqId = 100, startDateStr = 20151105  16:00:00, endDateStr = 20151106  16:00:00
+waitResponse retry 1000
+*** SIM DAY 38 20151108
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 101, symbol = IAU, bar = 20151106  06:30:00 10.505
+historicalData reqId = 101, symbol = IAU, bar = 20151106  08:00:00 10.505
+historicalDataEnd reqId = 101, startDateStr = 20151106  16:00:00, endDateStr = 20151107  16:00:00
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+*** SIM DAY 39 20151109
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+historicalData reqId = 101, symbol = IAU, bar = 20151106  06:30:00 10.505
+historicalData reqId = 101, symbol = IAU, bar = 20151106  08:00:00 10.505
+historicalDataEnd reqId = 101, startDateStr = 20151107  16:00:00, endDateStr = 20151108  16:00:00
+historicalData reqId = 100, symbol = SPXL, bar = 20151106  06:30:00 22.38
+historicalData reqId = 100, symbol = SPXL, bar = 20151106  08:00:00 22.565
+historicalDataEnd reqId = 100, startDateStr = 20151107  16:00:00, endDateStr = 20151108  16:00:00
+*** SIM DAY 40 20151110
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 100, symbol = SPXL, bar = 20151110  06:30:00 21.835
+historicalData reqId = 100, symbol = SPXL, bar = 20151110  08:00:00 22.075
+historicalDataEnd reqId = 100, startDateStr = 20151109  16:00:00, endDateStr = 20151110  16:00:00
+historicalData reqId = 101, symbol = IAU, bar = 20151110  06:30:00 10.505
+historicalData reqId = 101, symbol = IAU, bar = 20151110  08:00:00 10.505
+historicalDataEnd reqId = 101, startDateStr = 20151109  16:00:00, endDateStr = 20151110  16:00:00
+*** SIM DAY 41 20151111
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 100, symbol = SPXL, bar = 20151111  06:30:00 21.91
+historicalData reqId = 100, symbol = SPXL, bar = 20151111  08:00:00 21.81
+historicalDataEnd reqId = 100, startDateStr = 20151110  16:00:00, endDateStr = 20151111  16:00:00
+historicalData reqId = 101, symbol = IAU, bar = 20151111  06:30:00 10.505
+historicalData reqId = 101, symbol = IAU, bar = 20151111  08:00:00 10.475
+historicalDataEnd reqId = 101, startDateStr = 20151110  16:00:00, endDateStr = 20151111  16:00:00
+*** SIM DAY 42 20151112
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 100, symbol = SPXL, bar = 20151112  06:30:00 21.56
+historicalData reqId = 100, symbol = SPXL, bar = 20151112  08:00:00 20.92
+historicalDataEnd reqId = 100, startDateStr = 20151111  16:00:00, endDateStr = 20151112  16:00:00
+historicalData reqId = 101, symbol = IAU, bar = 20151112  06:30:00 10.415
+historicalData reqId = 101, symbol = IAU, bar = 20151112  08:00:00 10.475
+historicalDataEnd reqId = 101, startDateStr = 20151111  16:00:00, endDateStr = 20151112  16:00:00
+*** SIM DAY 43 20151113
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+historicalData reqId = 101, symbol = IAU, bar = 20151113  06:30:00 10.455
+historicalData reqId = 101, symbol = IAU, bar = 20151113  08:00:00 10.455
+historicalDataEnd reqId = 101, startDateStr = 20151112  16:00:00, endDateStr = 20151113  16:00:00
+historicalData reqId = 100, symbol = SPXL, bar = 20151113  06:30:00 20.53
+historicalData reqId = 100, symbol = SPXL, bar = 20151113  08:00:00 20.21
+historicalDataEnd reqId = 100, startDateStr = 20151112  16:00:00, endDateStr = 20151113  16:00:00
+*** SIM DAY 44 20151114
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 100, symbol = SPXL, bar = 20151113  06:30:00 20.53
+historicalData reqId = 100, symbol = SPXL, bar = 20151113  08:00:00 20.21
+historicalDataEnd reqId = 100, startDateStr = 20151113  16:00:00, endDateStr = 20151114  16:00:00
+historicalData reqId = 101, symbol = IAU, bar = 20151113  06:30:00 10.455
+historicalData reqId = 101, symbol = IAU, bar = 20151113  08:00:00 10.455
+historicalDataEnd reqId = 101, startDateStr = 20151113  16:00:00, endDateStr = 20151114  16:00:00
+*** SIM DAY 45 20151115
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+historicalData reqId = 101, symbol = IAU, bar = 20151113  06:30:00 10.455
+historicalData reqId = 101, symbol = IAU, bar = 20151113  08:00:00 10.455
+historicalDataEnd reqId = 101, startDateStr = 20151114  16:00:00, endDateStr = 20151115  16:00:00
+historicalData reqId = 100, symbol = SPXL, bar = 20151113  06:30:00 20.53
+historicalData reqId = 100, symbol = SPXL, bar = 20151113  08:00:00 20.21
+historicalDataEnd reqId = 100, startDateStr = 20151114  16:00:00, endDateStr = 20151115  16:00:00
+waitResponse retry 1000
+*** SIM DAY 46 20151116
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 100, symbol = SPXL, bar = 20151116  06:30:00 20.3
+historicalData reqId = 100, symbol = SPXL, bar = 20151116  08:00:00 21.12
+historicalDataEnd reqId = 100, startDateStr = 20151115  16:00:00, endDateStr = 20151116  16:00:00
+historicalData reqId = 101, symbol = IAU, bar = 20151116  06:30:00 10.485
+historicalData reqId = 101, symbol = IAU, bar = 20151116  08:00:00 10.465
+historicalDataEnd reqId = 101, startDateStr = 20151115  16:00:00, endDateStr = 20151116  16:00:00
+*** SIM DAY 47 20151117
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+historicalData reqId = 101, symbol = IAU, bar = 20151117  06:30:00 10.385
+historicalData reqId = 101, symbol = IAU, bar = 20151117  08:00:00 10.325
+historicalDataEnd reqId = 101, startDateStr = 20151116  16:00:00, endDateStr = 20151117  16:00:00
+historicalData reqId = 100, symbol = SPXL, bar = 20151117  06:30:00 21.41
+historicalData reqId = 100, symbol = SPXL, bar = 20151117  08:00:00 21.045
+historicalDataEnd reqId = 100, startDateStr = 20151116  16:00:00, endDateStr = 20151117  16:00:00
+waitResponse retry 1000
+*** SIM DAY 48 20151118
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 100, symbol = SPXL, bar = 20151118  06:30:00 21.4
+historicalData reqId = 100, symbol = SPXL, bar = 20151118  08:00:00 22.07
+historicalDataEnd reqId = 100, startDateStr = 20151117  16:00:00, endDateStr = 20151118  16:00:00
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+historicalData reqId = 100, symbol = SPXL, bar = 20151118  06:30:00 21.4
+historicalData reqId = 100, symbol = SPXL, bar = 20151118  08:00:00 22.07
+historicalDataEnd reqId = 100, startDateStr = 20151117  16:00:00, endDateStr = 20151118  16:00:00
+historicalData reqId = 101, symbol = IAU, bar = 20151118  06:30:00 10.315
+historicalData reqId = 101, symbol = IAU, bar = 20151118  08:00:00 10.325
+historicalDataEnd reqId = 101, startDateStr = 20151117  16:00:00, endDateStr = 20151118  16:00:00
+*** SIM DAY 49 20151119
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+historicalData reqId = 100, symbol = SPXL, bar = 20151119  06:30:00 22.035
+historicalData reqId = 100, symbol = SPXL, bar = 20151119  08:00:00 22.005
+historicalDataEnd reqId = 100, startDateStr = 20151118  16:00:00, endDateStr = 20151119  16:00:00
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+*** SIM DAY 50 20151120
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+historicalData reqId = 101, symbol = IAU, bar = 20151119  06:30:00 10.455
+historicalData reqId = 101, symbol = IAU, bar = 20151119  08:00:00 10.445
+historicalDataEnd reqId = 101, startDateStr = 20151118  16:00:00, endDateStr = 20151119  16:00:00
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+historicalData reqId = 100, symbol = SPXL, bar = 20151119  06:30:00 22.035
+historicalData reqId = 100, symbol = SPXL, bar = 20151119  08:00:00 22.005
+historicalDataEnd reqId = 100, startDateStr = 20151118  16:00:00, endDateStr = 20151119  16:00:00
+waitResponse retry 1000
+*** SIM DAY 51 20151121
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 101, symbol = IAU, bar = 20151120  06:30:00 10.425
+historicalData reqId = 101, symbol = IAU, bar = 20151120  08:00:00 10.405
+historicalDataEnd reqId = 101, startDateStr = 20151119  16:00:00, endDateStr = 20151120  16:00:00
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+*** SIM DAY 52 20151122
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+historicalData reqId = 101, symbol = IAU, bar = 20151120  06:30:00 10.425
+historicalData reqId = 101, symbol = IAU, bar = 20151120  08:00:00 10.405
+historicalDataEnd reqId = 101, startDateStr = 20151120  16:00:00, endDateStr = 20151121  16:00:00
+historicalData reqId = 100, symbol = SPXL, bar = 20151120  06:30:00 22.35
+historicalData reqId = 100, symbol = SPXL, bar = 20151120  08:00:00 22.27
+historicalDataEnd reqId = 100, startDateStr = 20151120  16:00:00, endDateStr = 20151121  16:00:00
+*** SIM DAY 53 20151123
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 100, symbol = SPXL, bar = 20151123  06:30:00 22.46
+historicalData reqId = 100, symbol = SPXL, bar = 20151123  08:00:00 22.17
+historicalDataEnd reqId = 100, startDateStr = 20151122  16:00:00, endDateStr = 20151123  16:00:00
+historicalData reqId = 101, symbol = IAU, bar = 20151123  06:30:00 10.325
+historicalData reqId = 101, symbol = IAU, bar = 20151123  08:00:00 10.315
+historicalDataEnd reqId = 101, startDateStr = 20151122  16:00:00, endDateStr = 20151123  16:00:00
+*** SIM DAY 54 20151124
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 100, symbol = SPXL, bar = 20151124  06:30:00 21.725
+historicalData reqId = 100, symbol = SPXL, bar = 20151124  08:00:00 22.28
+historicalDataEnd reqId = 100, startDateStr = 20151123  16:00:00, endDateStr = 20151124  16:00:00
+historicalData reqId = 101, symbol = IAU, bar = 20151124  06:30:00 10.375
+historicalData reqId = 101, symbol = IAU, bar = 20151124  08:00:00 10.385
+historicalDataEnd reqId = 101, startDateStr = 20151123  16:00:00, endDateStr = 20151124  16:00:00
+*** SIM DAY 55 20151125
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 100, symbol = SPXL, bar = 20151125  06:30:00 22.31
+historicalData reqId = 100, symbol = SPXL, bar = 20151125  08:00:00 22.255
+historicalDataEnd reqId = 100, startDateStr = 20151124  16:00:00, endDateStr = 20151125  16:00:00
+historicalData reqId = 101, symbol = IAU, bar = 20151125  06:30:00 10.345
+historicalData reqId = 101, symbol = IAU, bar = 20151125  08:00:00 10.335
+historicalDataEnd reqId = 101, startDateStr = 20151124  16:00:00, endDateStr = 20151125  16:00:00
+*** SIM DAY 56 20151126
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+historicalData reqId = 101, symbol = IAU, bar = 20151125  06:30:00 10.345
+historicalData reqId = 101, symbol = IAU, bar = 20151125  08:00:00 10.335
+historicalDataEnd reqId = 101, startDateStr = 20151125  16:00:00, endDateStr = 20151126  16:00:00
+historicalData reqId = 100, symbol = SPXL, bar = 20151125  06:30:00 22.31
+historicalData reqId = 100, symbol = SPXL, bar = 20151125  08:00:00 22.255
+historicalDataEnd reqId = 100, startDateStr = 20151125  16:00:00, endDateStr = 20151126  16:00:00
+*** SIM DAY 57 20151127
+100 SPXL
+101 IAU
+waitResponse retry 3000
+historicalData reqId = 100, symbol = SPXL, bar = 20151127  06:30:00 22.28
+historicalData reqId = 100, symbol = SPXL, bar = 20151127  08:00:00 22.32
+historicalDataEnd reqId = 100, startDateStr = 20151126  16:00:00, endDateStr = 20151127  16:00:00
+historicalData reqId = 101, symbol = IAU, bar = 20151127  06:30:00 10.205
+historicalData reqId = 101, symbol = IAU, bar = 20151127  08:00:00 10.215
+historicalDataEnd reqId = 101, startDateStr = 20151126  16:00:00, endDateStr = 20151127  16:00:00
+*** SIM DAY 58 20151128
+100 SPXL
+101 IAU
+waitResponse retry 3000
+waitResponse retry 2000
+waitResponse retry 1000
+100 SPXL
+101 IAU
+waitResponse retry 3000

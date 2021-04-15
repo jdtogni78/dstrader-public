@@ -53,7 +53,7 @@ public class PriceUpdateManager {
                 field == TickType.CLOSE_PRICE.field ||
                 field == TickType.LAST_PRICE.field ||
                 field == TickType.DELAYED_LAST_PRICE.field) {
-            StockInfo stockInfo = portfolio.getStocksInfoById(tickerId);
+            StockInfo stockInfo = portfolio.getStockInfoById(tickerId);
             if (stockInfo != null) {
                 stockInfo.setPrice(price, TickType.valueOf(field));
             }

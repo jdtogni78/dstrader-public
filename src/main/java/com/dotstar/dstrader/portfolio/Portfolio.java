@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
 import static java.lang.Thread.sleep;
 
 ;
-public class Portfolio {
+public class Portfolio implements Cloneable {
     private static Portfolio mainPortfolio;
 
     private double cashReserveTarget;
@@ -34,10 +34,10 @@ public class Portfolio {
     private Set<Integer> errors = new HashSet<>();
     private int nextOrderId;
 
-    private final PriceUpdateManager priceUpdateManager;
-    private final AccountManager accountManager;
-    private final AdjustmentManager adjustmentManager;
-    private final HistoryManager historyManager;
+    private transient final PriceUpdateManager priceUpdateManager;
+    private transient final AccountManager accountManager;
+    private transient final AdjustmentManager adjustmentManager;
+    private transient final HistoryManager historyManager;
 
     private transient LocalDate nextUpdate;
     private transient LocalDate processingDate;
@@ -279,7 +279,7 @@ public class Portfolio {
         return null;
     }
 
-    public StockInfo getStocksInfoById(int tickerId) {
+    public StockInfo getStockInfoById(int tickerId) {
         for (StockInfo stockInfo : stocks) {
             if (stockInfo.getId() == tickerId) {
                 return stockInfo;
@@ -297,7 +297,15 @@ public class Portfolio {
     }
 
     public void printBasics() {
-        log.info("BASICS cashValue = " + cashValue + " lastRebalance = " + lastRebalance);
+        log.info("BASICS cashValue=" + cashValue + " lastRebalance=" + lastRebalance + " nextUpdate=" + nextUpdate +
+                " totalMarketValue=" + totalMarketValue);
         log.info(jsonStocks());
     }
+
+    public Object clone() {
+        Gson gson = new Gson();
+        Portfolio deepCopy = gson.fromJson(gson.toJson(this), Portfolio.class);
+        return deepCopy;
+    }
+
 }

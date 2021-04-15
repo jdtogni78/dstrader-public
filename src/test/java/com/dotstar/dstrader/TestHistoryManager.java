@@ -20,7 +20,8 @@ public class TestHistoryManager {
     public void testHistoricalRun() throws Exception {
         Portfolio portfolio = Portfolio.createPortfolio("portfolio1.json");
         portfolio.setCashValue(1000.0);
-        portfolio.printBasics();
+        portfolio.getStockInfoBySymbol("SPXL").setDeviationTrigger(0.04);
+//        portfolio.getStockInfoBySymbol("IAU").setDeviationTrigger(0.006);
         portfolio.startSimulation();
         LocalDate start = LocalDate.parse("2015-10-01");
         new SimpleWrapper().connect();
