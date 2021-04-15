@@ -5,89 +5,98 @@ import com.ib.client.Bar;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.HashMap;
 import java.util.Map;
 
+import org.apache.log4j.Level;
+import org.apache.log4j.Logger;
+
 public class HistoryManager {
+    static Logger log = Logger.getLogger("HistoryManager");
+
     private Portfolio portfolio;
     private final Map<Integer, Boolean> completed = new HashMap<>();
     private boolean historyUpdated = false;
 
     public HistoryManager(Portfolio portfolio) {
         this.portfolio = portfolio;
+//        log.setLevel(Level.DEBUG);
     }
 
     public void simulateRebalancePeriod(LocalDate start, int periods) throws Exception {
         portfolio.setLastRebalance(PortfolioUtils.dateFormatter.format(start));
-        portfolio.getAdjustmentManager().calculateNextUpdate();
         int days = portfolio.getRebalancePeriod()*periods;
 
         for (int day = 0; day < days; day++) {
             LocalDate today = start.plusDays(day);
             portfolio.setProcessingDate(today);
-            System.out.println("*** SIM DAY " + day + " " + PortfolioUtils.dateFormatter.format(today));
+            log.info("*** SIM DAY " + (day+1) + " " + PortfolioUtils.dateFormatter.format(today));
 
             portfolio.resetPrices();
-            updateHistory(today);
-
-            AdjustmentManager am = portfolio.getAdjustmentManager();
-            am.run();
+            if (updateHistory(today)) {
+                AdjustmentManager am = portfolio.getAdjustmentManager();
+                am.run();
+            } else {
+                log.error("Could not update historical data, will skip today");
+            }
         }
     }
 
-    public void updateHistory(String when) {
+    public boolean updateHistory(String when) {
         historyUpdated = false;
         PortfolioUtils.waitAndRetry(() -> (historyUpdated), () -> {requestHistory(when);});
+        return historyUpdated;
     }
 
-    public void updateHistory(LocalDate when) {
+    public boolean updateHistory(LocalDate when) {
         String queryTime = PortfolioUtils.dateFormatter.format(when) + " 16:00:00";
-        updateHistory(queryTime);
+        return updateHistory(queryTime);
     }
 
-    public void updateHistory(LocalDateTime when) {
+    public boolean updateHistory(LocalDateTime when) {
         String queryTime = PortfolioUtils.dateTimeFormatter.format(when);
-        updateHistory(queryTime);
+        return updateHistory(queryTime);
     }
 
     public void requestHistory(String queryTime) {
         portfolio.getStocks().forEach(stockInfo -> {
             completed.put(stockInfo.getId(), false);
-            System.out.println(stockInfo.getId() + " " + stockInfo.getSymbol());
+            log.debug("requestHistory " + stockInfo.getId() + " " + stockInfo.getSymbol());
             SimpleWrapper.mainClient().reqHistoricalData(stockInfo.getId(), stockInfo.getContract(), queryTime,
-                    "1 D", "1 hour", "MIDPOINT", 1, 1,
+                    "1 D", "8 hours", "MIDPOINT", 1, 1,
                     false, null);
 
         });
     }
 
-    public void historicalData(int reqId, Bar bar) {
+    public synchronized void historicalData(int reqId, Bar bar) {
         StockInfo stockInfo = portfolio.getStocksInfoById(reqId);
         if (stockInfo != null) {
-            System.out.println("historicalData reqId = " + reqId + ", bar = " + bar.time() + " " + bar.close());
+            log.debug("** historicalData reqId = " + reqId + ", symbol = " + stockInfo.getSymbol() +
+                    ", bar = " + bar.time() + " " + bar.close());
             stockInfo.setPrice(bar.close());
             completed.put(stockInfo.getId(), true);
         }
     }
 
-    public void historicalDataEnd(int reqId, String startDateStr, String endDateStr) {
+    public synchronized void historicalDataEnd(int reqId, String startDateStr, String endDateStr) {
         if (!completed.get(reqId)) {
-            System.out.println("DID NOT RECEIVE EXPECTED DATA for " + reqId);
+            log.warn("DID NOT RECEIVE EXPECTED DATA for " + reqId);
         } else {
             completed.remove(reqId);
+            log.debug("** historicalDataEnd reqId = " + reqId + ", startDateStr = " + startDateStr + ", endDateStr = " + endDateStr);
         }
         if (completed.isEmpty()) {
             historyUpdated = true;
+            log.debug("** historicalDataEnd complete");
         }
-        System.out.println("historicalDataEnd reqId = " + reqId + ", startDateStr = " + startDateStr + ", endDateStr = " + endDateStr);
     }
 
-    public void historicalDataUpdate(int reqId, Bar bar) {
-        System.out.println("historicalDataUpdate reqId = " + reqId + ", bar = " + bar);
+    public synchronized void historicalDataUpdate(int reqId, Bar bar) {
+        log.warn("historicalDataUpdate reqId = " + reqId + ", bar = " + bar);
     }
 
-    public boolean isHistoryUpdated() {
+    public synchronized boolean isHistoryUpdated() {
         return historyUpdated;
     }
 }

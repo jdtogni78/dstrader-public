@@ -2,10 +2,12 @@ package com.dotstar.dstrader.portfolio;
 
 import com.dotstar.dstrader.SimpleWrapper;
 import com.ib.client.Contract;
+import org.apache.log4j.Logger;
 
 import java.util.function.BooleanSupplier;
 
 public class AccountManager {
+    static Logger log = Logger.getLogger("AccountManager");
 
     private String accountsList;
     private String account;
@@ -23,7 +25,7 @@ public class AccountManager {
         PortfolioUtils.waitAndRetry(cond, start);
 
         if (!isAccountComplete()) {
-            System.out.println(portfolio.jsonStocks());
+            log.debug(portfolio.jsonStocks());
             throw new Exception("updateCurrentAccount");
         }
     }
@@ -41,14 +43,14 @@ public class AccountManager {
             System.out.printf("Invalid currency %s%n", currency);
         }
 
-        System.out.println("UpdateAccountValue. Key: " + key + ", Value: " + value + ", Currency: " + currency +
+        log.debug("UpdateAccountValue. Key: " + key + ", Value: " + value + ", Currency: " + currency +
                 ", AccountName: " + accountName + " ac "+ isAccountComplete());
         if (currency != null && currency.equals("USD")) {
             if (accountName.equals(accountName)) {
                 switch (key) {
                     case "CashBalance":
                         portfolio.setCashValue(Double.parseDouble(value));
-                        System.out.println("Cash is " + portfolio.getCashValue());
+                        log.debug("Cash is " + portfolio.getCashValue());
                         break;
                 }
             }
@@ -57,7 +59,7 @@ public class AccountManager {
 
     public synchronized void updatePortfolio(Contract contract, double position, double marketPrice, double marketValue,
                                              double averageCost, double unrealizedPNL, double realizedPNL, String accountName) {
-        System.out.println("UpdatePortfolio. "+contract.symbol()+", "+contract.secType()+" @ "+contract.exchange()
+        log.debug("UpdatePortfolio. "+contract.symbol()+", "+contract.secType()+" @ "+contract.exchange()
                 +": Position: "+position+", MarketPrice: "+marketPrice+", MarketValue: "+marketValue+", AverageCost: "+averageCost
                 +", UnrealizedPNL: "+unrealizedPNL+", RealizedPNL: "+realizedPNL+", AccountName: "+accountName);
 
@@ -68,14 +70,12 @@ public class AccountManager {
             stockInfo.setContract(contract);
             stockInfo.setPosition(position);
             stockInfo.setPrice(marketPrice);
-            stockInfo.setMarketValue(marketValue);
         } else  {
             portfolio.add(StockInfo.builder()
                     .contract(contract)
                     .symbol(contract.symbol())
                     .position(position)
                     .price(marketPrice)
-                    .marketValue(marketValue)
                     .build());
         }
     }
@@ -89,7 +89,7 @@ public class AccountManager {
 
     public void startUpdateCurrentAccount() {
         if (account == null) {
-            System.out.println("startUpdateCurrentAccount Missing account");
+            log.debug("startUpdateCurrentAccount Missing account");
             return;
         }
         SimpleWrapper.mainClient().reqAccountUpdates(true, account);
@@ -101,14 +101,14 @@ public class AccountManager {
     }
 
     public void accountDownloadEnd(String accountName) {
-        System.out.println("Account download finished: "+accountName+"\n");
+        log.debug("Account download finished: "+accountName+"\n");
         accountComplete = true;
     }
 
     public synchronized void managedAccounts(String accountsList) {
-        System.out.println("ManagedAccounts " + accountsList);
+        log.debug("ManagedAccounts " + accountsList);
         this.accountsList = accountsList;
-        System.out.println("Ignoring account list");
+        log.debug("Ignoring account list");
         this.account = accountsList;
     }
 

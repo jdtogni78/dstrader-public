@@ -7,6 +7,8 @@ import com.ib.client.Order;
 import com.ib.client.Types;
 import com.ib.contracts.StkContract;
 import lombok.*;
+import org.apache.log4j.LogManager;
+import org.apache.log4j.Logger;
 
 @Getter
 @Setter
@@ -22,7 +24,6 @@ public class StockInfo {
     @Builder.Default
     private int id = nextId++;
 
-    private double marketValue;
     private double position;
     private double price;
     private TickType priceType;
@@ -32,6 +33,8 @@ public class StockInfo {
     private double targetShare;
     private double deviationTrigger;
 
+    static final Logger log = LogManager.getLogger("StockInfo");
+
     public void setContract(Contract contract) {
         this.contract = contract;
         this.symbol = contract.symbol();
@@ -40,6 +43,18 @@ public class StockInfo {
     public void resetPrice() {
         price = 0;
         priceType = null;
+    }
+
+    public void setPosition(double position) {
+        this.position = position;
+    }
+
+    public void setPrice(double price) {
+        this.price = price;
+    }
+
+    public double getMarketValue() {
+        return position * price;
     }
 
     public void setPrice(double price, TickType priceType) {
@@ -60,28 +75,29 @@ public class StockInfo {
         }
         if (change) {
             this.priceType = priceType;
-            this.price = price;
+            setPrice(price);
         }
     }
 
     public boolean needsRebalance(double totalMarketValue) {
-        double curShare = marketValue/totalMarketValue;
+        double curShare = totalMarketValue == 0 ? 0 : getMarketValue()/totalMarketValue;
         double low = targetShare - deviationTrigger;
         double high = targetShare + deviationTrigger;
         double err = 0.0001;
         boolean isLow  = curShare < low - err;
         boolean isHigh = curShare > high + err;
-        System.out.println(this.json());
-        System.out.printf("needsRebalance cur=%f low=%f isLow=%b high=%f isHigh=%b%n", curShare, low, isLow, high, isHigh);
+        log.debug(this.json());
+        if (isHigh || isLow) {
+            log.info("needsRebalance "+symbol+" cur="+curShare+" low="+low+" isLow="+isLow+" high="+high+" isHigh="+ isHigh);
+        }
         return isLow || isHigh;
     }
 
     public Order rebalance(double totalMarketValue) {
         double targetValue = targetShare * totalMarketValue;
-        double change = targetValue - marketValue;
+        double change = targetValue - getMarketValue();
         int quantity = (int) Math.round(change/price);
-        System.out.printf("mktVal=%f tgtVal=%f change=%f price=%f qty=%d%n",
-                marketValue, targetValue, change, price, quantity);
+        log.debug("rebalance mktVal="+getMarketValue()+" tgtVal="+targetValue+" change="+change+" price="+price+" qty="+quantity);
 
         if (quantity == 0) { return null; }
 

@@ -1,8 +1,12 @@
 package com.dotstar.dstrader.portfolio;
 
 import com.dotstar.dstrader.StockOrder;
+import org.apache.log4j.LogManager;
+import org.apache.log4j.Logger;
 
 public class SimulatedOrderExecutor extends OrderExecutor {
+    static final Logger log = LogManager.getLogger("SimulatedOrderExecutor");
+
     public SimulatedOrderExecutor(Portfolio portfolio) {
         super(portfolio);
     }
@@ -20,10 +24,7 @@ public class SimulatedOrderExecutor extends OrderExecutor {
         }
         double quantity = -sell * so.order.totalQuantity();
         double totalPrice = sell * so.order.totalQuantity() * stockInfo.getPrice();
-        System.out.println("position = " + stockInfo.getPosition());
-        System.out.println("action = " + action);
-        System.out.println("totalPrice = " + totalPrice);
-        System.out.println("quantity = " + quantity);
+        log.debug("placeOrder position = " + stockInfo.getPosition() + " action = " + action + " totalPrice = " + totalPrice + " quantity = " + quantity);
         if (portfolio.getAvailableCash() + totalPrice >= 0) {
             portfolio.setCashValue(portfolio.getCashValue() + totalPrice);
             stockInfo.setPosition(stockInfo.getPosition() + quantity);

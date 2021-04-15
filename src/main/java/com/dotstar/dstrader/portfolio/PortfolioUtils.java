@@ -1,6 +1,7 @@
 package com.dotstar.dstrader.portfolio;
 
 import com.dotstar.dstrader.SimpleWrapper;
+import org.apache.log4j.Logger;
 
 import java.time.format.DateTimeFormatter;
 import java.util.function.BooleanSupplier;
@@ -8,6 +9,8 @@ import java.util.function.BooleanSupplier;
 import static java.lang.Thread.sleep;
 
 public class PortfolioUtils {
+    static Logger log = Logger.getLogger(PortfolioUtils.class.getName());
+
     public static final DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("yyyyMMdd");
     public static final DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd HH:mm:ss");
 
@@ -22,7 +25,7 @@ public class PortfolioUtils {
 
     public static void waitResponse(BooleanSupplier cond, int timeout) {
         if (!SimpleWrapper.mainClient().isConnected()) {
-            System.out.println("waitResponse client is not connected!");
+            log.debug("waitResponse client is not connected!");
             return;
         }
 
@@ -34,7 +37,7 @@ public class PortfolioUtils {
                 Thread.yield();
 
                 if (count++ % 10 == 0) {
-                    System.out.println("waitResponse retry " + timeout);
+                    log.debug("waitResponse retry " + timeout);
                 }
             } catch (InterruptedException e) {
                 e.printStackTrace();

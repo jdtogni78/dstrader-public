@@ -7,6 +7,7 @@ import com.google.gson.GsonBuilder;
 import com.ib.client.Contract;
 import com.ib.client.Order;
 import com.ib.client.OrderState;
+import org.apache.log4j.Logger;
 
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -24,6 +25,8 @@ public class AdjustmentManager {
     private List<Order> openOrders = new ArrayList<>();
     private OrderExecutor executor;
 
+    static Logger log = Logger.getLogger("AdjustmentManager");
+
     public AdjustmentManager(Portfolio portfolio) {
         this(portfolio, new IBOrderExecutor(portfolio));
     }
@@ -36,10 +39,12 @@ public class AdjustmentManager {
 
     public void run() throws Exception {
         if (needsUpdate()) {
+            log.info("Needs update");
+            portfolio.printBasics();
             List<StockOrder> orders = createRebalancePlan();
             executePlan(orders);
         } else {
-            System.out.println("AM run SKIP");
+            log.debug("AM run SKIP");
         }
     }
 
@@ -49,7 +54,7 @@ public class AdjustmentManager {
 
     public void afterLoad() throws Exception {
         if (portfolio.getRebalancePeriod() > 185) {
-            System.out.println("Rebalance period must be less than 185 days: " + portfolio.getRebalancePeriod());
+            log.error("Rebalance period must be less than 185 days: " + portfolio.getRebalancePeriod());
             throw new Exception("Rebalance period must be less than 185 days: " + portfolio.getRebalancePeriod());
         }
         calculateNextUpdate();
@@ -61,7 +66,7 @@ public class AdjustmentManager {
 
         int doy = (int) ChronoUnit.DAYS.between(newYear, lastRebalance);
         int rem = doy % portfolio.getRebalancePeriod();
-        int left = rem == 0 ? 0 : portfolio.getRebalancePeriod() - rem;
+        int left = portfolio.getRebalancePeriod() - rem;
         portfolio.setNextUpdate(lastRebalance.plusDays(left));
 
         if (portfolio.getNextUpdate().getYear() > lastRebalance.getYear()) { // force jan 1st
@@ -76,12 +81,17 @@ public class AdjustmentManager {
         for (StockInfo stockInfo : portfolio.getStocks()) {
             ret = ret || stockInfo.needsRebalance(totalMarketValue);
         }
+        if (ret) {
+            log.info("needs rebalance");
+        }
         return ret;
     }
 
     public boolean isDueByDate() {
         boolean isDue = portfolio.getProcessingDate().compareTo(portfolio.getNextUpdate()) >= 0;
-        System.out.println(portfolio.getNextUpdate() + " now " + LocalDate.now() + " " + isDue);
+        if (isDue) {
+            log.info("isDueByDate " + portfolio.getNextUpdate() + " processingDate " + portfolio.getProcessingDate() + " " + isDue);
+        }
         return isDue;
     }
 
@@ -94,6 +104,7 @@ public class AdjustmentManager {
                 orders.add(new StockOrder(stockInfo, order));
             }
         }
+        log.info(jsonPlan(orders));
         return orders;
     }
 
@@ -104,8 +115,8 @@ public class AdjustmentManager {
         double cashRequired = calculateCashRequired(orders);
         boolean sellOnly = portfolio.getAvailableCash() < cashRequired;
         if (sellOnly) {
-            System.out.println("Not enough cash available " + portfolio.getAvailableCash() + ", needed " + cashRequired);
-            System.out.println("Only execute SELL");
+            log.warn("Not enough cash available " + portfolio.getAvailableCash() + ", needed " + cashRequired);
+            log.warn("Only execute SELL");
         }
 
         for (StockOrder so : orders) {
@@ -123,6 +134,8 @@ public class AdjustmentManager {
             so.started = true;
             executor.placeOrder(so);
         }
+        portfolio.printBasics();
+        portfolio.setLastRebalance(PortfolioUtils.dateFormatter.format(portfolio.getProcessingDate()));
     }
 
     public double calculateCashRequired(List<StockOrder> orders) {
@@ -138,7 +151,7 @@ public class AdjustmentManager {
     public void orderStatus(int orderId, String status, double filled, double remaining,
                             double avgFillPrice, int permId, int parentId, double lastFillPrice,
                             int clientId, String whyHeld, double mktCapPrice) {
-        System.out.println("orderStatus orderId = " + orderId + ", status = " + status + ", filled = " + filled + ", remaining = " + remaining + ", avgFillPrice = " + avgFillPrice + ", permId = " + permId + ", parentId = " + parentId + ", lastFillPrice = " + lastFillPrice + ", clientId = " + clientId + ", whyHeld = " + whyHeld + ", mktCapPrice = " + mktCapPrice);
+        log.debug("orderStatus orderId = " + orderId + ", status = " + status + ", filled = " + filled + ", remaining = " + remaining + ", avgFillPrice = " + avgFillPrice + ", permId = " + permId + ", parentId = " + parentId + ", lastFillPrice = " + lastFillPrice + ", clientId = " + clientId + ", whyHeld = " + whyHeld + ", mktCapPrice = " + mktCapPrice);
 
         String[] closedStatuses = {"ApiCancelled", "Cancelled", "Filled"};
         List<String> statuses = Arrays.asList(closedStatuses);
@@ -184,7 +197,7 @@ public class AdjustmentManager {
     }
 
     public void openOrder(int orderId, Contract contract, Order order, OrderState orderState) {
-        System.out.println("openOrder orderId = " + orderId + ", contract = " + contract + ", order = " + order + ", orderState = " + orderState);
+        log.debug("openOrder orderId = " + orderId + ", contract = " + contract + ", order = " + order + ", orderState = " + orderState);
     }
 
     public String jsonPlan(List<StockOrder> orders) {

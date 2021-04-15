@@ -32,7 +32,6 @@ public class TestStockInfo {
                                    double totalMarketValue, boolean expected) {
         StockInfo stockInfo = StockInfo.builder()
                 .symbol(symbol)
-                .marketValue(marketValue)
                 .targetShare(targetShare)
                 .deviationTrigger(deviation)
                 .build();
@@ -66,7 +65,6 @@ public class TestStockInfo {
                                   String action, double quantity) {
         StockInfo stockInfo = StockInfo.builder()
                 .symbol(symbol)
-                .marketValue(marketValue)
                 .targetShare(targetShare)
                 .price(price)
                 .build();

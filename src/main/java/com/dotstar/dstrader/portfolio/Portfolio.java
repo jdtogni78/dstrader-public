@@ -3,6 +3,7 @@ package com.dotstar.dstrader.portfolio;
 import com.dotstar.dstrader.SimpleWrapper;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import org.apache.log4j.Logger;
 
 import java.io.File;
 import java.io.FileReader;
@@ -40,6 +41,7 @@ public class Portfolio {
 
     private transient LocalDate nextUpdate;
     private transient LocalDate processingDate;
+    static Logger log = Logger.getLogger("Portfolio");
 
     public Portfolio(boolean isMain) {
         if (mainPortfolio == null || isMain) {
@@ -96,11 +98,11 @@ public class Portfolio {
             }
         }
         if (totalTarget != 1.0) {
-            System.out.println("Target needs to add to 100%, found " + totalTarget);
+            log.error("Target needs to add to 100%, found " + totalTarget);
             throw new Exception("Target needs to add to 100%, found " + totalTarget);
         }
         if (cashTarget < cashReserveTarget) {
-            System.out.println("Cash reserve (" + cashReserveTarget + ") must be smaller than target: " + cashTarget);
+            log.error("Cash reserve (" + cashReserveTarget + ") must be smaller than target: " + cashTarget);
             throw new Exception("Cash reserve (" + cashReserveTarget + ") must be smaller than target: " + cashTarget);
         }
         adjustmentManager.afterLoad();
@@ -111,7 +113,7 @@ public class Portfolio {
     }
 
     public void nextValidId(int orderId) {
-        System.out.println("nextValidId orderId = " + orderId);
+        log.debug("nextValidId orderId = " + orderId);
         this.nextOrderId = orderId;
     }
 
@@ -142,16 +144,16 @@ public class Portfolio {
     }
 
     public synchronized double updateTotalMarketValue() {
-        System.out.println("NEED TO CHOOSE BETWEEN CALCULATE OR RECEIVE");
+// TODO NEED TO CHOOSE BETWEEN CALCULATE OR RECEIVE
         double ret = getCashValue();
         for (StockInfo stockInfo : stocks) {
             ret += stockInfo.getMarketValue();
         }
         setTotalMarketValue(ret);
         stocks.forEach(stockInfo -> {
-            stockInfo.setCurrentShare(stockInfo.getMarketValue()/this.totalMarketValue);
+            stockInfo.setCurrentShare(totalMarketValue == 0? 0 : stockInfo.getMarketValue()/totalMarketValue);
         });
-        return this.totalMarketValue;
+        return totalMarketValue;
     }
 
     private synchronized void setTotalMarketValue(double totalMarketValue) {
@@ -164,7 +166,7 @@ public class Portfolio {
             Runnable start = () -> {SimpleWrapper.mainClient().reqIds(-1);};
             PortfolioUtils.waitAndRetry(cond, start);
 
-            System.out.println(jsonStocks());
+            log.debug(jsonStocks());
             if (!cond.getAsBoolean()) {
                 throw new Exception("getNextOrderId wasnt updated");
             }
@@ -189,9 +191,10 @@ public class Portfolio {
     public String jsonStocks() {
         //setPrettyPrinting().
         Gson gson = new GsonBuilder().setPrettyPrinting().serializeNulls().create();
-//        List<String> json = stocks.stream().map(stockInfo -> stockInfo.json()).collect(Collectors.toList());
+        List<String> json = stocks.stream().map(stockInfo -> stockInfo.json().replace('"',' ')+" "+
+                stockInfo.getMarketValue()).collect(Collectors.toList());
 
-        return gson.toJson(this.stocks);
+        return gson.toJson(json);
     }
 
     public void delete(StockInfo si) {
@@ -204,7 +207,7 @@ public class Portfolio {
 
     public void error(int id, int errorCode, String errorMsg) {
         errors.add(id);
-        System.out.println("id = " + id + ", errorCode = " + errorCode + ", errorMsg = " + errorMsg);
+        log.debug("id = " + id + ", errorCode = " + errorCode + ", errorMsg = " + errorMsg);
     }
 
 
@@ -240,6 +243,7 @@ public class Portfolio {
 
     public void setLastRebalance(String lastRebalance) {
         this.lastRebalance = lastRebalance;
+        getAdjustmentManager().calculateNextUpdate();
     }
 
     public void setProcessingDate(LocalDate processingDate) {
@@ -286,5 +290,14 @@ public class Portfolio {
 
     public void resetPrices() {
         stocks.forEach(StockInfo::resetPrice);
+    }
+
+    public void startSimulation() {
+        getAdjustmentManager().setExecutor(new SimulatedOrderExecutor(this));
+    }
+
+    public void printBasics() {
+        log.info("BASICS cashValue = " + cashValue + " lastRebalance = " + lastRebalance);
+        log.info(jsonStocks());
     }
 }

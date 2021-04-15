@@ -54,13 +54,13 @@ public class TestAdjustmentManager {
         p.setCashValue(totalMarketValue-marketValue);
         StockInfo si = StockInfo.builder()
                 .symbol(symbol)
-                .marketValue(marketValue)
                 .targetShare(targetShare)
                 .deviationTrigger(deviation)
                 .build();
         p.add(si);
         p.setNextUpdate(dt);
         AdjustmentManager am = new AdjustmentManager(p);
+        Assert.assertEquals(si.getMarketValue(), marketValue);
         Assert.assertEquals(am.isDueByDate(), isDue);
         Assert.assertEquals(si.needsRebalance(totalMarketValue), rebalance);
         Assert.assertEquals(am.needsUpdate(), expected);
@@ -125,7 +125,6 @@ public class TestAdjustmentManager {
 
             StockInfo si = StockInfo.builder()
                     .symbol(symbol)
-                    .marketValue(marketValue)
                     .targetShare(targetShare)
                     .price(price)
                     .build();
@@ -265,7 +264,6 @@ public class TestAdjustmentManager {
 
             StockInfo si = StockInfo.builder()
                     .symbol(symbol)
-                    .marketValue(marketValue)
                     .price(price)
                     .position(position)
                     .build();

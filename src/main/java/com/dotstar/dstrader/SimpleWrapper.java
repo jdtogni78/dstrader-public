@@ -99,7 +99,9 @@ public class SimpleWrapper implements EWrapper {
 
 	public void error(int id, int errorCode, String errorMsg) {
 		logIn("Error id=" + id + " code=" + errorCode + " msg=" + errorMsg);
-		Portfolio.mainPortfolio().error(id, errorCode, errorMsg);
+		if (id != -1) {
+			Portfolio.mainPortfolio().error(id, errorCode, errorMsg);
+		}
 	}
 
 	public void connectionClosed() {
