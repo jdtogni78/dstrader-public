@@ -17,7 +17,6 @@ import java.util.stream.Collectors;
 
 import static java.lang.Thread.sleep;
 
-;
 public class Portfolio implements Cloneable {
     private static Portfolio mainPortfolio;
 
@@ -74,7 +73,8 @@ public class Portfolio implements Cloneable {
     public static Portfolio createPortfolio(String fileName) throws Exception {
         URL resource = Portfolio.class.getClassLoader().getResource(fileName);
         if (resource == null) {
-            throw new IllegalArgumentException("file not found!");
+//            System.out.println("resource = " + resource.getPath());
+            throw new IllegalArgumentException("file not found! "+fileName);
         } else {
             File file = new File(resource.toURI());
 
@@ -151,9 +151,7 @@ public class Portfolio implements Cloneable {
             ret += stockInfo.getMarketValue();
         }
         setTotalMarketValue(ret);
-        stocks.forEach(stockInfo -> {
-            stockInfo.setCurrentShare(totalMarketValue == 0? 0 : stockInfo.getMarketValue()/totalMarketValue);
-        });
+        stocks.forEach(stockInfo -> stockInfo.setCurrentShare(totalMarketValue == 0? 0 : stockInfo.getMarketValue()/totalMarketValue));
         return totalMarketValue;
     }
 
@@ -164,7 +162,7 @@ public class Portfolio implements Cloneable {
     public int getNextOrderId() throws Exception {
         if (nextOrderId == 0) {
             BooleanSupplier cond = () -> (nextOrderId == 0);
-            Runnable start = () -> {SimpleWrapper.mainClient().reqIds(-1);};
+            Runnable start = () -> SimpleWrapper.mainClient().reqIds(-1);
             PortfolioUtils.waitAndRetry(cond, start);
 
             log.debug(jsonStocks());
@@ -303,10 +301,10 @@ public class Portfolio implements Cloneable {
         log.info(jsonStocks());
     }
 
-    public Object clone() {
+    public Object clone() throws CloneNotSupportedException {
+        Object clone = super.clone();
         Gson gson = new Gson();
-        Portfolio deepCopy = gson.fromJson(gson.toJson(this), Portfolio.class);
-        return deepCopy;
+        return gson.fromJson(gson.toJson(this), Portfolio.class);
     }
 
     public double getTotalMarketValue() {

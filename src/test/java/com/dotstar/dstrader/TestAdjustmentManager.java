@@ -30,7 +30,8 @@ public class TestAdjustmentManager {
         LocalDate dt = LocalDate.now().plusDays(days);
         Portfolio p = new Portfolio();
         p.setNextUpdate(dt);
-        AdjustmentManager am = new AdjustmentManager(p);
+        p.setProcessingDate(LocalDate.now());
+        AdjustmentManager am = p.getAdjustmentManager();
         Assert.assertEquals(am.isDueByDate(), expected);
     }
 
@@ -86,8 +87,7 @@ public class TestAdjustmentManager {
         LocalDate dt = LocalDate.now().plusDays(-1);
         Portfolio p = new Portfolio();
         p.setNextUpdate(dt);
-        double allMktValue = 0;
-        allMktValue = createStocks(stocks, p);
+        double allMktValue = createStocks(stocks, p);
 
         p.setCashValue(totalMarketValue-allMktValue);
 
@@ -158,12 +158,12 @@ public class TestAdjustmentManager {
     }
 
     @Test(dataProvider = "closedStatuses")
-    public void testPlanExecutionNoOpenOrders(String status) throws Exception {
+    public void testPlanExecutionNoOpenOrders(String status) {
         Portfolio p = new Portfolio();
         AdjustmentManager am = p.getAdjustmentManager();
         am.orderStatus(1,status, 1,1,1,1,1,1,1,
                 null, 1);
-        Assert.assertEquals(am.haveOpenOrders(), false);
+        Assert.assertFalse(am.haveOpenOrders());
     }
 
     @Test(expectedExceptions = Exception.class, dataProvider = "openStatuses")
@@ -172,7 +172,7 @@ public class TestAdjustmentManager {
         AdjustmentManager am = p.getAdjustmentManager();
         am.orderStatus(1,status, 1,1,1,1,1,1,1,
                 null, 1);
-        Assert.assertEquals(am.haveOpenOrders(), true);
+        Assert.assertTrue(am.haveOpenOrders());
         am.executePlan(null);
     }
 
@@ -255,7 +255,7 @@ public class TestAdjustmentManager {
 
         for (Object[] stock : stocks) {
             String symbol= (String) stock[0];
-            double marketValue = (double) stock[1];
+//            double marketValue = (double) stock[1];
             double price = (double) stock[2];
             double position = (double) stock[3];
 

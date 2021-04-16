@@ -11,7 +11,11 @@ public class PortfolioHistory {
     private final Map<LocalDate, Portfolio> history = new HashMap<>();
 
     public void put(LocalDate date, Portfolio portfolio) {
-        history.put(date, portfolio);
+        try {
+            history.put(date, (Portfolio) portfolio.clone());
+        } catch (CloneNotSupportedException e) {
+            e.printStackTrace();
+        }
     }
 
     public void clear() {

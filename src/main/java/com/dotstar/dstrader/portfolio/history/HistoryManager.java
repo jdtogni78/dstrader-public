@@ -40,7 +40,7 @@ public class HistoryManager {
             portfolio.resetPrices();
             if (updateHistory(today)) {
                 portfolio.updateTotalMarketValue();
-                history.put(today, (Portfolio) portfolio.clone());
+                history.put(today, portfolio);
                 portfolio.printBasics();
                 AdjustmentManager am = portfolio.getAdjustmentManager();
                 am.run();
@@ -52,7 +52,7 @@ public class HistoryManager {
 
     public boolean updateHistory(String when) {
         historyUpdated = false;
-        PortfolioUtils.waitAndRetry(() -> (historyUpdated), () -> {requestHistory(when);});
+        PortfolioUtils.waitAndRetry(() -> (historyUpdated), () -> requestHistory(when));
         return historyUpdated;
     }
 
