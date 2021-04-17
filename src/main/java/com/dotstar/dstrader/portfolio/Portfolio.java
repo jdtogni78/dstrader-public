@@ -1,7 +1,6 @@
 package com.dotstar.dstrader.portfolio;
 
 import com.dotstar.dstrader.SimpleWrapper;
-import com.dotstar.dstrader.portfolio.history.HistoryManager;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import org.apache.log4j.Logger;
@@ -11,110 +10,24 @@ import java.io.FileReader;
 import java.io.Reader;
 import java.net.URL;
 import java.time.LocalDate;
-import java.util.*;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 
-import static java.lang.Thread.sleep;
-
-public class Portfolio implements Cloneable {
-    private static Portfolio mainPortfolio;
-
-    private double cashReserveTarget;
-    private double cashTarget;
-
-    private int rebalancePeriod;
-    private String lastRebalance = "20000101";
-
-    private List<StockInfo> stocks = new ArrayList<>();
-
-    private double totalMarketValue;
-    private double cashValue;
-
-    private Set<Integer> errors = new HashSet<>();
-    private int nextOrderId;
-
-    private transient final PriceUpdateManager priceUpdateManager;
-    private transient final AccountManager accountManager;
-    private transient final AdjustmentManager adjustmentManager;
-    private transient final HistoryManager historyManager;
-
-    private transient LocalDate nextUpdate;
+public class Portfolio extends PortfolioConfig {
+    protected String lastRebalance = "20000101";
+    protected List<StockInfo> stocks = new ArrayList<>();
+    protected double totalMarketValue;
+    protected double cashValue;
+    protected transient LocalDate nextUpdate;
     private transient LocalDate processingDate;
     static Logger log = Logger.getLogger("Portfolio");
 
-    public Portfolio(boolean isMain) {
-        if (mainPortfolio == null || isMain) {
-            mainPortfolio = this;
-        }
-
-        priceUpdateManager = new PriceUpdateManager(this);
-        accountManager = new AccountManager(this);
-        adjustmentManager = new AdjustmentManager(this);
-        historyManager = new HistoryManager(this);
-    }
-
-    public Portfolio() {
-        this(false);
-    }
-
-    public void makeMain() {
-        mainPortfolio = this;
-    }
-
-    public int getRebalancePeriod() {
-        return rebalancePeriod;
-    }
-
-    public void setRebalancePeriod(int rebalancePeriod) {
-        this.rebalancePeriod = rebalancePeriod;
-    }
-
-    public static Portfolio createPortfolio(String fileName) throws Exception {
-        URL resource = Portfolio.class.getClassLoader().getResource(fileName);
-        if (resource == null) {
-//            System.out.println("resource = " + resource.getPath());
-            throw new IllegalArgumentException("file not found! "+fileName);
-        } else {
-            File file = new File(resource.toURI());
-
-            Gson gson = new Gson();
-            Reader reader = new FileReader(file);
-            Portfolio p = gson.fromJson(reader, Portfolio.class);
-            reader.close();
-            p.afterLoad();
-            return p;
-        }
-    }
-
-    public void afterLoad() throws Exception {
-        stocks.remove(null);
-        double totalTarget = cashTarget;
-        for (StockInfo stockInfo : stocks) {
-            if (stockInfo.getSymbol() != null) {
-                stockInfo.afterLoad();
-                totalTarget += stockInfo.getTargetShare();
-            } else {
-                throw new Exception("Missing symbol");
-            }
-        }
-        if (totalTarget != 1.0) {
-            log.error("Target needs to add to 100%, found " + totalTarget);
-            throw new Exception("Target needs to add to 100%, found " + totalTarget);
-        }
-        if (cashTarget < cashReserveTarget) {
-            log.error("Cash reserve (" + cashReserveTarget + ") must be smaller than target: " + cashTarget);
-            throw new Exception("Cash reserve (" + cashReserveTarget + ") must be smaller than target: " + cashTarget);
-        }
-        adjustmentManager.afterLoad();
-    }
-
-    public static Portfolio mainPortfolio() {
-        return mainPortfolio;
-    }
-
+    private int nextOrderId;
     public void nextValidId(int orderId) {
-        log.debug("nextValidId orderId = " + orderId);
+        PortfolioManager.log.debug("nextValidId orderId = " + orderId);
         this.nextOrderId = orderId;
     }
 
@@ -129,10 +42,11 @@ public class Portfolio implements Cloneable {
     public synchronized void add(StockInfo stockInfo) {
         if (stockInfo != null) {
             stocks.add(stockInfo);
+            stockInfo.setPortfolio(this);
         }
     }
 
-    public synchronized void setNextUpdate(LocalDate nextUpdate) {
+    private synchronized void setNextUpdate(LocalDate nextUpdate) {
         this.nextUpdate = nextUpdate;
     }
 
@@ -151,7 +65,6 @@ public class Portfolio implements Cloneable {
             ret += stockInfo.getMarketValue();
         }
         setTotalMarketValue(ret);
-        stocks.forEach(stockInfo -> stockInfo.setCurrentShare(totalMarketValue == 0? 0 : stockInfo.getMarketValue()/totalMarketValue));
         return totalMarketValue;
     }
 
@@ -165,7 +78,7 @@ public class Portfolio implements Cloneable {
             Runnable start = () -> SimpleWrapper.mainClient().reqIds(-1);
             PortfolioUtils.waitAndRetry(cond, start);
 
-            log.debug(jsonStocks());
+            PortfolioManager.log.debug(jsonStocks());
             if (!cond.getAsBoolean()) {
                 throw new Exception("getNextOrderId wasnt updated");
             }
@@ -175,48 +88,12 @@ public class Portfolio implements Cloneable {
         return nextOrderId;
     }
 
-
-    public String jsonContracts() {
-        Gson gson = new GsonBuilder().setPrettyPrinting().serializeNulls().create();
-        List<String> obj = stocks.stream().map(stockInfo ->
-                stockInfo.getContract().symbol() + " " +
-                        stockInfo.getContract().exchange() + " " +
-                        stockInfo.getContract().secType()
-                )
-                .collect(Collectors.toList());
-        return gson.toJson(obj);
-    }
-
-    public String jsonStocks() {
-        //setPrettyPrinting().
-        Gson gson = new GsonBuilder().setPrettyPrinting().serializeNulls().create();
-        List<String> json = stocks.stream().map(stockInfo -> stockInfo.json().replace('"',' ')+" "+
-                stockInfo.getMarketValue()).collect(Collectors.toList());
-
-        return gson.toJson(json);
-    }
-
     public void delete(StockInfo si) {
         stocks.remove(si);
     }
 
-    public boolean hasError(int id) {
-        return errors.contains(id);
-    }
-
-    public void error(int id, int errorCode, String errorMsg) {
-        errors.add(id);
-        log.debug("id = " + id + ", errorCode = " + errorCode + ", errorMsg = " + errorMsg);
-    }
-
-
-
     public double getAvailableCash() {
         return getCashValue() - getCashReserve();
-    }
-
-    public double getCashReserveTarget() {
-        return cashReserveTarget;
     }
 
     public double getCashReserve() {
@@ -224,25 +101,17 @@ public class Portfolio implements Cloneable {
         return totalMarketValue * cashReserveTarget;
     }
 
-    public void setCashReserveTarget(double cashReserveTarget) {
-        this.cashReserveTarget = cashReserveTarget;
-    }
-
-    public double getCashTarget() {
-        return cashTarget;
-    }
-
-    public void setCashTarget(double cashTarget) {
-        this.cashTarget = cashTarget;
-    }
-
     public String getLastRebalance() {
         return lastRebalance;
     }
 
+    public void setLastRebalance(LocalDate date) {
+        setLastRebalance(PortfolioUtils.dateFormatter.format(date));
+    }
+
     public void setLastRebalance(String lastRebalance) {
         this.lastRebalance = lastRebalance;
-        getAdjustmentManager().calculateNextUpdate();
+        calculateNextUpdate();
     }
 
     public void setProcessingDate(LocalDate processingDate) {
@@ -253,20 +122,8 @@ public class Portfolio implements Cloneable {
         return processingDate;
     }
 
-    public PriceUpdateManager priceUpdateManager() {
-        return priceUpdateManager;
-    }
-
-    public AccountManager accountManager() {
-        return accountManager;
-    }
-
-    public AdjustmentManager getAdjustmentManager() {
-        return adjustmentManager;
-    }
-
-    public HistoryManager getHistoryManager() {
-        return historyManager;
+    public double getTotalMarketValue() {
+        return totalMarketValue;
     }
 
     public StockInfo getStockInfoBySymbol(String symbol) {
@@ -291,8 +148,28 @@ public class Portfolio implements Cloneable {
         stocks.forEach(StockInfo::resetPrice);
     }
 
-    public void startSimulation() {
-        getAdjustmentManager().setExecutor(new SimulatedOrderExecutor(this));
+    public boolean needsUpdate() {
+        return isDueByDate() || needsRebalance();
+    }
+
+    private boolean needsRebalance() {
+        boolean ret = false;
+        double totalMarketValue = updateTotalMarketValue();
+        for (StockInfo stockInfo : getStocks()) {
+            ret = ret || stockInfo.needsRebalance(totalMarketValue);
+        }
+        if (ret) {
+            log.info("needs rebalance");
+        }
+        return ret;
+    }
+
+    public boolean isDueByDate() {
+        boolean isDue = getProcessingDate().compareTo(getNextUpdate()) >= 0;
+        if (isDue) {
+            log.info("isDueByDate " + getNextUpdate() + " processingDate " + getProcessingDate() + " " + isDue);
+        }
+        return isDue;
     }
 
     public void printBasics() {
@@ -302,12 +179,75 @@ public class Portfolio implements Cloneable {
     }
 
     public Object clone() throws CloneNotSupportedException {
-        Object clone = super.clone();
         Gson gson = new Gson();
-        return gson.fromJson(gson.toJson(this), Portfolio.class);
+        Portfolio portfolio = gson.fromJson(gson.toJson(this), Portfolio.class);
+        portfolio.getStocks().forEach(stockInfo -> {
+            stockInfo.setPortfolio(portfolio);
+        });
+        return portfolio;
     }
 
-    public double getTotalMarketValue() {
-        return totalMarketValue;
+    public void afterLoad() throws Exception {
+        stocks.remove(null);
+        double totalTarget = cashTarget;
+        for (StockInfo stockInfo : stocks) {
+            if (stockInfo.getSymbol() != null) {
+                stockInfo.afterLoad();
+                totalTarget += stockInfo.getTargetShare();
+            } else {
+                throw new Exception("Missing symbol");
+            }
+        }
+        validate(totalTarget);
+        calculateNextUpdate();
     }
+
+    protected void validate(double totalTarget) throws Exception {
+        validate();
+        if (totalTarget != 1.0) {
+            log.error("Target needs to add to 100%, found " + totalTarget);
+            throw new Exception("Target needs to add to 100%, found " + totalTarget);
+        }
+    }
+
+    public void calculateNextUpdate() {
+        LocalDate lastRebalance = LocalDate.parse(getLastRebalance(), PortfolioUtils.dateFormatter);
+        LocalDate newYear = LocalDate.ofYearDay(lastRebalance.getYear(), 1);
+
+        int doy = (int) ChronoUnit.DAYS.between(newYear, lastRebalance);
+        int rem = doy % getRebalancePeriod();
+        int left = getRebalancePeriod() - rem;
+        setNextUpdate(lastRebalance.plusDays(left));
+
+        if (getNextUpdate().getYear() > lastRebalance.getYear()) { // force jan 1st
+            setNextUpdate(LocalDate.ofYearDay(getNextUpdate().getYear(),1));
+        }
+    }
+
+    public static Portfolio createPortfolio(String fileName) throws Exception {
+        Portfolio portfolio = PortfolioUtils.loadFromJson(fileName, Portfolio.class);
+        portfolio.afterLoad();
+        return portfolio;
+    }
+
+    public String jsonContracts() {
+        Gson gson = new GsonBuilder().setPrettyPrinting().serializeNulls().create();
+        List<String> obj = stocks.stream().map(stockInfo ->
+                stockInfo.getContract().symbol() + " " +
+                        stockInfo.getContract().exchange() + " " +
+                        stockInfo.getContract().secType()
+        )
+                .collect(Collectors.toList());
+        return gson.toJson(obj);
+    }
+
+    public String jsonStocks() {
+        //setPrettyPrinting().
+        Gson gson = new GsonBuilder().setPrettyPrinting().serializeNulls().create();
+        List<String> json = stocks.stream().map(stockInfo -> stockInfo.json().replace('"', ' ') + " " +
+                stockInfo.getMarketValue()).collect(Collectors.toList());
+
+        return gson.toJson(json);
+    }
+
 }

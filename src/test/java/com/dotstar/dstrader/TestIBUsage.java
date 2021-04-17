@@ -1,9 +1,6 @@
 package com.dotstar.dstrader;
 
-import com.dotstar.dstrader.portfolio.AdjustmentManager;
-import com.dotstar.dstrader.portfolio.Portfolio;
-import com.dotstar.dstrader.portfolio.PortfolioUtils;
-import com.dotstar.dstrader.portfolio.StockInfo;
+import com.dotstar.dstrader.portfolio.*;
 import com.ib.client.EClientSocket;
 import org.testng.Assert;
 import org.testng.annotations.BeforeClass;
@@ -11,8 +8,6 @@ import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
 
 import static java.lang.Thread.sleep;
 
@@ -20,6 +15,7 @@ import static java.lang.Thread.sleep;
 public class TestIBUsage {
     SimpleWrapper wrapper;
     Portfolio portfolio;
+    PortfolioManager portfolioManager;
     Object m_mutex = new Object();
     int timeout = 5*1000;
     private AdjustmentManager am;
@@ -28,12 +24,13 @@ public class TestIBUsage {
     public void setup() {
         wrapper = new SimpleWrapper();
         try {
-            portfolio = new Portfolio();
+            portfolioManager = new PortfolioManager();
+            portfolio = portfolioManager.getPortfolio();
         } catch (Exception e) {
             e.printStackTrace();
             Assert.fail();
         }
-        am = new AdjustmentManager(portfolio);
+        am = portfolioManager.getAdjustmentManager();
 
         wrapper.connect();
         Assert.assertTrue(client().isConnected(), "Is connected");
@@ -44,18 +41,18 @@ public class TestIBUsage {
 
     public void testUpdateAccountList() {
         wrapper.client().reqManagedAccts();
-        PortfolioUtils.waitResponse(() -> {return portfolio.accountManager().getAccount() != null;},timeout);
-        Assert.assertNotNull(portfolio.accountManager().getAccount());
+        PortfolioUtils.waitResponse(() -> {return portfolioManager.accountManager().getAccount() != null;},timeout);
+        Assert.assertNotNull(portfolioManager.accountManager().getAccount());
     }
 
     public void testUpdateCurrentAccount() {
         testUpdateAccountList();
-        portfolio.accountManager().startUpdateCurrentAccount();
+        portfolioManager.accountManager().startUpdateCurrentAccount();
 
-        PortfolioUtils.waitResponse(() -> {return portfolio.accountManager().isAccountComplete();}, timeout);
-        portfolio.accountManager().stopUpdateCurrentAccount();
+        PortfolioUtils.waitResponse(() -> {return portfolioManager.accountManager().isAccountComplete();}, timeout);
+        portfolioManager.accountManager().stopUpdateCurrentAccount();
 
-        Assert.assertTrue(portfolio.accountManager().isAccountComplete(), "isAccountComplete");
+        Assert.assertTrue(portfolioManager.accountManager().isAccountComplete(), "isAccountComplete");
         System.out.println(portfolio.jsonStocks());
     }
 
@@ -67,6 +64,17 @@ public class TestIBUsage {
 //        Assert.assertTrue(portfolio.accountManager().isAccountComplete());
 //    }
 
+    @DataProvider(name="noPrices")
+    public Object[][] dpNoPrices() {
+        return new Object[][]{
+                //symb, datatype
+        };
+    }
+    @Test(dataProvider = "noPrices")
+    public void testFailedPrices(String symbol) {
+        updateMissingPrices(symbol, false);
+    }
+
     @DataProvider(name="prices")
     public Object[][] dpPrices() {
         return new Object[][]{
@@ -75,7 +83,6 @@ public class TestIBUsage {
                 {"SPXL"},
                 {"SOXL"},
                 {"TECL"},
-//                {"IDTPN"},
                 {"FBND"},
                 {"TSLA"},
                 {"IVV"},
@@ -87,7 +94,11 @@ public class TestIBUsage {
         };
     }
     @Test(dataProvider = "prices")
-    public void testUpdateMissingPrices(String symbol) {
+    public void testPrices(String symbol) {
+        updateMissingPrices(symbol, true);
+    }
+
+    public void updateMissingPrices(String symbol, boolean expected) {
         portfolio.getStocks().clear();
         StockInfo si = StockInfo.builder()
                 .symbol(symbol)
@@ -102,15 +113,15 @@ public class TestIBUsage {
                 System.out.println("*** Trying " + datatype + " data");
                 client().reqMarketDataType(datatype);
 
-                portfolio.priceUpdateManager().startUpdateMissingPrices();
+                portfolioManager.priceUpdateManager().startUpdateMissingPrices();
 
                 PortfolioUtils.waitResponse(() -> {return si.getPrice() > 0;}, timeout);
-                Assert.assertFalse(portfolio.hasError(si.getId()));
+                //Assert.assertEquals(portfolioManager.hasError(si.getId()), !expected);
             }
         }
 
         System.out.println(portfolio.jsonStocks());
-        Assert.assertTrue(si.getPrice() > 0, "has price");
+        Assert.assertEquals(si.getPrice() > 0, expected, "has price");
         portfolio.delete(si);
     }
 
@@ -118,20 +129,31 @@ public class TestIBUsage {
         try {
             am.updateOpenOrders();
             System.out.println(am.jsonOpenOrders());
-            Assert.assertFalse(am.haveOpenOrders(), "has open orders");
+            Assert.assertFalse(am.hasOpenOrders(), "has open orders");
         } catch (Exception e) {
             e.printStackTrace();
             Assert.fail("Exception as no updates");
         }
     }
 
+    public void testDate () {
+        String d = "20181025 16:00:00";
+        LocalDate date = LocalDate.from(PortfolioUtils.dateTimeFormatter.parse(d));
+        System.out.println("date = " + date);
+
+        String d2 = "20181025";
+        LocalDate date2 = LocalDate.from(PortfolioUtils.dateFormatter.parse(d2));
+    }
+
     public void testHistoricalData() {
         try {
-            portfolio = Portfolio.createPortfolio("portfolio1.json");
-            portfolio.makeMain();
-            LocalDateTime when = LocalDateTime.parse("2018-10-30T16:00:00");
-            portfolio.getHistoryManager().updateHistory(when);
-            Assert.assertTrue(portfolio.getHistoryManager().isHistoryUpdated());
+            portfolioManager = new PortfolioManager("portfolio1.json");
+//            portfolioManager.makeMain();
+            LocalDate when = LocalDate.parse("2018-10-30");
+            portfolioManager.getHistoryManager().fetchHistory(when, 5);
+            Assert.assertTrue(portfolioManager.getHistoryManager().isHistoryUpdated());
+            System.out.println(portfolioManager.getHistoryManager().jsonStringPriceCache());
+            Assert.assertEquals(portfolioManager.getHistoryManager().getPriceCache().size(), 5);
         } catch (Exception e) {
             e.printStackTrace();
             Assert.fail();

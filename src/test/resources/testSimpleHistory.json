@@ -1,0 +1,64 @@
+{
+  "2021-01-02": {
+    "lastRebalance": "20000101",
+    "stocks": [
+      {
+        "symbol": "SPXL",
+        "type": "stock",
+        "id": 100,
+        "position": 1.0,
+        "price": 120.0,
+        "priceType": null,
+        "targetShare": 0.4,
+        "deviationTrigger": 0.1
+      },
+      {
+        "symbol": "IAU",
+        "type": "stock",
+        "id": 101,
+        "position": 1.0,
+        "price": 45.0,
+        "priceType": null,
+        "targetShare": 0.1,
+        "deviationTrigger": 0.05
+      }
+    ],
+    "totalMarketValue": 265.0,
+    "cashValue": 100.0,
+    "nextOrderId": 0,
+    "cashReserveTarget": 0.02,
+    "cashTarget": 0.5,
+    "rebalancePeriod": 30
+  },
+  "2021-01-01": {
+    "lastRebalance": "20000101",
+    "stocks": [
+      {
+        "symbol": "SPXL",
+        "type": "stock",
+        "id": 100,
+        "position": 1.0,
+        "price": 100.0,
+        "priceType": null,
+        "targetShare": 0.4,
+        "deviationTrigger": 0.1
+      },
+      {
+        "symbol": "IAU",
+        "type": "stock",
+        "id": 101,
+        "position": 1.0,
+        "price": 50.0,
+        "priceType": null,
+        "targetShare": 0.1,
+        "deviationTrigger": 0.05
+      }
+    ],
+    "totalMarketValue": 250.0,
+    "cashValue": 100.0,
+    "nextOrderId": 0,
+    "cashReserveTarget": 0.02,
+    "cashTarget": 0.5,
+    "rebalancePeriod": 30
+  }
+}

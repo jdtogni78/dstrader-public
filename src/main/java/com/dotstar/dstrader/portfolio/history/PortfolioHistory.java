@@ -1,6 +1,9 @@
 package com.dotstar.dstrader.portfolio.history;
 
 import com.dotstar.dstrader.portfolio.Portfolio;
+import com.dotstar.dstrader.portfolio.PortfolioUtils;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 
 import javax.swing.*;
 import java.time.LocalDate;
@@ -24,16 +27,30 @@ public class PortfolioHistory {
 
     public void createChart() {
         SwingUtilities.invokeLater(() -> {
-            PortfolioHistoryChart example = new PortfolioHistoryChart(this);
-            example.setAlwaysOnTop(true);
-            example.pack();
-            example.setSize(600, 400);
-            example.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
-            example.setVisible(true);
+            try {
+                PortfolioHistoryChart example = new PortfolioHistoryChart(this);
+                example.setAlwaysOnTop(true);
+                example.pack();
+                example.setSize(1000, 800);
+                example.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+                example.setVisible(true);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
         });
     }
 
     public Map<LocalDate, Portfolio> getData() {
         return history;
+    }
+
+    public String jsonString() {
+        Gson gson = new GsonBuilder().setPrettyPrinting().serializeNulls().create();
+        return gson.toJson(history);
+    }
+
+    public void writeToOut(String fileName) throws Exception {
+        String content = jsonString();
+        PortfolioUtils.writeToOut(fileName, content, true);
     }
 }

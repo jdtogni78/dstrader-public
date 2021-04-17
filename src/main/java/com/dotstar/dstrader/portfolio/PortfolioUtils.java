@@ -1,9 +1,21 @@
 package com.dotstar.dstrader.portfolio;
 
 import com.dotstar.dstrader.SimpleWrapper;
+import com.google.gson.Gson;
 import org.apache.log4j.Logger;
 
+import java.io.File;
+import java.io.FileReader;
+import java.io.IOException;
+import java.io.Reader;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.format.DateTimeFormatter;
+import java.util.Collections;
 import java.util.function.BooleanSupplier;
 
 import static java.lang.Thread.sleep;
@@ -11,6 +23,7 @@ import static java.lang.Thread.sleep;
 public class PortfolioUtils {
     static Logger log = Logger.getLogger(PortfolioUtils.class.getName());
 
+    public static final DateTimeFormatter dateDashFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
     public static final DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("yyyyMMdd");
     public static final DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd HH:mm:ss");
 
@@ -18,7 +31,7 @@ public class PortfolioUtils {
         int retries = 3;
         while (retries > 0 && !cond.getAsBoolean()) {
             start.run();
-            waitResponse(() -> {return cond.getAsBoolean();}, 3000);
+            waitResponse(() -> {return cond.getAsBoolean();}, 5000);
             retries--;
         }
     }
@@ -64,5 +77,47 @@ public class PortfolioUtils {
 //        } catch (InterruptedException e) {
 //            e.printStackTrace();
 //        }
+    }
+    public static <T> T loadFromJson(String fileName, Class<T> myClass) throws Exception {
+        URL resource = myClass.getClassLoader().getResource(fileName);
+        if (resource == null) {
+//            System.out.println("resource = " + resource.getPath());
+            throw new Exception("file not found! "+fileName);
+        } else {
+            File file = new File(resource.toURI());
+
+            Gson gson = new Gson();
+            Reader reader = new FileReader(file);
+            T object = gson.fromJson(reader, myClass);
+            reader.close();
+            return object;
+        }
+    }
+
+
+    public static void writeToOut(String fileName, String content, boolean overwrite) throws Exception {
+        Path newFile = outPath(fileName);
+        if (Files.exists(newFile)) {
+            if (!overwrite) {
+                throw new Exception("File exists " + newFile.toAbsolutePath());
+            }
+        }
+        Files.write(newFile, Collections.singleton(content));
+    }
+
+    public static String resourcePath(String filename) throws URISyntaxException {
+        URI uri = PortfolioUtils.class.getResource("/").toURI();
+        String path = Paths.get(uri).toString() + File.separator + filename;
+        System.out.println("path = " + path);
+        return path;
+    }
+
+    public static Path outPath(String filename) throws IOException, URISyntaxException {
+        Path newFolder = new File(resourcePath("out")).toPath();
+        if (!Files.exists(newFolder)) {
+            Files.createDirectories(newFolder);
+        }
+        Path newFile = Paths.get(newFolder.toFile().getAbsolutePath(), filename);
+        return newFile;
     }
 }

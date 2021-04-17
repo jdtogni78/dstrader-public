@@ -9,8 +9,6 @@ import com.ib.client.Order;
 import com.ib.client.OrderState;
 import org.apache.log4j.Logger;
 
-import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -38,7 +36,7 @@ public class AdjustmentManager {
     }
 
     public void run() throws Exception {
-        if (needsUpdate()) {
+        if (portfolio.needsUpdate()) {
             log.info("Needs update");
             portfolio.printBasics();
             List<StockOrder> orders = createRebalancePlan();
@@ -46,53 +44,6 @@ public class AdjustmentManager {
         } else {
             log.debug("AM run SKIP");
         }
-    }
-
-    public boolean needsUpdate() {
-        return isDueByDate() || needsRebalance();
-    }
-
-    public void afterLoad() throws Exception {
-        if (portfolio.getRebalancePeriod() > 185) {
-            log.error("Rebalance period must be less than 185 days: " + portfolio.getRebalancePeriod());
-            throw new Exception("Rebalance period must be less than 185 days: " + portfolio.getRebalancePeriod());
-        }
-        calculateNextUpdate();
-    }
-
-    public void calculateNextUpdate() {
-        LocalDate lastRebalance = LocalDate.parse(portfolio.getLastRebalance(), PortfolioUtils.dateFormatter);
-        LocalDate newYear = LocalDate.ofYearDay(lastRebalance.getYear(), 1);
-
-        int doy = (int) ChronoUnit.DAYS.between(newYear, lastRebalance);
-        int rem = doy % portfolio.getRebalancePeriod();
-        int left = portfolio.getRebalancePeriod() - rem;
-        portfolio.setNextUpdate(lastRebalance.plusDays(left));
-
-        if (portfolio.getNextUpdate().getYear() > lastRebalance.getYear()) { // force jan 1st
-            portfolio.setNextUpdate(LocalDate.ofYearDay(portfolio.getNextUpdate().getYear(),1));
-        }
-    }
-
-
-    private boolean needsRebalance() {
-        boolean ret = false;
-        double totalMarketValue = portfolio.updateTotalMarketValue();
-        for (StockInfo stockInfo : portfolio.getStocks()) {
-            ret = ret || stockInfo.needsRebalance(totalMarketValue);
-        }
-        if (ret) {
-            log.info("needs rebalance");
-        }
-        return ret;
-    }
-
-    public boolean isDueByDate() {
-        boolean isDue = portfolio.getProcessingDate().compareTo(portfolio.getNextUpdate()) >= 0;
-        if (isDue) {
-            log.info("isDueByDate " + portfolio.getNextUpdate() + " processingDate " + portfolio.getProcessingDate() + " " + isDue);
-        }
-        return isDue;
     }
 
     public List<StockOrder> createRebalancePlan() {
@@ -109,7 +60,7 @@ public class AdjustmentManager {
     }
 
     public void executePlan(List<StockOrder> orders) throws Exception {
-        if (haveOpenOrders()) {
+        if (hasOpenOrders()) {
             throw new Exception("Refusing to issue more orders with other orders open");
         }
         double cashRequired = calculateCashRequired(orders);
@@ -135,7 +86,7 @@ public class AdjustmentManager {
             executor.placeOrder(so);
         }
         portfolio.updateTotalMarketValue();
-        portfolio.setLastRebalance(PortfolioUtils.dateFormatter.format(portfolio.getProcessingDate()));
+        portfolio.setLastRebalance(portfolio.getProcessingDate());
         portfolio.printBasics();
     }
 
@@ -177,7 +128,7 @@ public class AdjustmentManager {
         return openOrders;
     }
 
-    public boolean haveOpenOrders() {
+    public boolean hasOpenOrders() {
         return m_haveOpenOrders;
     }
 

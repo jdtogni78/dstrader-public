@@ -65,7 +65,7 @@ public class AccountManager {
 
         validateAccount(accountName);
 
-        StockInfo stockInfo = Portfolio.mainPortfolio().getStockInfoBySymbol(contract.symbol());
+        StockInfo stockInfo = portfolio.getStockInfoBySymbol(contract.symbol());
         if (stockInfo != null) {
             stockInfo.setContract(contract);
             stockInfo.setPosition(position);

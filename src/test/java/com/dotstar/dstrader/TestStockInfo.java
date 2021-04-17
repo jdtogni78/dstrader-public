@@ -12,28 +12,30 @@ public class TestStockInfo {
     @DataProvider(name="needsRebalance")
     public Object[][] dpNeedsRebalance() {
         return new Object[][]{
-                //symb, mktval, tgt%, devi,  total, rebalance
-                {"SOXL", 100.0, 0.10, 0.01, 1000.0, false},
-                {"SOXL", 110.0, 0.10, 0.01, 1000.0, false},
-                {"SOXL", 111.0, 0.10, 0.01, 1000.0, true},
-                {"SOXL",  90.0, 0.10, 0.01, 1000.0, false},
-                {"SOXL",  89.0, 0.10, 0.01, 1000.0, true},
+                //symb,  price, pos, tgt%, devi,  total, rebalance
+                {"SOXL", 100.0, 1.0, 0.10, 0.01, 1000.0, false},
+                {"SOXL", 110.0, 1.0, 0.10, 0.01, 1000.0, false},
+                {"SOXL", 111.0, 1.0, 0.10, 0.01, 1000.0, true},
+                {"SOXL",  90.0, 1.0, 0.10, 0.01, 1000.0, false},
+                {"SOXL",  89.0, 1.0, 0.10, 0.01, 1000.0, true},
                 // Change scale
-                {"SPXL", 300.0, 0.30, 0.03, 1000.0, false},
-                {"SPXL", 330.0, 0.30, 0.03, 1000.0, false},
-                {"SPXL", 333.0, 0.30, 0.03, 1000.0, true},
-                {"SPXL", 270.0, 0.30, 0.03, 1000.0, false},
-                {"SPXL", 269.0, 0.30, 0.03, 1000.0, true},
+                {"SPXL", 300.0, 1.0, 0.30, 0.03, 1000.0, false},
+                {"SPXL", 330.0, 1.0, 0.30, 0.03, 1000.0, false},
+                {"SPXL", 333.0, 1.0, 0.30, 0.03, 1000.0, true},
+                {"SPXL", 270.0, 1.0, 0.30, 0.03, 1000.0, false},
+                {"SPXL", 269.0, 1.0, 0.30, 0.03, 1000.0, true},
         };
     }
 
     @Test(dataProvider = "needsRebalance")
-    public void testNeedsRebalance(String symbol, double marketValue, double targetShare, double deviation,
+    public void testNeedsRebalance(String symbol, double price, double position, double targetShare, double deviation,
                                    double totalMarketValue, boolean expected) {
         StockInfo stockInfo = StockInfo.builder()
                 .symbol(symbol)
                 .targetShare(targetShare)
                 .deviationTrigger(deviation)
+                .price(price)
+                .position(position)
                 .build();
         boolean actual = stockInfo.needsRebalance(totalMarketValue);
                 Assert.assertEquals(actual, expected, stockInfo.json() + " with total " + totalMarketValue);
@@ -60,13 +62,14 @@ public class TestStockInfo {
     }
 
     @Test(dataProvider = "rebalancePlan")
-    public void testRebalancePlan(String symbol, double marketValue, double targetShare, double price,
-                                  double totalMarketValue,
+    public void testRebalancePlan(String symbol, double marketValue,
+                                  double targetShare, double price, double totalMarketValue,
                                   String action, double quantity) {
         StockInfo stockInfo = StockInfo.builder()
                 .symbol(symbol)
                 .targetShare(targetShare)
                 .price(price)
+                .position(marketValue/price)
                 .build();
 
         Order order = stockInfo.rebalance(totalMarketValue);

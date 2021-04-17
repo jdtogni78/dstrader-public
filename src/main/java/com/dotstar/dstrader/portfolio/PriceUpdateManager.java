@@ -34,13 +34,13 @@ public class PriceUpdateManager {
             }
         }
 
-        System.out.println(Portfolio.mainPortfolio().jsonStocks());
+        System.out.println(portfolio.jsonStocks());
         throw new Exception("updateMissingPrices failed to update prices");
     }
 
     private boolean haveMissingPrices() {
         boolean missing = false;
-        for (StockInfo stock : Portfolio.mainPortfolio().getStocks()) {
+        for (StockInfo stock : portfolio.getStocks()) {
             missing |= (stock.getPrice() == 0);
         }
         return missing;

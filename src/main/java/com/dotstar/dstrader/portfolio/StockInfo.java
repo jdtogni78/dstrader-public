@@ -17,6 +17,8 @@ import org.apache.log4j.Logger;
 @AllArgsConstructor
 public class StockInfo {
     private transient Contract contract;
+    private transient Portfolio portfolio;
+
     private String symbol;
     private String type;
 
@@ -27,8 +29,6 @@ public class StockInfo {
     private double position;
     private double price;
     private TickType priceType;
-
-    private double currentShare;
 
     private double targetShare;
     private double deviationTrigger;
@@ -143,4 +143,10 @@ public class StockInfo {
         return this;
     }
 
+    public double getCurrentShare() throws Exception {
+        if (portfolio == null) {
+            throw new Exception("Portfolio must be associated");
+        }
+        return portfolio.totalMarketValue == 0 ? 0 : getMarketValue() / portfolio.totalMarketValue;
+    }
 }

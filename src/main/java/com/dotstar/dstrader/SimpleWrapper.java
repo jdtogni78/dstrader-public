@@ -5,6 +5,7 @@ package com.dotstar.dstrader;
 
 import com.dotstar.dstrader.portfolio.AdjustmentManager;
 import com.dotstar.dstrader.portfolio.Portfolio;
+import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.ib.client.*;
 
 import java.io.File;
@@ -100,7 +101,7 @@ public class SimpleWrapper implements EWrapper {
 	public void error(int id, int errorCode, String errorMsg) {
 		logIn("Error id=" + id + " code=" + errorCode + " msg=" + errorMsg);
 		if (id != -1) {
-			Portfolio.mainPortfolio().error(id, errorCode, errorMsg);
+			PortfolioManager.mainPortfolioManager().error(id, errorCode, errorMsg);
 		}
 	}
 
@@ -115,7 +116,7 @@ public class SimpleWrapper implements EWrapper {
 	public void tickPrice(int tickerId, int field, double price, TickAttrib attribs) {
 		logIn("tickPrice");
 		m_output.println("tickerId = " + tickerId + ", field = " + field + ", price = " + price + ", attribs = " + attribs);
-		Portfolio.mainPortfolio().priceUpdateManager().tickPrice(tickerId, field, price);
+		PortfolioManager.mainPortfolioManager().priceUpdateManager().tickPrice(tickerId, field, price);
 	}
 
 	public void tickSize(int tickerId, int field, int size) {
@@ -132,7 +133,7 @@ public class SimpleWrapper implements EWrapper {
 
 	public void tickSnapshotEnd(int tickerId) {
 		logIn("tickSnapshotEnd");
-		Portfolio.mainPortfolio().priceUpdateManager().tickSnapshotEnd(tickerId);
+		PortfolioManager.mainPortfolioManager().priceUpdateManager().tickSnapshotEnd(tickerId);
 	}	
 
 	public void tickOptionComputation(int tickerId, int field, double impliedVol,
@@ -157,7 +158,7 @@ public class SimpleWrapper implements EWrapper {
 
 	public void openOrder(int orderId, Contract contract, Order order, OrderState orderState) {
 		logIn("openOrder");
-		Portfolio.mainPortfolio().getAdjustmentManager().openOrder(orderId, contract, order, orderState);
+		PortfolioManager.mainPortfolioManager().getAdjustmentManager().openOrder(orderId, contract, order, orderState);
 	}
 
 	public void openOrderEnd() {
@@ -167,13 +168,13 @@ public class SimpleWrapper implements EWrapper {
 
 	public void updateAccountValue(String key, String value, String currency, String accountName) {
 		logIn("updateAccountValue");
-		Portfolio.mainPortfolio().accountManager().updateAccountValue(key, value, currency, accountName);
+		PortfolioManager.mainPortfolioManager().accountManager().updateAccountValue(key, value, currency, accountName);
 	}
 
 	public void updatePortfolio(Contract contract, double position, double marketPrice, double marketValue,
 			double averageCost, double unrealizedPNL, double realizedPNL, String accountName) {
 		logIn("updatePortfolio");
-		Portfolio.mainPortfolio().accountManager().updatePortfolio(contract, position, marketPrice, marketValue, averageCost,
+		PortfolioManager.mainPortfolioManager().accountManager().updatePortfolio(contract, position, marketPrice, marketValue, averageCost,
 				unrealizedPNL, realizedPNL, accountName);
 	}
 
@@ -183,12 +184,12 @@ public class SimpleWrapper implements EWrapper {
 
 	public void accountDownloadEnd(String accountName) {
 		logIn("accountDownloadEnd");
-		Portfolio.mainPortfolio().accountManager().accountDownloadEnd(accountName);
+		PortfolioManager.mainPortfolioManager().accountManager().accountDownloadEnd(accountName);
 	}
 
 	public void nextValidId(int orderId) {
 		logIn("nextValidId");
-		Portfolio.mainPortfolio().nextValidId(orderId);
+		PortfolioManager.mainPortfolioManager().getPortfolio().nextValidId(orderId);
 	}
 
 	public void contractDetails(int reqId, ContractDetails contractDetails) {
@@ -226,7 +227,7 @@ public class SimpleWrapper implements EWrapper {
 
 	public void managedAccounts(String accountsList) {
 		logIn("managedAccounts");
-		Portfolio.mainPortfolio().accountManager().managedAccounts(accountsList);
+		PortfolioManager.mainPortfolioManager().accountManager().managedAccounts(accountsList);
 	}
 
 	public void receiveFA(int faDataType, String xml) {
@@ -235,7 +236,7 @@ public class SimpleWrapper implements EWrapper {
 
 	public void historicalData(int reqId, Bar bar) {
 		logIn("historicalData");
-		Portfolio.mainPortfolio().getHistoryManager().historicalData(reqId, bar);
+		PortfolioManager.mainPortfolioManager().getHistoryManager().historicalData(reqId, bar);
 	}
 
 	public void scannerParameters(String xml) {
@@ -426,7 +427,7 @@ public class SimpleWrapper implements EWrapper {
 	@Override
 	public void historicalDataEnd(int reqId, String startDateStr, String endDateStr) {
 		// TODO Auto-generated method stub
-		Portfolio.mainPortfolio().getHistoryManager().historicalDataEnd(reqId, startDateStr, endDateStr);
+		PortfolioManager.mainPortfolioManager().getHistoryManager().historicalDataEnd(reqId, startDateStr, endDateStr);
 	}
 
 	@Override
@@ -493,7 +494,7 @@ public class SimpleWrapper implements EWrapper {
     @Override
     public void historicalDataUpdate(int reqId, Bar bar) {
         // TODO Auto-generated method stub
-        Portfolio.mainPortfolio().getHistoryManager().historicalDataUpdate(reqId, bar);
+        PortfolioManager.mainPortfolioManager().getHistoryManager().historicalDataUpdate(reqId, bar);
     }
 
     @Override

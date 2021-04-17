@@ -1,12 +1,13 @@
 package com.dotstar.dstrader;
 
 import com.dotstar.dstrader.portfolio.Portfolio;
+import com.dotstar.dstrader.portfolio.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.StockInfo;
 import org.testng.Assert;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
-import java.time.format.DateTimeFormatter;
+import java.time.LocalDate;
 
 @Test
 public class TestPortfolio {
@@ -62,7 +63,6 @@ public class TestPortfolio {
     public void testReserve() throws Exception {
         Portfolio p = Portfolio.createPortfolio("portfolio1.json");
         p.setCashReserveTarget(p.getCashTarget() + 0.01);
-        p.afterLoad();
     }
 
     @Test(expectedExceptions = Exception.class)
@@ -78,30 +78,36 @@ public class TestPortfolio {
                 //  {symb, tgt%, devi},  total, totcost
                 {15, "2021-01-02", "2021-01-16"},
                 {15, "2021-01-05", "2021-01-16"},
-                {15, "2021-01-16", "2021-01-16"},
+                {15, "2021-01-16", "2021-01-31"},
                 {15, "2021-01-17", "2021-01-31"},
-                {15, "2021-01-31", "2021-01-31"},
+                {15, "2021-01-31", "2021-02-15"},
                 {15, "2021-02-01", "2021-02-15"},
                 {180, "2020-12-29", "2021-01-01"},
-                {180, "2021-01-01", "2021-01-01"},
+                {180, "2021-01-01", "2021-06-30"},
                 {180, "2021-01-02", "2021-06-30"},
                 {180, "2021-06-29", "2021-06-30"},
-                {180, "2021-06-30", "2021-06-30"},
+                {180, "2021-06-30", "2021-12-27"},
                 {180, "2021-07-01", "2021-12-27"},
                 {180, "2021-12-26", "2021-12-27"},
-                {180, "2021-12-27", "2021-12-27"},
+                {180, "2021-12-27", "2022-01-01"},
                 {180, "2021-12-28", "2022-01-01"},
         };
     }
 
     @Test(dataProvider = "dates")
     public void testNextRebalance(int rebalancePeriod, String lastRebalance, String expected) {
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
         Portfolio p = new Portfolio();
         p.setRebalancePeriod(rebalancePeriod);
 
-        p.setLastRebalance(lastRebalance);
-        p.getAdjustmentManager().calculateNextUpdate();
-        Assert.assertEquals(p.getNextUpdate().format(formatter), expected);
+        p.setLastRebalance(LocalDate.parse(lastRebalance));
+        p.calculateNextUpdate();
+        Assert.assertEquals(PortfolioUtils.dateDashFormatter.format(p.getNextUpdate()), expected);
+    }
+
+    public void testSave() throws Exception {
+        String filename = "testSave.json";
+        PortfolioUtils.writeToOut(filename, "{\"cashTarget\":0.6}", true);
+        Portfolio portfolio = PortfolioUtils.loadFromJson("out/"+filename, Portfolio.class);
+        Assert.assertEquals(portfolio.getCashTarget(), 0.6);
     }
 }

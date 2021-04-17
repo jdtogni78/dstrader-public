@@ -1,14 +1,12 @@
 package com.dotstar.dstrader;
 
-import com.dotstar.dstrader.portfolio.AdjustmentManager;
-import com.dotstar.dstrader.portfolio.Portfolio;
-import com.dotstar.dstrader.portfolio.SimulatedOrderExecutor;
-import com.dotstar.dstrader.portfolio.StockInfo;
+import com.dotstar.dstrader.portfolio.*;
 import com.ib.client.Order;
 import org.testng.Assert;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,7 +17,7 @@ public class TestAdjustmentManager {
     public Object[][] dpIsDue() {
         return new Object[][]{
                 //days, isDue
-                {    0, true},
+                {    0, false},
                 {    1, false},
                 {   -1, true},
         };
@@ -27,22 +25,24 @@ public class TestAdjustmentManager {
 
     @Test(dataProvider = "isDue")
     public void testIsDue(int days, boolean expected) {
-        LocalDate dt = LocalDate.now().plusDays(days);
+        LocalDate today = LocalDate.parse("2021-01-01");
+        LocalDate dt = today.plusDays(days);
         Portfolio p = new Portfolio();
-        p.setNextUpdate(dt);
-        p.setProcessingDate(LocalDate.now());
-        AdjustmentManager am = p.getAdjustmentManager();
-        Assert.assertEquals(am.isDueByDate(), expected);
+        p.setRebalancePeriod(10);
+        p.setLastRebalance(dt);
+        p.setProcessingDate(today);
+        p.calculateNextUpdate();
+        Assert.assertEquals(p.isDueByDate(), expected);
     }
 
     @DataProvider(name="needsUpdate")
     public Object[][] dpNeedsUpdate() {
         return new Object[][]{
                 //symb, mktval, tgt%, devi,  total, rebal, days, isDue, needs
-                {"SOXL", 110.0, 0.10, 0.01, 1000.0, false,    1, false, false},
-                {"SOXL", 110.0, 0.10, 0.01, 1000.0, false,    0,  true, true},
-                {"SOXL", 111.0, 0.10, 0.01, 1000.0, true,     1, false, true},
-                {"SOXL", 111.0, 0.10, 0.01, 1000.0, true,     0,  true, true},
+                {"SOXL", 110.0, 0.10, 0.01, 1000.0, false,    0, false, false},
+                {"SOXL", 110.0, 0.10, 0.01, 1000.0, false,   -1,  true, true},
+                {"SOXL", 111.0, 0.10, 0.01, 1000.0, true,     0, false, true},
+                {"SOXL", 111.0, 0.10, 0.01, 1000.0, true,    -1,  true, true},
         };
     }
     @Test(dataProvider = "needsUpdate")
@@ -50,21 +50,26 @@ public class TestAdjustmentManager {
             double totalMarketValue, boolean rebalance,
             int days, boolean isDue, boolean expected) {
 
-        LocalDate dt = LocalDate.now().plusDays(days);
+        LocalDate today = LocalDate.parse("2021-01-01");
+        LocalDate dt = today.plusDays(days);
         Portfolio p = new Portfolio();
         p.setCashValue(totalMarketValue-marketValue);
         StockInfo si = StockInfo.builder()
                 .symbol(symbol)
                 .targetShare(targetShare)
                 .deviationTrigger(deviation)
+                .position(1)
+                .price(marketValue)
                 .build();
         p.add(si);
-        p.setNextUpdate(dt);
-        AdjustmentManager am = new AdjustmentManager(p);
+        p.setRebalancePeriod(10);
+        p.setLastRebalance(dt);
+        p.setProcessingDate(today);
+        p.calculateNextUpdate();
         Assert.assertEquals(si.getMarketValue(), marketValue);
-        Assert.assertEquals(am.isDueByDate(), isDue);
+        Assert.assertEquals(p.isDueByDate(), isDue);
         Assert.assertEquals(si.needsRebalance(totalMarketValue), rebalance);
-        Assert.assertEquals(am.needsUpdate(), expected);
+        Assert.assertEquals(p.needsUpdate(), expected);
     }
 
 
@@ -85,13 +90,15 @@ public class TestAdjustmentManager {
     @Test(dataProvider = "rebalancePlan")
     public void testRebalancePlan(Object[][] stocks, double totalMarketValue, double expectedTotalCost) {
         LocalDate dt = LocalDate.now().plusDays(-1);
-        Portfolio p = new Portfolio();
-        p.setNextUpdate(dt);
+        PortfolioManager pm = new PortfolioManager();
+        Portfolio p = pm.getPortfolio();
+        p.setRebalancePeriod(10);
+        p.setLastRebalance(dt);
         double allMktValue = createStocks(stocks, p);
 
         p.setCashValue(totalMarketValue-allMktValue);
 
-        AdjustmentManager am = new AdjustmentManager(p);
+        AdjustmentManager am = pm.getAdjustmentManager();
         List<StockOrder> plan = am.createRebalancePlan();
         System.out.println(am.jsonPlan(plan));
 
@@ -127,6 +134,7 @@ public class TestAdjustmentManager {
                     .symbol(symbol)
                     .targetShare(targetShare)
                     .price(price)
+                    .position(marketValue/price)
                     .build();
             p.add(si);
 
@@ -159,21 +167,21 @@ public class TestAdjustmentManager {
 
     @Test(dataProvider = "closedStatuses")
     public void testPlanExecutionNoOpenOrders(String status) {
-        Portfolio p = new Portfolio();
-        AdjustmentManager am = p.getAdjustmentManager();
-        am.orderStatus(1,status, 1,1,1,1,1,1,1,
+        PortfolioManager portfolioManager = new PortfolioManager();
+        AdjustmentManager adjustmentManager = portfolioManager.getAdjustmentManager();
+        adjustmentManager.orderStatus(1,status, 1,1,1,1,1,1,1,
                 null, 1);
-        Assert.assertFalse(am.haveOpenOrders());
+        Assert.assertFalse(adjustmentManager.hasOpenOrders());
     }
 
     @Test(expectedExceptions = Exception.class, dataProvider = "openStatuses")
     public void testPlanExecutionHasOpenOrders(String status) throws Exception {
-        Portfolio p = new Portfolio();
-        AdjustmentManager am = p.getAdjustmentManager();
-        am.orderStatus(1,status, 1,1,1,1,1,1,1,
+        PortfolioManager portfolioManager = new PortfolioManager();
+        AdjustmentManager adjustmentManager = portfolioManager.getAdjustmentManager();
+        adjustmentManager.orderStatus(1,status, 1,1,1,1,1,1,1,
                 null, 1);
-        Assert.assertTrue(am.haveOpenOrders());
-        am.executePlan(null);
+        Assert.assertTrue(adjustmentManager.hasOpenOrders());
+        adjustmentManager.executePlan(null);
     }
 
     @DataProvider(name="execPlan")
@@ -219,23 +227,30 @@ public class TestAdjustmentManager {
                                   double totalCash, double cashReserveTarget,
                                   double cashRequired, double cashReserve, double cashLeft)
             throws Exception {
-        LocalDate dt = LocalDate.now().plusDays(-1);
-        Portfolio p = new Portfolio();
-        p.setCashValue(totalCash);
-        p.setCashReserveTarget(cashReserveTarget);
-        p.setNextUpdate(dt);
-        List<StockOrder> plan = createPlan(stocks, p);
 
-        AdjustmentManager am = p.getAdjustmentManager();
-        SimulatedOrderExecutor executor = new SimulatedOrderExecutor(p);
+        LocalDate today = LocalDate.parse("2021-01-01");
+        LocalDate dt = today.plusDays(-1);
+
+        PortfolioManager portfolioManager = new PortfolioManager();
+        Portfolio portfolio = portfolioManager.getPortfolio();
+        portfolio.setProcessingDate(dt);
+        portfolio.setRebalancePeriod(10);
+        portfolio.setCashValue(totalCash);
+        portfolio.setCashTarget(cashReserveTarget);
+        portfolio.setCashReserveTarget(cashReserveTarget);
+        portfolio.setLastRebalance(dt);
+        List<StockOrder> plan = createPlan(stocks, portfolio);
+
+        AdjustmentManager am = portfolioManager.getAdjustmentManager();
+        SimulatedOrderExecutor executor = new SimulatedOrderExecutor(portfolio);
         am.setExecutor(executor);
 
         System.out.println(am.jsonPlan(plan));
         Assert.assertEquals(am.calculateCashRequired(plan), cashRequired);
-        Assert.assertEquals(Math.round((p.getCashReserve() - cashReserve) * 100.0), 0);
+        Assert.assertEquals(Math.round((portfolio.getCashReserve() - cashReserve) * 100.0), 0);
 
         am.executePlan(plan);
-        Assert.assertEquals(p.getCashValue(), cashLeft);
+        Assert.assertEquals(portfolio.getCashValue(), cashLeft);
 
         for (StockOrder stockOrder : plan) {
             for (Object[] stock : stocks) {
@@ -244,7 +259,7 @@ public class TestAdjustmentManager {
                     boolean executed = (boolean) stock[6];
                     double position = (double) stock[7];
                     Assert.assertEquals(stockOrder.started, executed);
-                    Assert.assertEquals(p.getStockInfoBySymbol(symbol).getPosition(), position);
+                    Assert.assertEquals(portfolio.getStockInfoBySymbol(symbol).getPosition(), position);
                 }
             }
         }
