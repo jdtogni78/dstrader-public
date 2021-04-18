@@ -1,6 +1,7 @@
 package com.dotstar.dstrader;
 
 import com.dotstar.dstrader.portfolio.Portfolio;
+import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.StockInfo;
 import org.testng.Assert;
@@ -109,5 +110,15 @@ public class TestPortfolio {
         PortfolioUtils.writeToOut(filename, "{\"cashTarget\":0.6}", true);
         Portfolio portfolio = PortfolioUtils.loadFromJson("out/"+filename, Portfolio.class);
         Assert.assertEquals(portfolio.getCashTarget(), 0.6);
+    }
+
+    public void testGrowthPortfolio() throws Exception {
+        SimpleWrapper.mainWrapper().connect();
+        PortfolioManager portfolioManager = new PortfolioManager("portfolio_growth.json");
+        portfolioManager.getHistoryManager().findEarliestTrade();
+        portfolioManager.getPortfolio().getStocks().forEach(stockInfo -> {
+            Assert.assertNotNull(stockInfo.getHeadTimestamp(), "no head timestamp for " + stockInfo.getSymbol());
+        });
+
     }
 }

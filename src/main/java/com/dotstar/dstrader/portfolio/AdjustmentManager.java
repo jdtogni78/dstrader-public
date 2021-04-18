@@ -24,6 +24,7 @@ public class AdjustmentManager {
     private OrderExecutor executor;
 
     static Logger log = Logger.getLogger("AdjustmentManager");
+    private int ordersPlacedCount;
 
     public AdjustmentManager(Portfolio portfolio) {
         this(portfolio, new IBOrderExecutor(portfolio));
@@ -36,8 +37,8 @@ public class AdjustmentManager {
     }
 
     public void run() throws Exception {
+        ordersPlacedCount = 0;
         if (portfolio.needsUpdate()) {
-            log.info("Needs update");
             portfolio.printBasics();
             List<StockOrder> orders = createRebalancePlan();
             executePlan(orders);
@@ -84,6 +85,7 @@ public class AdjustmentManager {
 
             so.started = true;
             executor.placeOrder(so);
+            this.ordersPlacedCount++;
         }
         portfolio.updateTotalMarketValue();
         portfolio.setLastRebalance(portfolio.getProcessingDate());
@@ -172,5 +174,9 @@ public class AdjustmentManager {
 
     public void setExecutor(SimulatedOrderExecutor executor) {
         this.executor = executor;
+    }
+
+    public int getOrdersPlacedCount() {
+        return ordersPlacedCount;
     }
 }

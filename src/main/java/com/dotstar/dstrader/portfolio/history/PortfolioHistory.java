@@ -9,9 +9,11 @@ import javax.swing.*;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.SortedMap;
+import java.util.TreeMap;
 
 public class PortfolioHistory {
-    private final Map<LocalDate, Portfolio> history = new HashMap<>();
+    private final Map<LocalDate, Portfolio> history = new TreeMap<>();
 
     public void put(LocalDate date, Portfolio portfolio) {
         try {
@@ -31,7 +33,7 @@ public class PortfolioHistory {
                 PortfolioHistoryChart example = new PortfolioHistoryChart(this);
                 example.setAlwaysOnTop(true);
                 example.pack();
-                example.setSize(1000, 800);
+                example.setSize(1900, 1000);
                 example.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
                 example.setVisible(true);
             } catch (Exception e) {

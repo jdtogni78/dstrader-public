@@ -1,31 +1,30 @@
 package com.dotstar.dstrader;
 
 import com.dotstar.dstrader.portfolio.*;
+import com.dotstar.dstrader.portfolio.history.HistoryManager;
 import com.ib.client.EClientSocket;
 import org.testng.Assert;
-import org.testng.annotations.BeforeClass;
-import org.testng.annotations.DataProvider;
-import org.testng.annotations.Test;
+import org.testng.annotations.*;
 
 import java.time.LocalDate;
+import java.util.Map;
 
 import static java.lang.Thread.sleep;
+import static java.time.temporal.ChronoUnit.DAYS;
 
 @Test
 public class TestIBUsage {
     SimpleWrapper wrapper;
-    Portfolio portfolio;
     PortfolioManager portfolioManager;
     Object m_mutex = new Object();
     int timeout = 5*1000;
     private AdjustmentManager am;
 
-    @BeforeClass
+    @BeforeMethod
     public void setup() {
-        wrapper = new SimpleWrapper();
+        wrapper = SimpleWrapper.mainWrapper();
         try {
             portfolioManager = new PortfolioManager();
-            portfolio = portfolioManager.getPortfolio();
         } catch (Exception e) {
             e.printStackTrace();
             Assert.fail();
@@ -53,7 +52,7 @@ public class TestIBUsage {
         portfolioManager.accountManager().stopUpdateCurrentAccount();
 
         Assert.assertTrue(portfolioManager.accountManager().isAccountComplete(), "isAccountComplete");
-        System.out.println(portfolio.jsonStocks());
+        System.out.println(portfolioManager.getPortfolio().jsonStocks());
     }
 
 //    public void testUpdatePositions() {
@@ -96,16 +95,21 @@ public class TestIBUsage {
     @Test(dataProvider = "prices")
     public void testPrices(String symbol) {
         updateMissingPrices(symbol, true);
+        portfolioManager.getHistoryManager().findEarliestTrade();
+    }
+
+    @Test(dataProvider = "prices")
+    public void testHeadTimestamp(String symbol) {
+        StockInfo stockInfo = createStockInfo(symbol);
+        Assert.assertNull(stockInfo.getHeadTimestamp());
+        portfolioManager.getHistoryManager().findEarliestTrade();
+        Assert.assertNotNull(stockInfo.getHeadTimestamp());
     }
 
     public void updateMissingPrices(String symbol, boolean expected) {
-        portfolio.getStocks().clear();
-        StockInfo si = StockInfo.builder()
-                .symbol(symbol)
-                .build().StockContract(symbol);
-        portfolio.add(si);
+        StockInfo si = createStockInfo(symbol);
 
-        System.out.println(portfolio.jsonStocks());
+        System.out.println(portfolioManager.getPortfolio().jsonStocks());
 
         for (int datatype = 1; datatype < 4; datatype++) {
             if (si.getPrice() == 0) {
@@ -120,9 +124,17 @@ public class TestIBUsage {
             }
         }
 
-        System.out.println(portfolio.jsonStocks());
+        System.out.println(portfolioManager.getPortfolio().jsonStocks());
         Assert.assertEquals(si.getPrice() > 0, expected, "has price");
-        portfolio.delete(si);
+        portfolioManager.getPortfolio().delete(si);
+    }
+
+    private StockInfo createStockInfo(String symbol) {
+        StockInfo si = StockInfo.builder()
+                .symbol(symbol)
+                .build().StockContract(symbol);
+        portfolioManager.getPortfolio().add(si);
+        return si;
     }
 
     public void testOrderStatus() {
@@ -159,4 +171,64 @@ public class TestIBUsage {
             Assert.fail();
         }
     }
+
+    @DataProvider(name="noHistPrices")
+    public Object[][] dpNoHistPrices() {
+        return new Object[][]{
+                //symb, datatype
+        };
+    }
+    @Test(dataProvider = "noHistPrices")
+    public void testFailedHistPrices(String symbol) {
+
+    }
+
+//[Thread-3] DEBUG HistoryManager  - headTimestamp100 SPXL 20120629  13:30:00
+//[Thread-3] DEBUG HistoryManager  - headTimestamp101 SOXL 20100311  09:00:00
+//[Thread-3] DEBUG HistoryManager  - headTimestamp102 TECL 20081217  14:30:00
+//[Thread-3] DEBUG HistoryManager  - headTimestamp103 IAU 20050128  14:30:00
+//[Thread-3] DEBUG HistoryManager  - headTimestamp105 ETHE 20190626  13:30:00
+//[Thread-3] DEBUG HistoryManager  - headTimestamp106 LTCN 20200821  13:30:00
+//[Thread-3] DEBUG HistoryManager  - headTimestamp107 BCHG 20200821  13:30:00
+//[Thread-3] DEBUG HistoryManager  - headTimestamp108 FTBFX 20031202  20:59:00
+//[Thread-3] DEBUG HistoryManager  - headTimestamp109 FIPDX 20120517  19:59:00
+    @DataProvider(name="histPrices")
+    public Object[][] dpHistPrices() {
+        return new Object[][]{
+                //symb, datatype
+                {"TECL", "stock", "2010-01-01", "2010-01-05",   2},
+                {"SPXL", "stock", "2008-01-01", "2009-01-01",  38},
+                {"SOXL", "stock", "2010-01-01", "2011-01-01", 206},
+                {"TECL", "stock", "2008-01-01", "2009-01-01",  10},
+                {"IAU",  "stock", "2005-01-01", "2006-01-01", 234},
+//                {"GBTC", "stock", "2017-01-01", "2021-01-01", 365}, // (PINK)- Grayscale Bitcoin Investment Trust
+//                {"BCHG", "stock", "2020-01-01", "2021-01-01", 365}, // (PINK)- Grayscale Bitcoin Cash Trust
+//                {"ETHE", "stock", "2018-01-01", "2021-01-01", 365}, // (PINK)- Grayscale Ethereum Trust
+//                {"LTCN", "stock", "2020-01-01", "2021-01-01", 365}, // (PINK)- Grayscale Litecoin Trust
+                {"FTBFX","fund",  "2003-01-01", "2004-01-01",  21},
+                {"FIPDX","fund",  "2012-01-01", "2013-01-01", 156},
+        };
+    }
+    @Test(dataProvider = "histPrices")
+    public void testHistPrices(String symbol, String type, String start, String end, int historySize) throws Exception {
+        StockInfo stockInfo = StockInfo.builder().symbol(symbol).type(type).build();
+        portfolioManager.getPortfolio().add(stockInfo);
+        LocalDate startDate = LocalDate.parse(start);
+        LocalDate endDate   = LocalDate.parse(end);
+        HistoryManager historyManager = portfolioManager.getHistoryManager();
+        historyManager.getPriceCache().clear();
+
+        historyManager.fetchHistory(startDate, (int) DAYS.between(startDate, endDate));
+        int count = 0;
+        for (Map.Entry<LocalDate, Map<String, Double>> entry : historyManager.getPriceCache().entrySet()) {
+            LocalDate localDate = entry.getKey();
+            Map<String, Double> symbolPrice = entry.getValue();
+            if (!localDate.isBefore(startDate) && !localDate.isAfter(endDate) && symbolPrice.get(symbol) != null) {
+                count++;
+            }
+        }
+        Assert.assertEquals(count, historySize);
+//        portfolioManager.getPortfolio().delete(stockInfo);
+    }
+
 }

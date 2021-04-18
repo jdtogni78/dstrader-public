@@ -8,15 +8,12 @@ import com.dotstar.dstrader.portfolio.history.HistoryManager;
 import com.dotstar.dstrader.portfolio.history.PortfolioHistory;
 import org.apache.log4j.LogManager;
 import org.apache.log4j.Logger;
-import org.testng.Assert;
 import org.testng.annotations.Test;
 
-import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
-import java.util.Arrays;
 
 @Test
 public class TestHistoryManager {
@@ -78,5 +75,7 @@ public class TestHistoryManager {
         hm.getHistory().writeToOut("history_test1.json");
     }
 
+    public void testGoodHistoricalData() {
 
+    }
 }

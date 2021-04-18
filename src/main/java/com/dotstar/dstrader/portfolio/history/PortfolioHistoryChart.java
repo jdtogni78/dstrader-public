@@ -45,23 +45,23 @@ public class PortfolioHistoryChart extends JFrame {
         contentPane.add(marketValuePanel);
         contentPane.add(targetPanel);
 
-        Portfolio p=history.getData().entrySet().iterator().next().getValue();
-        p.getStocks().forEach(stockInfo -> {
-            DefaultCategoryDataset dataset = createStockDataset(stockInfo.getSymbol());
-            JFreeChart chart = ChartFactory.createLineChart(
-                    stockInfo.getSymbol(), "Date", "Market Value", dataset);
-            ChartPanel panel = new ChartPanel(chart);
-
-            formatLabels(chart);
-            contentPane.add(panel);
-        });
+//        Portfolio p=history.getData().entrySet().iterator().next().getValue();
+//        p.getStocks().forEach(stockInfo -> {
+//            DefaultCategoryDataset dataset = createStockDataset(stockInfo.getSymbol());
+//            JFreeChart chart = ChartFactory.createLineChart(
+//                    stockInfo.getSymbol(), "Date", "Market Value", dataset);
+//            ChartPanel panel = new ChartPanel(chart);
+//
+//            formatLabels(chart);
+//            contentPane.add(panel);
+//        });
 
     }
 
     private void formatLabels(JFreeChart chart) {
         CategoryAxis axis = chart.getCategoryPlot().getDomainAxis();
         axis.setCategoryLabelPositions(CategoryLabelPositions.UP_45);
-        axis.setMaximumCategoryLabelWidthRatio(1.0f);
+        //axis.setMaximumCategoryLabelWidthRatio(1.0f);
     }
 
     private DefaultCategoryDataset createStockDataset(String symbol) {
@@ -81,7 +81,8 @@ public class PortfolioHistoryChart extends JFrame {
 
         history.getData().forEach((localDate, portfolio) -> {
             portfolio.printBasics();
-            dataset.addValue(portfolio.getTotalMarketValue(), series1, PortfolioUtils.dateFormatter.format(localDate));
+            dataset.addValue(portfolio.getTotalMarketValue(), series1, portfolio.getProcessingDateString());
+            //PortfolioUtils.dateFormatter.format(localDate)
         });
 
         return dataset;

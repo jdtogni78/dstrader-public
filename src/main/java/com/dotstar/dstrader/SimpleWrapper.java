@@ -39,6 +39,9 @@ public class SimpleWrapper implements EWrapper {
 		return mainWrapper().client();
 	}
 	public static SimpleWrapper mainWrapper() {
+		if (wrapper == null) {
+			new SimpleWrapper();
+		}
 		return wrapper;
 	}
 
@@ -482,7 +485,7 @@ public class SimpleWrapper implements EWrapper {
 	@Override
 	public void headTimestamp(int reqId, String headTimestamp) {
 		// TODO Auto-generated method stub
-		
+		PortfolioManager.mainPortfolioManager().getHistoryManager().headTimestamp(reqId, headTimestamp);
 	}
 
 	@Override

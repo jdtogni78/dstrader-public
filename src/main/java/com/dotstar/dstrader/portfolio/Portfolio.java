@@ -21,11 +21,14 @@ public class Portfolio extends PortfolioConfig {
     protected List<StockInfo> stocks = new ArrayList<>();
     protected double totalMarketValue;
     protected double cashValue;
+
     protected transient LocalDate nextUpdate;
     private transient LocalDate processingDate;
+    private String processingDateString;
     static Logger log = Logger.getLogger("Portfolio");
 
     private int nextOrderId;
+
     public void nextValidId(int orderId) {
         PortfolioManager.log.debug("nextValidId orderId = " + orderId);
         this.nextOrderId = orderId;
@@ -106,7 +109,12 @@ public class Portfolio extends PortfolioConfig {
     }
 
     public void setLastRebalance(LocalDate date) {
-        setLastRebalance(PortfolioUtils.dateFormatter.format(date));
+        if (date != null) {
+            setLastRebalance(PortfolioUtils.dateFormatter.format(date));
+        } else {
+            lastRebalance = null;
+        }
+        calculateNextUpdate();
     }
 
     public void setLastRebalance(String lastRebalance) {
@@ -116,6 +124,9 @@ public class Portfolio extends PortfolioConfig {
 
     public void setProcessingDate(LocalDate processingDate) {
         this.processingDate = processingDate;
+        if (processingDate != null) {
+            processingDateString = PortfolioUtils.dateDashFormatter.format(processingDate);
+        }
     }
 
     public LocalDate getProcessingDate() {
@@ -174,7 +185,7 @@ public class Portfolio extends PortfolioConfig {
 
     public void printBasics() {
         log.info("BASICS cashValue=" + cashValue + " lastRebalance=" + lastRebalance + " nextUpdate=" + nextUpdate +
-                " totalMarketValue=" + totalMarketValue);
+                " totalMarketValue=" + totalMarketValue + " proc=" + processingDateString);
         log.info(jsonStocks());
     }
 
@@ -211,16 +222,21 @@ public class Portfolio extends PortfolioConfig {
     }
 
     public void calculateNextUpdate() {
-        LocalDate lastRebalance = LocalDate.parse(getLastRebalance(), PortfolioUtils.dateFormatter);
-        LocalDate newYear = LocalDate.ofYearDay(lastRebalance.getYear(), 1);
+        // TODO Test null lastRebalance
+        if (lastRebalance != null) {
+            LocalDate lastRebalance = LocalDate.parse(this.lastRebalance, PortfolioUtils.dateFormatter);
+            LocalDate newYear = LocalDate.ofYearDay(lastRebalance.getYear(), 1);
 
-        int doy = (int) ChronoUnit.DAYS.between(newYear, lastRebalance);
-        int rem = doy % getRebalancePeriod();
-        int left = getRebalancePeriod() - rem;
-        setNextUpdate(lastRebalance.plusDays(left));
+            int doy = (int) ChronoUnit.DAYS.between(newYear, lastRebalance);
+            int rem = doy % getRebalancePeriod();
+            int left = getRebalancePeriod() - rem;
+            setNextUpdate(lastRebalance.plusDays(left));
 
-        if (getNextUpdate().getYear() > lastRebalance.getYear()) { // force jan 1st
-            setNextUpdate(LocalDate.ofYearDay(getNextUpdate().getYear(),1));
+            if (getNextUpdate().getYear() > lastRebalance.getYear()) { // force jan 1st
+                setNextUpdate(LocalDate.ofYearDay(getNextUpdate().getYear(), 1));
+            }
+        } else {
+            setNextUpdate(processingDate);
         }
     }
 
@@ -250,4 +266,7 @@ public class Portfolio extends PortfolioConfig {
         return gson.toJson(json);
     }
 
+    public String getProcessingDateString() {
+        return processingDateString;
+    }
 }

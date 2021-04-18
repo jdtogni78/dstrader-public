@@ -34,12 +34,16 @@ public class StockInfo {
     private double deviationTrigger;
 
     static final Logger log = LogManager.getLogger("StockInfo");
+    private transient String headTimestamp;
 
     public void setContract(Contract contract) {
         this.contract = contract;
         this.symbol = contract.symbol();
     }
 
+    public void nextId() {
+        id = nextId++;
+    }
     public void resetPrice() {
         price = 0;
         priceType = null;
@@ -121,6 +125,13 @@ public class StockInfo {
         }
     }
 
+    public Contract getContract() {
+        if (contract == null) {
+            createContract();
+        }
+        return contract;
+    }
+
     private void createContract() {
         switch (type) {
             case "stock" -> StockContract(symbol);
@@ -148,5 +159,13 @@ public class StockInfo {
             throw new Exception("Portfolio must be associated");
         }
         return portfolio.totalMarketValue == 0 ? 0 : getMarketValue() / portfolio.totalMarketValue;
+    }
+
+    public String getHeadTimestamp() {
+        return headTimestamp;
+    }
+
+    public void setHeadTimestamp(String headTimestamp) {
+        this.headTimestamp = headTimestamp;
     }
 }
