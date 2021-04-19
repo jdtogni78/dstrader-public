@@ -1,6 +1,6 @@
 package com.dotstar.dstrader;
 
-import com.dotstar.dstrader.portfolio.AdjustmentManager;
+import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
 import com.dotstar.dstrader.portfolio.Portfolio;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.history.HistoryManager;
@@ -14,7 +14,7 @@ public class Main extends SimpleWrapper {
         try {
 //            dailyRun();
 //            testHistory("portfolio1.json", "2015-10-01", "2017-10-01");
-            testHistory("portfolio_growth_simple.json", "2013-01-01", "2021-01-11");
+            testHistory("portfolio_growth_simple.json", "2013-01-01", "2021-04-15");
             // TODO create test with following
 //             testHistory("portfolio_growth_simple.json", "2013-03-27", "2013-03-30");
         } catch (Exception e) {
@@ -32,7 +32,7 @@ public class Main extends SimpleWrapper {
         portfolioManager.accountManager().updateCurrentAccount();
         portfolioManager.priceUpdateManager().updateMissingPrices();
 
-        AdjustmentManager am = portfolioManager.getAdjustmentManager();
+        SimpleRebalanceStrategy am = portfolioManager.getAdjustmentManager();
         am.updateOpenOrders();
         am.run();
     }
@@ -50,11 +50,17 @@ public class Main extends SimpleWrapper {
 
         HistoryManager hm = portfolioManager.getHistoryManager();
         hm.simulatePeriod(startDate, endDate);
-        hm.getChanges().exportAsJSONToOut("history_changes1.json");
-        hm.getChanges().exportAsCSVToOut("history_changes1.csv");
-        hm.getHistory().exportAsCSVToOut("history1.csv");
 
-//        hm.getChanges().createChart();
+        hm.getChanges().createChart();
+
+        try {
+            hm.getChanges().exportAsJSONToOut("history_changes1.json");
+            hm.getChanges().exportAsCSVToOut("history_changes1.csv");
+            hm.getHistory().exportAsCSVToOut("history1.csv");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
 //        hm.getHistory().createChart();
 //        hm.getHistory().writeToOut("history1.json");
     }

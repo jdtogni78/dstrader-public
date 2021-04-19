@@ -2,6 +2,7 @@ package com.dotstar.dstrader;
 
 import com.dotstar.dstrader.portfolio.*;
 import com.dotstar.dstrader.portfolio.history.HistoryManager;
+import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
 import com.ib.client.EClientSocket;
 import org.testng.Assert;
 import org.testng.annotations.*;
@@ -18,7 +19,7 @@ public class TestIBUsage {
     PortfolioManager portfolioManager;
     Object m_mutex = new Object();
     int timeout = 5*1000;
-    private AdjustmentManager am;
+    private SimpleRebalanceStrategy am;
 
     @BeforeMethod
     public void setup() {

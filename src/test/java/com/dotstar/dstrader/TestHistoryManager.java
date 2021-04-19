@@ -80,7 +80,7 @@ public class TestHistoryManager {
         new SimpleWrapper().connect();
         HistoryManager hm = portfolioManager.getHistoryManager();
         hm.simulateRebalancePeriod(start, 2);
-        hm.getHistory().createChart();
+//        hm.getHistory().createChart();
         hm.getHistory().exportAsJSONToOut("history_test1.json");
     }
 

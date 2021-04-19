@@ -7,11 +7,12 @@ import org.apache.log4j.Level;
 import org.apache.log4j.Logger;
 
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
+
+import static java.time.temporal.ChronoUnit.DAYS;
 
 public class Portfolio extends PortfolioConfig {
     protected String lastRebalance = "20000101";
@@ -172,6 +173,10 @@ public class Portfolio extends PortfolioConfig {
         return ret;
     }
 
+    public long cycleDay() {
+        return DAYS.between(getProcessingDate(), getNextUpdate());
+    }
+
     public boolean isDueByDate() {
         boolean isDue = getProcessingDate().compareTo(getNextUpdate()) >= 0;
         if (isDue) {
@@ -224,7 +229,7 @@ public class Portfolio extends PortfolioConfig {
             LocalDate lastRebalance = LocalDate.parse(this.lastRebalance, PortfolioUtils.dateFormatter);
             LocalDate newYear = LocalDate.ofYearDay(lastRebalance.getYear(), 1);
 
-            int doy = (int) ChronoUnit.DAYS.between(newYear, lastRebalance);
+            int doy = (int) DAYS.between(newYear, lastRebalance);
             int rem = doy % getRebalancePeriod();
             int left = getRebalancePeriod() - rem;
             setNextUpdate(lastRebalance.plusDays(left));

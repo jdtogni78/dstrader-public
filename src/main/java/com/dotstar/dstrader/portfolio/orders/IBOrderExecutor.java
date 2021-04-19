@@ -1,7 +1,6 @@
-package com.dotstar.dstrader.portfolio;
+package com.dotstar.dstrader.portfolio.orders;
 
-import com.dotstar.dstrader.SimpleWrapper;
-import com.dotstar.dstrader.StockOrder;
+import com.dotstar.dstrader.portfolio.Portfolio;
 
 public class IBOrderExecutor extends OrderExecutor {
     public IBOrderExecutor(Portfolio portfolio) {

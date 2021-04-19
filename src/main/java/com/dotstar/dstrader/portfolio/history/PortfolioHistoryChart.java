@@ -46,17 +46,12 @@ public class PortfolioHistoryChart extends JFrame {
         contentPane.add(marketValuePanel);
         contentPane.add(targetPanel);
 
-//        Portfolio p=history.getData().entrySet().iterator().next().getValue();
-//        p.getStocks().forEach(stockInfo -> {
-//            DefaultCategoryDataset dataset = createStockDataset(stockInfo.getSymbol());
-//            JFreeChart chart = ChartFactory.createLineChart(
-//                    stockInfo.getSymbol(), "Date", "Market Value", dataset);
-//            ChartPanel panel = new ChartPanel(chart);
-//
-//            formatLabels(chart);
-//            contentPane.add(panel);
-//        });
-
+        DefaultCategoryDataset stockMarketValueDataset = createStockDataset();
+        JFreeChart chart = ChartFactory.createLineChart(
+                "Market Value", "Date", "Market Value", stockMarketValueDataset);
+        ChartPanel smvPanel = new ChartPanel(chart);
+        formatLabels(chart);
+        contentPane.add(smvPanel);
     }
 
     private void formatLabels(JFreeChart chart) {
@@ -65,13 +60,18 @@ public class PortfolioHistoryChart extends JFrame {
         //axis.setMaximumCategoryLabelWidthRatio(1.0f);
     }
 
-    private DefaultCategoryDataset createStockDataset(String symbol) {
+    private DefaultCategoryDataset createStockDataset() {
+        String series1 = "Market Value";
         DefaultCategoryDataset dataset = new DefaultCategoryDataset();
 
-        history.getData().forEach((localDate, portfolio) -> {
-            StockInfo stockInfo = portfolio.getStockInfoBySymbol(symbol);
-            dataset.addValue(stockInfo.getMarketValue(), symbol, PortfolioUtils.dateFormatter.format(localDate));
-        });
+        for (Map.Entry<LocalDate, Portfolio> entry : history.getData().entrySet()) {
+            LocalDate localDate = entry.getKey();
+            Portfolio portfolio = entry.getValue();
+            for (StockInfo stockInfo : portfolio.getStocks()) {
+                String symbol = stockInfo.getSymbol();
+                dataset.addValue(stockInfo.getMarketValue(), symbol + series1, PortfolioUtils.dateFormatter.format(localDate));
+            }
+        }
 
         return dataset;
     }

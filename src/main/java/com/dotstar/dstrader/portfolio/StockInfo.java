@@ -92,7 +92,9 @@ public class StockInfo {
         boolean isHigh = curShare > high + err;
         log.debug(this.json());
         if (isHigh || isLow) {
-            log.info("needsRebalance "+symbol+" cur="+curShare+" low="+low+" isLow="+isLow+" high="+high+" isHigh="+ isHigh);
+            log.info("needsRebalance "+symbol+
+                    (portfolio != null?" cycleDay=" +portfolio.cycleDay():"") +
+                    " cur="+curShare+" low="+low+" isLow="+isLow+" high="+high+" isHigh="+ isHigh);
         }
         return isLow || isHigh;
     }

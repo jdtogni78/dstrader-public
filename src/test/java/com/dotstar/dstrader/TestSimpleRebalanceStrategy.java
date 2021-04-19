@@ -1,18 +1,20 @@
 package com.dotstar.dstrader;
 
 import com.dotstar.dstrader.portfolio.*;
+import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
+import com.dotstar.dstrader.portfolio.orders.SimulatedOrderExecutor;
+import com.dotstar.dstrader.portfolio.orders.StockOrder;
 import com.ib.client.Order;
 import org.testng.Assert;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
-import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
 @Test
-public class TestAdjustmentManager {
+public class TestSimpleRebalanceStrategy {
     @DataProvider(name="isDue")
     public Object[][] dpIsDue() {
         return new Object[][]{
@@ -98,7 +100,7 @@ public class TestAdjustmentManager {
 
         p.setCashValue(totalMarketValue-allMktValue);
 
-        AdjustmentManager am = pm.getAdjustmentManager();
+        SimpleRebalanceStrategy am = pm.getAdjustmentManager();
         List<StockOrder> plan = am.createRebalancePlan();
         System.out.println(am.jsonPlan(plan));
 
@@ -168,20 +170,20 @@ public class TestAdjustmentManager {
     @Test(dataProvider = "closedStatuses")
     public void testPlanExecutionNoOpenOrders(String status) {
         PortfolioManager portfolioManager = new PortfolioManager();
-        AdjustmentManager adjustmentManager = portfolioManager.getAdjustmentManager();
-        adjustmentManager.orderStatus(1,status, 1,1,1,1,1,1,1,
+        SimpleRebalanceStrategy simpleRebalanceStrategy = portfolioManager.getAdjustmentManager();
+        simpleRebalanceStrategy.orderStatus(1,status, 1,1,1,1,1,1,1,
                 null, 1);
-        Assert.assertFalse(adjustmentManager.hasOpenOrders());
+        Assert.assertFalse(simpleRebalanceStrategy.hasOpenOrders());
     }
 
     @Test(expectedExceptions = Exception.class, dataProvider = "openStatuses")
     public void testPlanExecutionHasOpenOrders(String status) throws Exception {
         PortfolioManager portfolioManager = new PortfolioManager();
-        AdjustmentManager adjustmentManager = portfolioManager.getAdjustmentManager();
-        adjustmentManager.orderStatus(1,status, 1,1,1,1,1,1,1,
+        SimpleRebalanceStrategy simpleRebalanceStrategy = portfolioManager.getAdjustmentManager();
+        simpleRebalanceStrategy.orderStatus(1,status, 1,1,1,1,1,1,1,
                 null, 1);
-        Assert.assertTrue(adjustmentManager.hasOpenOrders());
-        adjustmentManager.executePlan(null);
+        Assert.assertTrue(simpleRebalanceStrategy.hasOpenOrders());
+        simpleRebalanceStrategy.executePlan(null);
     }
 
     @DataProvider(name="execPlan")
@@ -241,7 +243,7 @@ public class TestAdjustmentManager {
         portfolio.setLastRebalance(dt);
         List<StockOrder> plan = createPlan(stocks, portfolio);
 
-        AdjustmentManager am = portfolioManager.getAdjustmentManager();
+        SimpleRebalanceStrategy am = portfolioManager.getAdjustmentManager();
         SimulatedOrderExecutor executor = new SimulatedOrderExecutor(portfolio);
         am.setExecutor(executor);
 

@@ -3,8 +3,7 @@
 
 package com.dotstar.dstrader;
 
-import com.dotstar.dstrader.portfolio.AdjustmentManager;
-import com.dotstar.dstrader.portfolio.Portfolio;
+import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.ib.client.*;
 import org.apache.log4j.Logger;
@@ -158,7 +157,7 @@ public class SimpleWrapper implements EWrapper {
 			double avgFillPrice, int permId, int parentId, double lastFillPrice,
 			int clientId, String whyHeld, double mktCapPrice) {
 		logIn("orderStatus");
-		AdjustmentManager.main.orderStatus(orderId,status,filled,remaining,avgFillPrice,permId,parentId,
+		SimpleRebalanceStrategy.main.orderStatus(orderId,status,filled,remaining,avgFillPrice,permId,parentId,
 				lastFillPrice,clientId,whyHeld,mktCapPrice);
 	}
 
@@ -169,7 +168,7 @@ public class SimpleWrapper implements EWrapper {
 
 	public void openOrderEnd() {
 		logIn("openOrderEnd");
-		AdjustmentManager.main.openOrderEnd();
+		SimpleRebalanceStrategy.main.openOrderEnd();
 	}
 
 	public void updateAccountValue(String key, String value, String currency, String accountName) {

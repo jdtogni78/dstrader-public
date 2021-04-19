@@ -1,6 +1,8 @@
 package com.dotstar.dstrader.portfolio;
 
 import com.dotstar.dstrader.portfolio.history.HistoryManager;
+import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
+import com.dotstar.dstrader.portfolio.orders.SimulatedOrderExecutor;
 import org.apache.log4j.Logger;
 
 import java.util.*;
@@ -15,7 +17,7 @@ public class PortfolioManager {
 
     private transient final PriceUpdateManager priceUpdateManager;
     private transient final AccountManager accountManager;
-    private transient final AdjustmentManager adjustmentManager;
+    private transient final SimpleRebalanceStrategy simpleRebalanceStrategy;
     private transient final HistoryManager historyManager;
 
     static Logger log = Logger.getLogger("PortfolioManager");
@@ -28,7 +30,7 @@ public class PortfolioManager {
         this.portfolio = portfolio;
         priceUpdateManager = new PriceUpdateManager(portfolio);
         accountManager = new AccountManager(portfolio);
-        adjustmentManager = new AdjustmentManager(portfolio);
+        simpleRebalanceStrategy = new SimpleRebalanceStrategy(portfolio);
         historyManager = new HistoryManager(this);
     }
 
@@ -66,8 +68,8 @@ public class PortfolioManager {
         return accountManager;
     }
 
-    public AdjustmentManager getAdjustmentManager() {
-        return adjustmentManager;
+    public SimpleRebalanceStrategy getAdjustmentManager() {
+        return simpleRebalanceStrategy;
     }
 
     public HistoryManager getHistoryManager() {

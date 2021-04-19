@@ -2,6 +2,7 @@ package com.dotstar.dstrader.portfolio.history;
 
 import com.dotstar.dstrader.SimpleWrapper;
 import com.dotstar.dstrader.portfolio.*;
+import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.ib.client.Bar;
@@ -19,9 +20,9 @@ import static java.time.temporal.ChronoUnit.DAYS;
 public class HistoryManager {
     static Logger log = Logger.getLogger("HistoryManager");
 
-    private PortfolioManager portfolioManager;
-    private PortfolioHistory history = new PortfolioHistory();
-    private PortfolioHistory changeHistory = new PortfolioHistory();
+    private final PortfolioManager portfolioManager;
+    private final PortfolioHistory history = new PortfolioHistory();
+    private final PortfolioHistory changeHistory = new PortfolioHistory();
     private final Map<Integer, Boolean> completed = new HashMap<>();
     private final Map<LocalDate, Map<String, Double>> priceCache = new HashMap<>();
     private boolean historyUpdated = false;
@@ -68,7 +69,7 @@ public class HistoryManager {
                 portfolio.updateTotalMarketValue();
                 history.put(today, portfolio);
                 portfolio.printBasics(Level.DEBUG);
-                AdjustmentManager am = portfolioManager.getAdjustmentManager();
+                SimpleRebalanceStrategy am = portfolioManager.getAdjustmentManager();
                 am.run();
                 if (am.getOrdersPlacedCount() > 0) {
                     changeHistory.put(today, portfolio);
@@ -123,7 +124,6 @@ public class HistoryManager {
         LocalDate tmpDate = start;
         while (d > 365) {
             d -= 365;
-            int finalD1 = d;
             LocalDate finalStart = tmpDate;
             historyUpdated = false;
             PortfolioUtils.waitAndRetry(() -> (historyUpdated), () -> requestPriceHistory(finalStart, 365));
@@ -193,6 +193,7 @@ public class HistoryManager {
             LocalDate tmpDate = start;
             String queryTime = PortfolioUtils.dateFormatter.format(tmpDate.plusDays(days)) + " 16:00:00";
             completed.put(stockInfo.getId(), false);
+            // TODO Improve handling of reqIds, multiple
             log.info("requestHistory " + stockInfo.getId() + " " + stockInfo.getSymbol() + " " + queryTime + " " + days);
             SimpleWrapper.mainClient().reqHistoricalData(stockInfo.getId(), stockInfo.getContract(), queryTime,
                     days + " D", "1 day", historyType, 1, 1,
@@ -200,7 +201,7 @@ public class HistoryManager {
         });
     }
 
-    public /*synchronized*/ void historicalData(int reqId, Bar bar) {
+    public synchronized void historicalData(int reqId, Bar bar) {
         StockInfo stockInfo = portfolioManager.getPortfolio().getStockInfoById(reqId);
         if (stockInfo != null) {
             log.debug("** historicalData reqId = " + reqId + ", symbol = " + stockInfo.getSymbol() +
@@ -219,7 +220,7 @@ public class HistoryManager {
         }
     }
 
-    public /*synchronized*/ void historicalDataEnd(int reqId, String startDateStr, String endDateStr) {
+    public synchronized void historicalDataEnd(int reqId, String startDateStr, String endDateStr) {
         if (completed.get(reqId)) {
             completed.remove(reqId);
             log.info("** historicalDataEnd reqId = " + reqId + ", startDateStr = " + startDateStr + ", endDateStr = " + endDateStr);
@@ -234,7 +235,7 @@ public class HistoryManager {
         }
     }
 
-    public /*synchronized*/ void historicalDataUpdate(int reqId, Bar bar) {
+    public synchronized void historicalDataUpdate(int reqId, Bar bar) {
         log.warn("historicalDataUpdate reqId = " + reqId + ", bar = " + bar);
     }
 
@@ -259,17 +260,19 @@ public class HistoryManager {
     private void reqHeadTimestamps() throws Exception {
         SimpleWrapper.validateConnection();
         portfolioManager.getPortfolio().getStocks().forEach(stockInfo -> {
-            SimpleWrapper.mainClient().reqHeadTimestamp(stockInfo.getId(), stockInfo.getContract(), "TRADES", 1, 1);
+            log.debug(stockInfo.getId());
+            SimpleWrapper.mainClient().reqHeadTimestamp(stockInfo.getId(), stockInfo.getContract(),
+                    "TRADES", 1, 1);
         });
     }
 
-    public /*synchronized*/ void headTimestamp(int reqId, String headTimestamp) {
+    public synchronized void headTimestamp(int reqId, String headTimestamp) {
         StockInfo stockInfo = portfolioManager.getPortfolio().getStockInfoById(reqId);
         log.debug("headTimestamp " + reqId + " " + stockInfo.getSymbol() + " " + headTimestamp);
         stockInfo.setHeadTimestamp(headTimestamp);
     }
 
-    public /*synchronized*/ boolean isHistoryUpdated() {
+    public synchronized boolean isHistoryUpdated() {
         return historyUpdated;
     }
 
@@ -277,7 +280,7 @@ public class HistoryManager {
         return history;
     }
 
-    public /*synchronized*/ Map<LocalDate, Map<String, Double>> getPriceCache() {
+    public synchronized Map<LocalDate, Map<String, Double>> getPriceCache() {
         return priceCache;
     }
 

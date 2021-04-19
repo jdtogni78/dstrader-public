@@ -1,6 +1,7 @@
-package com.dotstar.dstrader.portfolio;
+package com.dotstar.dstrader.portfolio.orders;
 
-import com.dotstar.dstrader.StockOrder;
+import com.dotstar.dstrader.portfolio.Portfolio;
+import com.dotstar.dstrader.portfolio.StockInfo;
 import org.apache.log4j.LogManager;
 import org.apache.log4j.Logger;
 

@@ -1,4 +1,4 @@
-package com.dotstar.dstrader;
+package com.dotstar.dstrader.portfolio.orders;
 
 import com.dotstar.dstrader.portfolio.StockInfo;
 import com.ib.client.Order;

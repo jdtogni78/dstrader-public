@@ -114,7 +114,7 @@ public class TestPortfolio {
 
     public void testGrowthPortfolio() throws Exception {
         SimpleWrapper.mainWrapper().connect();
-        PortfolioManager portfolioManager = new PortfolioManager("portfolio_growth.json");
+        PortfolioManager portfolioManager = new PortfolioManager("portfolio_growth_simple.json");
         portfolioManager.getHistoryManager().findEarliestTrade();
         portfolioManager.getPortfolio().getStocks().forEach(stockInfo -> {
             Assert.assertNotNull(stockInfo.getHeadTimestamp(), "no head timestamp for " + stockInfo.getSymbol());

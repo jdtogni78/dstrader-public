@@ -1,7 +1,9 @@
-package com.dotstar.dstrader.portfolio;
+package com.dotstar.dstrader.portfolio.orders;
 
 import com.dotstar.dstrader.SimpleWrapper;
-import com.dotstar.dstrader.StockOrder;
+import com.dotstar.dstrader.portfolio.Portfolio;
+import com.dotstar.dstrader.portfolio.PortfolioUtils;
+import com.dotstar.dstrader.portfolio.StockInfo;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.ib.client.Contract;
@@ -15,9 +17,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
-public class AdjustmentManager {
+public class SimpleRebalanceStrategy {
 
-    public static AdjustmentManager main;
+    public static SimpleRebalanceStrategy main;
     private final Portfolio portfolio;
     private boolean m_haveOpenOrders = false;
     private boolean openOrdersEnded;
@@ -27,11 +29,11 @@ public class AdjustmentManager {
     static Logger log = Logger.getLogger("AdjustmentManager");
     private int ordersPlacedCount;
 
-    public AdjustmentManager(Portfolio portfolio) {
+    public SimpleRebalanceStrategy(Portfolio portfolio) {
         this(portfolio, new IBOrderExecutor(portfolio));
     }
 
-    public AdjustmentManager(Portfolio portfolio, OrderExecutor executor) {
+    public SimpleRebalanceStrategy(Portfolio portfolio, OrderExecutor executor) {
         this.portfolio = portfolio;
         this.executor = executor;
         main = this;
