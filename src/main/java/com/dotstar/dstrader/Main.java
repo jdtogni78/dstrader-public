@@ -17,7 +17,7 @@ public class Main extends SimpleWrapper {
         try {
 //            dailyRun();
 //            testHistory("portfolio1.json", "2015-10-01", "2017-10-01");
-            testHistory("portfolio_growth_simple.json", "2015-10-01", "2020-10-01");
+            testHistory("portfolio_growth_simple.json", "2013-01-01", "2021-01-11");
         } catch (Exception e) {
             e.printStackTrace();
         }

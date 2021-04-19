@@ -3,12 +3,9 @@ package com.dotstar.dstrader.portfolio;
 import com.dotstar.dstrader.SimpleWrapper;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import org.apache.log4j.Level;
 import org.apache.log4j.Logger;
 
-import java.io.File;
-import java.io.FileReader;
-import java.io.Reader;
-import java.net.URL;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -170,7 +167,7 @@ public class Portfolio extends PortfolioConfig {
             ret = ret || stockInfo.needsRebalance(totalMarketValue);
         }
         if (ret) {
-            log.info("needs rebalance");
+            log.debug("needs rebalance");
         }
         return ret;
     }
@@ -183,10 +180,10 @@ public class Portfolio extends PortfolioConfig {
         return isDue;
     }
 
-    public void printBasics() {
-        log.info("BASICS cashValue=" + cashValue + " lastRebalance=" + lastRebalance + " nextUpdate=" + nextUpdate +
+    public void printBasics(Level level) {
+        log.log(level, "BASICS cashValue=" + cashValue + " lastRebalance=" + lastRebalance + " nextUpdate=" + nextUpdate +
                 " totalMarketValue=" + totalMarketValue + " proc=" + processingDateString);
-        log.info(jsonStocks());
+        log.log(level, jsonStocks());
     }
 
     public Object clone() throws CloneNotSupportedException {

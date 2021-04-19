@@ -1,6 +1,7 @@
 package com.dotstar.dstrader.portfolio;
 
 import com.dotstar.dstrader.SimpleWrapper;
+import org.apache.log4j.Logger;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -8,6 +9,7 @@ import java.util.Set;
 public class PriceUpdateManager {
     private Portfolio portfolio;
     private Set<Integer> snapshotComplete = new HashSet<>();
+    static Logger log = Logger.getLogger("PriceUpdateManager");
 
     public PriceUpdateManager(Portfolio portfolio) {
         this.portfolio = portfolio;
@@ -34,7 +36,7 @@ public class PriceUpdateManager {
             }
         }
 
-        System.out.println(portfolio.jsonStocks());
+        log.debug(portfolio.jsonStocks());
         throw new Exception("updateMissingPrices failed to update prices");
     }
 
@@ -47,7 +49,7 @@ public class PriceUpdateManager {
     }
 
     public synchronized void tickPrice(int tickerId, int field, double price) {
-        System.out.println("tickPrice tickerId = " + tickerId + ", field = " + field + ", price = " + price);
+        log.debug("tickPrice tickerId = " + tickerId + ", field = " + field + ", price = " + price);
         // last close or last traded
         if (field == TickType.DELAYED_CLOSE_PRICE.field ||
                 field == TickType.CLOSE_PRICE.field ||
@@ -60,7 +62,7 @@ public class PriceUpdateManager {
         }
     }
     public void tickSnapshotEnd(int tickerId) {
-        System.out.println("tickSnapshotEnd tickerId = " + tickerId);
+        log.debug("tickSnapshotEnd tickerId = " + tickerId);
         snapshotComplete.add(tickerId);
     }
 

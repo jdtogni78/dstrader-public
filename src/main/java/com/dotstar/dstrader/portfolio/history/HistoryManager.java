@@ -10,6 +10,7 @@ import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
 
+import org.apache.log4j.Level;
 import org.apache.log4j.Logger;
 
 import static java.time.temporal.ChronoUnit.DAYS;
@@ -65,7 +66,7 @@ public class HistoryManager {
             if (setHistoricalData(today)) {
                 portfolio.updateTotalMarketValue();
                 history.put(today, portfolio);
-                portfolio.printBasics();
+                portfolio.printBasics(Level.DEBUG);
                 AdjustmentManager am = portfolioManager.getAdjustmentManager();
                 am.run();
                 if (am.getOrdersPlacedCount() > 0) {
@@ -92,6 +93,7 @@ public class HistoryManager {
     }
 
     public void fetchHistory(LocalDate start, int days) throws Exception {
+        log.info("fetchHistory(" + start + ", "+ days +")");
         if (!SimpleWrapper.mainClient().isConnected()) {
             throw new Exception("Client is not connected");
         }
@@ -113,12 +115,12 @@ public class HistoryManager {
     private void requestPriceHistory(LocalDate start, int days) {
 //        String queryTime = PortfolioUtils.dateTimeFormatter.format(start);
         String queryTime = PortfolioUtils.dateFormatter.format(start.plusDays(days)) + " 16:00:00";
-        log.debug("requestPriceHistory " + queryTime + " " + days);
+        log.info("requestPriceHistory (" + queryTime + ", " + days + ", " + historyType + ")");
 
         portfolioManager.getPortfolio().getStocks().forEach(stockInfo -> {
 //            stockInfo.nextId();
             completed.put(stockInfo.getId(), false);
-            log.debug("requestHistory " + stockInfo.getId() + " " + stockInfo.getSymbol() + " " + queryTime + " " + days);
+            log.info("requestHistory " + stockInfo.getId() + " " + stockInfo.getSymbol() + " " + queryTime + " " + days);
             SimpleWrapper.mainClient().reqHistoricalData(stockInfo.getId(), stockInfo.getContract(), queryTime,
                     days+" D", "1 day", historyType, 1, 1,
                     false, null);
@@ -146,17 +148,20 @@ public class HistoryManager {
 
     public synchronized void historicalDataEnd(int reqId, String startDateStr, String endDateStr) {
         if (!completed.get(reqId)) {
-            log.warn("DID NOT RECEIVE EXPECTED DATA for " + reqId);
+            completed.forEach((rId, complete) -> log.error("req = " + rId + " " +
+                    portfolioManager.getPortfolio().getStockInfoById(rId).getSymbol() + " complete " + complete));
+            log.error("** historicalDataEnd FAILED");
         } else {
             completed.remove(reqId);
-            log.debug("** historicalDataEnd reqId = " + reqId + ", startDateStr = " + startDateStr + ", endDateStr = " + endDateStr);
+            log.info("** historicalDataEnd reqId = " + reqId + ", startDateStr = " + startDateStr + ", endDateStr = " + endDateStr);
         }
         if (completed.isEmpty()) {
             historyUpdated = true;
-            log.debug("** historicalDataEnd complete");
+            log.info("** historicalDataEnd complete");
         } else {
-            log.debug("** historicalDataEnd FAILED");
-            completed.forEach((rId, complete) -> System.out.println("req = " + rId + " complete " + complete));
+            log.debug("** historicalDataEnd still have open reqs");
+            completed.forEach((rId, complete) -> log.debug("req = " + rId + " " +
+                    portfolioManager.getPortfolio().getStockInfoById(rId).getSymbol() + " complete " + complete));
         }
     }
 

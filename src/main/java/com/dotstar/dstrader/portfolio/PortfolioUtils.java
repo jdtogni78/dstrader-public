@@ -28,7 +28,7 @@ public class PortfolioUtils {
     public static final DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd HH:mm:ss");
 
     public static void waitAndRetry(BooleanSupplier cond, Runnable start) {
-        int retries = 1;
+        int retries = 2;
         while (retries > 0 && !cond.getAsBoolean()) {
             start.run();
             waitResponse(() -> {return cond.getAsBoolean();}, 3000);
@@ -60,12 +60,12 @@ public class PortfolioUtils {
         }
 
 //        Thread t = new Thread(() -> {
-//            System.out.println("waitResponse");
+//            log.debug("waitResponse");
 //            while (cond.getAsBoolean()) {
 //                try {
 //                    Thread.yield();
 //                    sleep(100);
-////                    System.out.println("... retry "+timeout);
+////                    log.debug("... retry "+timeout);
 //                } catch (InterruptedException e) {
 //                    e.printStackTrace();
 //                }
@@ -81,7 +81,7 @@ public class PortfolioUtils {
     public static <T> T loadFromJson(String fileName, Class<T> myClass) throws Exception {
         URL resource = myClass.getClassLoader().getResource(fileName);
         if (resource == null) {
-//            System.out.println("resource = " + resource.getPath());
+//            log.debug("resource = " + resource.getPath());
             throw new Exception("file not found! "+fileName);
         } else {
             File file = new File(resource.toURI());
@@ -108,7 +108,7 @@ public class PortfolioUtils {
     public static String resourcePath(String filename) throws URISyntaxException {
         URI uri = PortfolioUtils.class.getResource("/").toURI();
         String path = Paths.get(uri).toString() + File.separator + filename;
-        System.out.println("path = " + path);
+        log.debug("path = " + path);
         return path;
     }
 

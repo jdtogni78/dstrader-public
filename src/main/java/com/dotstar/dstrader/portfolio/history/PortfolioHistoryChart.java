@@ -5,6 +5,7 @@ import javax.swing.*;
 import com.dotstar.dstrader.portfolio.Portfolio;
 import com.dotstar.dstrader.portfolio.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.StockInfo;
+import org.apache.log4j.Level;
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.ChartPanel;
 import org.jfree.chart.JFreeChart;
@@ -80,7 +81,7 @@ public class PortfolioHistoryChart extends JFrame {
         DefaultCategoryDataset dataset = new DefaultCategoryDataset();
 
         history.getData().forEach((localDate, portfolio) -> {
-            portfolio.printBasics();
+            portfolio.printBasics(Level.DEBUG);
             dataset.addValue(portfolio.getTotalMarketValue(), series1, portfolio.getProcessingDateString());
             //PortfolioUtils.dateFormatter.format(localDate)
         });

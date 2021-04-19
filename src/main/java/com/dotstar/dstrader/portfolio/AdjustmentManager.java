@@ -7,6 +7,7 @@ import com.google.gson.GsonBuilder;
 import com.ib.client.Contract;
 import com.ib.client.Order;
 import com.ib.client.OrderState;
+import org.apache.log4j.Level;
 import org.apache.log4j.Logger;
 
 import java.util.ArrayList;
@@ -39,7 +40,7 @@ public class AdjustmentManager {
     public void run() throws Exception {
         ordersPlacedCount = 0;
         if (portfolio.needsUpdate()) {
-            portfolio.printBasics();
+            portfolio.printBasics(Level.DEBUG);
             List<StockOrder> orders = createRebalancePlan();
             executePlan(orders);
         } else {
@@ -89,7 +90,7 @@ public class AdjustmentManager {
         }
         portfolio.updateTotalMarketValue();
         portfolio.setLastRebalance(portfolio.getProcessingDate());
-        portfolio.printBasics();
+        portfolio.printBasics(Level.INFO);
     }
 
     public double calculateCashRequired(List<StockOrder> orders) {

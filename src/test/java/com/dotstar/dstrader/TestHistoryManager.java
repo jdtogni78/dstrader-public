@@ -6,6 +6,7 @@ import com.dotstar.dstrader.portfolio.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.StockInfo;
 import com.dotstar.dstrader.portfolio.history.HistoryManager;
 import com.dotstar.dstrader.portfolio.history.PortfolioHistory;
+import org.apache.log4j.Level;
 import org.apache.log4j.LogManager;
 import org.apache.log4j.Logger;
 import org.testng.annotations.Test;
@@ -34,14 +35,14 @@ public class TestHistoryManager {
         spxl.setPrice(100.0);
         iau.setPrice(50.0);
         portfolio.updateTotalMarketValue();
-        portfolio.printBasics();
+        portfolio.printBasics(Level.DEBUG);
         history.put(dt, portfolio);
 
         dt = dt.plusDays(1);
         spxl.setPrice(120.0);
         iau.setPrice(45.0);
         portfolio.updateTotalMarketValue();
-        portfolio.printBasics();
+        portfolio.printBasics(Level.DEBUG);
         history.put(dt, portfolio);
         return history;
     }

@@ -7,6 +7,7 @@ import com.dotstar.dstrader.portfolio.AdjustmentManager;
 import com.dotstar.dstrader.portfolio.Portfolio;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.ib.client.*;
+import org.apache.log4j.Logger;
 
 import java.io.File;
 import java.io.IOException;
@@ -34,6 +35,8 @@ public class SimpleWrapper implements EWrapper {
 	private int m_messageCounter;
 
 	private static SimpleWrapper wrapper;
+	static Logger log = Logger.getLogger("SimpleWrapper");
+
 
 	public static EClient mainClient() {
 		return mainWrapper().client();
@@ -351,7 +354,7 @@ public class SimpleWrapper implements EWrapper {
 	}
 
 	protected static void consoleMsg(String str) {
-		System.out.println(Thread.currentThread().getName() + " (" + tsStr() + "): " + str);
+		log.debug(Thread.currentThread().getName() + " (" + tsStr() + "): " + str);
 	}
 
 	protected static String tsStr() {
