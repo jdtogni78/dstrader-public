@@ -9,6 +9,7 @@ import com.ib.client.Bar;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.apache.log4j.Level;
 import org.apache.log4j.Logger;
@@ -115,7 +116,8 @@ public class HistoryManager {
     private void requestPriceHistory(LocalDate start, int days) {
 //        String queryTime = PortfolioUtils.dateTimeFormatter.format(start);
         String queryTime = PortfolioUtils.dateFormatter.format(start.plusDays(days)) + " 16:00:00";
-        log.info("requestPriceHistory (" + queryTime + ", " + days + ", " + historyType + ")");
+        String stocks = portfolioManager.getPortfolio().getStocks().stream().map(StockInfo::getSymbol).collect(Collectors.joining());
+        log.info("requestPriceHistory (" + queryTime + ", " + days + ", " + historyType + ") - " + stocks);
 
         portfolioManager.getPortfolio().getStocks().forEach(stockInfo -> {
 //            stockInfo.nextId();
