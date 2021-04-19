@@ -11,13 +11,12 @@ public class Main extends SimpleWrapper {
 
     public static void main(String[] args) {
 	// write your code here
-        SimpleWrapper wrapper = new SimpleWrapper();
-        wrapper.connect();
-
         try {
 //            dailyRun();
 //            testHistory("portfolio1.json", "2015-10-01", "2017-10-01");
             testHistory("portfolio_growth_simple.json", "2013-01-01", "2021-01-11");
+            // TODO create test with following
+//             testHistory("portfolio_growth_simple.json", "2013-03-27", "2013-03-30");
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -25,6 +24,9 @@ public class Main extends SimpleWrapper {
 
     private static void dailyRun() throws Exception {
         PortfolioManager portfolioManager = new PortfolioManager("portfolio.json");
+        SimpleWrapper wrapper = new SimpleWrapper();
+        wrapper.connect();
+
 
         portfolioManager.accountManager().updateAccountList();
         portfolioManager.accountManager().updateCurrentAccount();
@@ -37,6 +39,9 @@ public class Main extends SimpleWrapper {
 
     public static void testHistory(String fileName, String start, String end) throws Exception {
         PortfolioManager portfolioManager = new PortfolioManager(fileName);
+        SimpleWrapper wrapper = new SimpleWrapper();
+        wrapper.connect();
+
         Portfolio portfolio = portfolioManager.getPortfolio();
         portfolio.setCashValue(1000.0);
 
@@ -45,8 +50,11 @@ public class Main extends SimpleWrapper {
 
         HistoryManager hm = portfolioManager.getHistoryManager();
         hm.simulatePeriod(startDate, endDate);
-        hm.getChanges().createChart();
-        hm.getChanges().writeToOut("history_changes1.json");
+        hm.getChanges().exportAsJSONToOut("history_changes1.json");
+        hm.getChanges().exportAsCSVToOut("history_changes1.csv");
+        hm.getHistory().exportAsCSVToOut("history1.csv");
+
+//        hm.getChanges().createChart();
 //        hm.getHistory().createChart();
 //        hm.getHistory().writeToOut("history1.json");
     }

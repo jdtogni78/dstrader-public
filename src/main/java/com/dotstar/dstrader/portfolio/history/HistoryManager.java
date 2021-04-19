@@ -64,7 +64,7 @@ public class HistoryManager {
             log.info("*** SIM DAY " + (day+1) + " " + PortfolioUtils.dateFormatter.format(today));
 
             portfolio.resetPrices();
-            if (setHistoricalData(today)) {
+            if (setHistoricalData(today) && isMarketOpen(today)) {
                 portfolio.updateTotalMarketValue();
                 history.put(today, portfolio);
                 portfolio.printBasics(Level.DEBUG);
@@ -79,15 +79,35 @@ public class HistoryManager {
         }
     }
 
-    private boolean setHistoricalData(LocalDate today) {
+    private boolean isMarketOpen(LocalDate today) {
+        // TODO Implement and test market calendar
+        return true;
+    }
+
+    private boolean setHistoricalData(LocalDate today) throws Exception {
         Map<String, Double> prices = priceCache.get(today);
         if (prices != null) {
-            portfolioManager.getPortfolio().getStocks().forEach(stockInfo -> {
-                Double price = prices.get(stockInfo.getSymbol());
-                if (price != null) {
+            for (StockInfo stockInfo : portfolioManager.getPortfolio().getStocks()) {
+                String symbol = stockInfo.getSymbol();
+                Double price = prices.get(symbol);
+
+                // Some funds are calculated w delay, furthermore
+                // we can accept move on with slightly old data for now
+                // TODO allow different leneancy per symbol
+                int noPriceFor = 0;
+                while ((price == null || price == 0) && noPriceFor < 3) {
+                    noPriceFor++;
+                    prices = priceCache.get(today.minusDays(noPriceFor));
+                    if (prices != null) {
+                        price = prices.get(symbol);
+                    }
+                }
+                if (price == null || price == 0) {
+                    throw new Exception("Missing price for " + symbol + " at " + today);
+                } else {
                     stockInfo.setPrice(price);
                 }
-            });
+            }
             return true;
         }
         return false;
@@ -98,38 +118,89 @@ public class HistoryManager {
         if (!SimpleWrapper.mainClient().isConnected()) {
             throw new Exception("Client is not connected");
         }
+
         int d=days;
+        LocalDate tmpDate = start;
         while (d > 365) {
             d -= 365;
             int finalD1 = d;
-            LocalDate finalStart = start;
+            LocalDate finalStart = tmpDate;
             historyUpdated = false;
             PortfolioUtils.waitAndRetry(() -> (historyUpdated), () -> requestPriceHistory(finalStart, 365));
-            start = start.plusDays(365);
+            validatePrices(start, days);
+            tmpDate = tmpDate.plusDays(365);
         }
         int finalD = d;
         LocalDate finalStart1 = start;
         historyUpdated = false;
         PortfolioUtils.waitAndRetry(() -> (historyUpdated), () -> requestPriceHistory(finalStart1, finalD));
+
+        validatePrices(start, days);
+    }
+
+    private void validatePrices(LocalDate start, int days) throws Exception {
+        int errors = 0;
+
+        for (StockInfo stockInfo : portfolioManager.getPortfolio().getStocks()) {
+            String symbol = stockInfo.getSymbol();
+
+            int noPriceFor = 0;
+            LocalDate date = null;
+            LocalDate foundDate = null;
+            for (Map.Entry<LocalDate, Map<String, Double>> entry : priceCache.entrySet()) {
+                date = entry.getKey();
+
+                Map<String, Double> prices = entry.getValue();
+
+                if (!date.isBefore(start)) {
+                    Double price = prices.get(symbol);
+
+                    if (price == null || price == 0) {
+                        noPriceFor++;
+                    } else {
+                        foundDate = date;
+                        // TODO test noPriceFor
+                        if (noPriceFor > 3) {
+                            log.error(symbol + " does not have price for " + noPriceFor + " days by " + date.format(PortfolioUtils.dateDashFormatter));
+                            errors++;
+                        }
+                        noPriceFor = 0;
+                    }
+                }
+            }
+            // TODO test noPriceFor
+            if (noPriceFor > 3) {
+                if (foundDate == null) {
+                    foundDate = date;
+                }
+
+                log.error(symbol + " does not have price for " + noPriceFor + " days by " + foundDate.format(PortfolioUtils.dateDashFormatter));
+                errors++;
+            }
+        }
+        if (errors > 0) { // TODO create testcase w mockito
+            throw new Exception("Could not find prices");
+        }
     }
 
     private void requestPriceHistory(LocalDate start, int days) {
 //        String queryTime = PortfolioUtils.dateTimeFormatter.format(start);
-        String queryTime = PortfolioUtils.dateFormatter.format(start.plusDays(days)) + " 16:00:00";
-        String stocks = portfolioManager.getPortfolio().getStocks().stream().map(StockInfo::getSymbol).collect(Collectors.joining());
-        log.info("requestPriceHistory (" + queryTime + ", " + days + ", " + historyType + ") - " + stocks);
+        String stocks = portfolioManager.getPortfolio().getStocks().stream().map(StockInfo::getSymbol).collect(Collectors.joining(","));
+        log.info("requestPriceHistory (" + start.format(PortfolioUtils.dateDashFormatter) + ", " + days + ", " + historyType + ") - " + stocks);
 
         portfolioManager.getPortfolio().getStocks().forEach(stockInfo -> {
 //            stockInfo.nextId();
+            LocalDate tmpDate = start;
+            String queryTime = PortfolioUtils.dateFormatter.format(tmpDate.plusDays(days)) + " 16:00:00";
             completed.put(stockInfo.getId(), false);
             log.info("requestHistory " + stockInfo.getId() + " " + stockInfo.getSymbol() + " " + queryTime + " " + days);
             SimpleWrapper.mainClient().reqHistoricalData(stockInfo.getId(), stockInfo.getContract(), queryTime,
-                    days+" D", "1 day", historyType, 1, 1,
+                    days + " D", "1 day", historyType, 1, 1,
                     false, null);
         });
     }
 
-    public synchronized void historicalData(int reqId, Bar bar) {
+    public /*synchronized*/ void historicalData(int reqId, Bar bar) {
         StockInfo stockInfo = portfolioManager.getPortfolio().getStockInfoById(reqId);
         if (stockInfo != null) {
             log.debug("** historicalData reqId = " + reqId + ", symbol = " + stockInfo.getSymbol() +
@@ -148,12 +219,8 @@ public class HistoryManager {
         }
     }
 
-    public synchronized void historicalDataEnd(int reqId, String startDateStr, String endDateStr) {
-        if (!completed.get(reqId)) {
-            completed.forEach((rId, complete) -> log.error("req = " + rId + " " +
-                    portfolioManager.getPortfolio().getStockInfoById(rId).getSymbol() + " complete " + complete));
-            log.error("** historicalDataEnd FAILED");
-        } else {
+    public /*synchronized*/ void historicalDataEnd(int reqId, String startDateStr, String endDateStr) {
+        if (completed.get(reqId)) {
             completed.remove(reqId);
             log.info("** historicalDataEnd reqId = " + reqId + ", startDateStr = " + startDateStr + ", endDateStr = " + endDateStr);
         }
@@ -167,7 +234,7 @@ public class HistoryManager {
         }
     }
 
-    public synchronized void historicalDataUpdate(int reqId, Bar bar) {
+    public /*synchronized*/ void historicalDataUpdate(int reqId, Bar bar) {
         log.warn("historicalDataUpdate reqId = " + reqId + ", bar = " + bar);
     }
 
@@ -196,13 +263,13 @@ public class HistoryManager {
         });
     }
 
-    public void headTimestamp(int reqId, String headTimestamp) {
+    public /*synchronized*/ void headTimestamp(int reqId, String headTimestamp) {
         StockInfo stockInfo = portfolioManager.getPortfolio().getStockInfoById(reqId);
         log.debug("headTimestamp " + reqId + " " + stockInfo.getSymbol() + " " + headTimestamp);
         stockInfo.setHeadTimestamp(headTimestamp);
     }
 
-    public synchronized boolean isHistoryUpdated() {
+    public /*synchronized*/ boolean isHistoryUpdated() {
         return historyUpdated;
     }
 
@@ -210,7 +277,7 @@ public class HistoryManager {
         return history;
     }
 
-    public Map<LocalDate, Map<String, Double>> getPriceCache() {
+    public /*synchronized*/ Map<LocalDate, Map<String, Double>> getPriceCache() {
         return priceCache;
     }
 

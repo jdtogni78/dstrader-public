@@ -53,7 +53,7 @@ public class TestHistoryManager {
     public void testSimpleHistory() throws Exception {
         PortfolioHistory ph = createSampleHistory();
         String filename = "testSimpleHistory.json";
-        ph.writeToOut(filename);
+        ph.exportAsJSONToOut(filename);
         compareFiles(filename);
     }
 
@@ -81,7 +81,7 @@ public class TestHistoryManager {
         HistoryManager hm = portfolioManager.getHistoryManager();
         hm.simulateRebalancePeriod(start, 2);
         hm.getHistory().createChart();
-        hm.getHistory().writeToOut("history_test1.json");
+        hm.getHistory().exportAsJSONToOut("history_test1.json");
     }
 
     public void testCSV() throws Exception {

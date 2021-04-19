@@ -57,16 +57,18 @@ public class PortfolioHistory {
         return gson.toJson(history);
     }
 
-    public void writeToOut(String fileName) throws Exception {
+    public void exportAsJSONToOut(String fileName) throws Exception {
+        System.out.println("exportAsJSONToOut(" + fileName + ")");
         String content = jsonString();
         PortfolioUtils.writeToOut(fileName, content, true);
     }
 
     public void exportAsCSVToOut(String fileName) throws Exception {
+        System.out.println("exportAsCSVToOut(" + fileName + ")");
         Portfolio portfolioConfig = history.entrySet().iterator().next().getValue();
-        List<StockInfo> stocks = portfolioConfig.getStocks();
-        Stream<String> pricesHeader = stocks.stream().map(stockInfo -> stockInfo.getSymbol() + " price");
-        Stream<String> positionsHeader = stocks.stream().map(stockInfo -> stockInfo.getSymbol() + " position");
+        List<StockInfo> stocksConfig = portfolioConfig.getStocks();
+        Stream<String> pricesHeader = stocksConfig.stream().map(stockInfo -> stockInfo.getSymbol() + " price");
+        Stream<String> positionsHeader = stocksConfig.stream().map(stockInfo -> stockInfo.getSymbol() + " position");
         Stream<String> dateHeader = Stream.of("date");
         Stream<String> headers = Stream.concat(Stream.concat(dateHeader, pricesHeader), positionsHeader);
         try (
@@ -78,10 +80,12 @@ public class PortfolioHistory {
                 LocalDate date = entry.getKey();
                 Portfolio portfolio = entry.getValue();
 
+                List<StockInfo> stocks = portfolio.getStocks();
                 Stream<Double> prices = stocks.stream().map(StockInfo::getPrice);
                 Stream<Double> positions = stocks.stream().map(StockInfo::getPosition);
                 Stream<String> dateString = Stream.of(date.format(PortfolioUtils.dateDashFormatter));
                 Stream<Object> data = Stream.concat(Stream.concat(dateString, prices), positions);
+
                 csvPrinter.printRecord(data.toArray());
             }
             csvPrinter.flush();
