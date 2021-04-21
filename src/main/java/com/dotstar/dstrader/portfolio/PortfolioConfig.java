@@ -9,6 +9,7 @@ public class PortfolioConfig {
     private int rebalancePeriod;
 
     static final Logger log = LogManager.getLogger("PortfolioConfig");
+    private String tag;
 
     public int getRebalancePeriod() {
         return rebalancePeriod;
@@ -46,5 +47,18 @@ public class PortfolioConfig {
 
     public void setCashTarget(double cashTarget) {
         this.cashTarget = cashTarget;
+    }
+
+
+    public String getTag() {
+        return tag;
+    }
+
+    public void setTag(String tag) {
+        this.tag = tag;
+    }
+
+    public boolean hasTag(String tag) {
+        return tag == null || tag.equals(this.tag);
     }
 }

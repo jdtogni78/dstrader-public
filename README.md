@@ -16,6 +16,14 @@
     Print config in easy to digest format
     Handling of threads & synchronized data
 
+    Add boundary lines for target
+    Find earliest price
+    Find out how Timeout works
+    Compare portfolios
+        non adjustment
+    Add cash monthly
+    Test older data
+
 ### test real portfolio since 2000 (or first date available)
     Needs weight stock to emulate 3x
     Compare to no adjustment mid cycle

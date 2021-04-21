@@ -32,6 +32,7 @@ public class Portfolio extends PortfolioConfig {
         this.nextOrderId = orderId;
     }
 
+
     public double getCashValue() {
         return cashValue;
     }
@@ -52,7 +53,7 @@ public class Portfolio extends PortfolioConfig {
     }
 
     public LocalDate getNextUpdate() {
-        return this.nextUpdate;
+        return nextUpdate;
     }
 
     public final List<StockInfo> getStocks() {
@@ -128,7 +129,13 @@ public class Portfolio extends PortfolioConfig {
     }
 
     public LocalDate getProcessingDate() {
+        if (processingDate == null && processingDateString != null) {
+            processingDate = LocalDate.from(PortfolioUtils.dateDashFormatter.parse(processingDateString));
+        }
         return processingDate;
+    }
+    public String getProcessingDateString() {
+        return processingDateString;
     }
 
     public double getTotalMarketValue() {
@@ -161,11 +168,11 @@ public class Portfolio extends PortfolioConfig {
         return isDueByDate() || needsRebalance();
     }
 
-    private boolean needsRebalance() {
+    public boolean needsRebalance() {
         boolean ret = false;
         double totalMarketValue = updateTotalMarketValue();
         for (StockInfo stockInfo : getStocks()) {
-            ret = ret || stockInfo.needsRebalance(totalMarketValue);
+            ret = ret || stockInfo.needsRebalance();
         }
         if (ret) {
             log.debug("needs rebalance");
@@ -174,7 +181,10 @@ public class Portfolio extends PortfolioConfig {
     }
 
     public long cycleDay() {
-        return DAYS.between(getProcessingDate(), getNextUpdate());
+        if (getProcessingDate() != null && getNextUpdate() != null) {
+            return DAYS.between(getProcessingDate(), getNextUpdate());
+        }
+        return 0;
     }
 
     public boolean isDueByDate() {
@@ -194,18 +204,24 @@ public class Portfolio extends PortfolioConfig {
     public Object clone() throws CloneNotSupportedException {
         Gson gson = new Gson();
         Portfolio portfolio = gson.fromJson(gson.toJson(this), Portfolio.class);
+        portfolio.nextUpdate = this.nextUpdate;
+        portfolio.processingDate = this.processingDate;
         portfolio.getStocks().forEach(stockInfo -> {
             stockInfo.setPortfolio(portfolio);
+            stockInfo.setContract(this.getStockInfoBySymbol(stockInfo.getSymbol()).getContract());
         });
         return portfolio;
     }
 
+    // TODO Test all fields after load
+    // TODO Test all fields after clone
     public void afterLoad() throws Exception {
         stocks.remove(null);
         double totalTarget = cashTarget;
         for (StockInfo stockInfo : stocks) {
             if (stockInfo.getSymbol() != null) {
                 stockInfo.afterLoad();
+                stockInfo.setPortfolio(this);
                 totalTarget += stockInfo.getTargetShare();
             } else {
                 throw new Exception("Missing symbol");
@@ -268,7 +284,4 @@ public class Portfolio extends PortfolioConfig {
         return gson.toJson(json);
     }
 
-    public String getProcessingDateString() {
-        return processingDateString;
-    }
 }

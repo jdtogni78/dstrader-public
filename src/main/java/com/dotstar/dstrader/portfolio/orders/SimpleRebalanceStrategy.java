@@ -39,7 +39,7 @@ public class SimpleRebalanceStrategy {
         main = this;
     }
 
-    public void run() throws Exception {
+    public void runStrategy() throws Exception {
         ordersPlacedCount = 0;
         if (portfolio.needsUpdate()) {
             portfolio.printBasics(Level.DEBUG);

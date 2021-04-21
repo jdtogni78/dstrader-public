@@ -34,7 +34,7 @@ public class Main extends SimpleWrapper {
 
         SimpleRebalanceStrategy am = portfolioManager.getAdjustmentManager();
         am.updateOpenOrders();
-        am.run();
+        am.runStrategy();
     }
 
     public static void testHistory(String fileName, String start, String end) throws Exception {
@@ -51,7 +51,7 @@ public class Main extends SimpleWrapper {
         HistoryManager hm = portfolioManager.getHistoryManager();
         hm.simulatePeriod(startDate, endDate);
 
-        hm.getChanges().createChart();
+        hm.getChanges().createChart("before");
 
         try {
             hm.getChanges().exportAsJSONToOut("history_changes1.json");

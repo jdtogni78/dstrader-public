@@ -39,14 +39,14 @@ public class TestHistoryManager {
         iau.setPrice(50.0);
         portfolio.updateTotalMarketValue();
         portfolio.printBasics(Level.DEBUG);
-        history.put(dt, portfolio);
+        history.put(dt, portfolio, null);
 
         dt = dt.plusDays(1);
         spxl.setPrice(120.0);
         iau.setPrice(45.0);
         portfolio.updateTotalMarketValue();
         portfolio.printBasics(Level.DEBUG);
-        history.put(dt, portfolio);
+        history.put(dt, portfolio, null);
         return history;
     }
 

@@ -67,12 +67,16 @@ public class HistoryManager {
             portfolio.resetPrices();
             if (setHistoricalData(today) && isMarketOpen(today)) {
                 portfolio.updateTotalMarketValue();
-                history.put(today, portfolio);
+                history.put(today, portfolio, "before");
                 portfolio.printBasics(Level.DEBUG);
                 SimpleRebalanceStrategy am = portfolioManager.getAdjustmentManager();
-                am.run();
+
+                if (portfolio.needsRebalance()) {
+                    changeHistory.put(today, portfolio, "before");
+                }
+                am.runStrategy();
                 if (am.getOrdersPlacedCount() > 0) {
-                    changeHistory.put(today, portfolio);
+                    changeHistory.put(today, portfolio, null);
                 }
             } else {
                 log.error("Could not update historical data, will skip today");

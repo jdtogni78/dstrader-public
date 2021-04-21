@@ -83,8 +83,11 @@ public class StockInfo {
         }
     }
 
-    public boolean needsRebalance(double totalMarketValue) {
-        double curShare = totalMarketValue == 0 ? 0 : getMarketValue()/totalMarketValue;
+    public boolean needsRebalance() {
+        if (portfolio == null) {
+            return false;
+        }
+        double curShare = portfolio.totalMarketValue == 0 ? 0 : getMarketValue()/portfolio.totalMarketValue;
         double low = targetShare - deviationTrigger;
         double high = targetShare + deviationTrigger;
         double err = 0.0001;

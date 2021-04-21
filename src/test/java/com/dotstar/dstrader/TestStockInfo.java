@@ -37,7 +37,7 @@ public class TestStockInfo {
                 .price(price)
                 .position(position)
                 .build();
-        boolean actual = stockInfo.needsRebalance(totalMarketValue);
+        boolean actual = stockInfo.needsRebalance();
                 Assert.assertEquals(actual, expected, stockInfo.json() + " with total " + totalMarketValue);
     }
 

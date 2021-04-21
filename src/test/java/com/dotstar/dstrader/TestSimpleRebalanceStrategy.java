@@ -70,7 +70,7 @@ public class TestSimpleRebalanceStrategy {
         p.calculateNextUpdate();
         Assert.assertEquals(si.getMarketValue(), marketValue);
         Assert.assertEquals(p.isDueByDate(), isDue);
-        Assert.assertEquals(si.needsRebalance(totalMarketValue), rebalance);
+        Assert.assertEquals(si.needsRebalance(), rebalance);
         Assert.assertEquals(p.needsUpdate(), expected);
     }
 

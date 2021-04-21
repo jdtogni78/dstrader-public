@@ -31,7 +31,7 @@ public class PortfolioUtils {
         int retries = 3;
         while (retries > 0 && !cond.getAsBoolean()) {
             start.run();
-            waitResponse(() -> {return cond.getAsBoolean();}, 10*1000);
+            waitResponse(() -> {return cond.getAsBoolean();}, 30*1000);
             retries--;
         }
     }
