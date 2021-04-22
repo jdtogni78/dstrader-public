@@ -108,7 +108,7 @@ public class TestPortfolio {
     public void testSave() throws Exception {
         String filename = "testSave.json";
         PortfolioUtils.writeToOut(filename, "{\"cashTarget\":0.6}", true);
-        Portfolio portfolio = PortfolioUtils.loadFromJson("out/"+filename, Portfolio.class);
+        Portfolio portfolio = PortfolioUtils.loadJsonFromOut(filename, Portfolio.class);
         Assert.assertEquals(portfolio.getCashTarget(), 0.6);
     }
 

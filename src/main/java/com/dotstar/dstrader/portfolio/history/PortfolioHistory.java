@@ -42,7 +42,6 @@ public class PortfolioHistory {
         SwingUtilities.invokeLater(() -> {
             try {
                 PortfolioHistoryChart example = new PortfolioHistoryChart(this, tag);
-                example.setAlwaysOnTop(true);
                 example.pack();
                 example.setSize(1900, 1000);
                 example.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
@@ -55,17 +54,6 @@ public class PortfolioHistory {
 
     public Map<LocalDate, List<Portfolio>> getData() {
         return history;
-    }
-
-    public String jsonString() {
-        Gson gson = new GsonBuilder().setPrettyPrinting().serializeNulls().create();
-        return gson.toJson(history);
-    }
-
-    public void exportAsJSONToOut(String fileName) throws Exception {
-        System.out.println("exportAsJSONToOut(" + fileName + ")");
-        String content = jsonString();
-        PortfolioUtils.writeToOut(fileName, content, true);
     }
 
     public void exportAsCSVToOut(String fileName) throws Exception {

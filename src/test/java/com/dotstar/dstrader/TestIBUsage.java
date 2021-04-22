@@ -2,19 +2,23 @@ package com.dotstar.dstrader;
 
 import com.dotstar.dstrader.portfolio.*;
 import com.dotstar.dstrader.portfolio.history.HistoryManager;
+import com.dotstar.dstrader.portfolio.history.PriceCache;
 import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
 import com.ib.client.EClientSocket;
+import org.apache.log4j.LogManager;
+import org.apache.log4j.Logger;
 import org.testng.Assert;
 import org.testng.annotations.*;
 
 import java.time.LocalDate;
-import java.util.Map;
 
 import static java.lang.Thread.sleep;
 import static java.time.temporal.ChronoUnit.DAYS;
 
 @Test
 public class TestIBUsage {
+    private static final Logger log = LogManager.getLogger("TestIBUsage");
+
     SimpleWrapper wrapper;
     PortfolioManager portfolioManager;
     Object m_mutex = new Object();
@@ -33,11 +37,9 @@ public class TestIBUsage {
         am = portfolioManager.getAdjustmentManager();
 
         wrapper.connect();
-        Assert.assertTrue(client().isConnected(), "Is connected");
+        Assert.assertTrue(SimpleWrapper.mainClient().isConnected(), "Is connected");
         System.out.println("Connected");
     }
-
-    public EClientSocket client() { return wrapper.client(); }
 
     public void testUpdateAccountList() {
         wrapper.client().reqManagedAccts();
@@ -86,6 +88,8 @@ public class TestIBUsage {
                 {"FBND"},
                 {"TSLA"},
                 {"IVV"},
+                {"VOO"},
+                {"SPY"},
                 {"GBTC"}, // (PINK)- Grayscale Bitcoin Investment Trust
                 {"BCHG"}, // (PINK)- Grayscale Bitcoin Cash Trust
                 {"ETHE"}, // (PINK)- Grayscale Ethereum Trust
@@ -101,14 +105,15 @@ public class TestIBUsage {
 
     @Test(dataProvider = "prices")
     public void testHeadTimestamp(String symbol) {
-        StockInfo stockInfo = createStockInfo(symbol);
+        StockInfo stockInfo = TestUtils.createStockInfo(symbol);
         Assert.assertNull(stockInfo.getHeadTimestamp());
         portfolioManager.getHistoryManager().findEarliestTrade();
+        log.info(stockInfo.getHeadTimestamp());
         Assert.assertNotNull(stockInfo.getHeadTimestamp());
     }
 
     public void updateMissingPrices(String symbol, boolean expected) {
-        StockInfo si = createStockInfo(symbol);
+        StockInfo si = TestUtils.createStockInfo(symbol);
 
         System.out.println(portfolioManager.getPortfolio().jsonStocks());
 
@@ -116,7 +121,7 @@ public class TestIBUsage {
             if (si.getPrice() == 0) {
                 si.setId((int) (Math.random()*100));
                 System.out.println("*** Trying " + datatype + " data");
-                client().reqMarketDataType(datatype);
+                SimpleWrapper.mainClient().reqMarketDataType(datatype);
 
                 portfolioManager.priceUpdateManager().startUpdateMissingPrices();
 
@@ -130,18 +135,10 @@ public class TestIBUsage {
         portfolioManager.getPortfolio().delete(si);
     }
 
-    private StockInfo createStockInfo(String symbol) {
-        StockInfo si = StockInfo.builder()
-                .symbol(symbol)
-                .build().StockContract(symbol);
-        portfolioManager.getPortfolio().add(si);
-        return si;
-    }
-
     public void testOrderStatus() {
         try {
             am.updateOpenOrders();
-            System.out.println(am.jsonOpenOrders());
+            System.out.println(PortfolioUtils.jsonString(am.getOpenOrders()));
             Assert.assertFalse(am.hasOpenOrders(), "has open orders");
         } catch (Exception e) {
             e.printStackTrace();
@@ -151,22 +148,25 @@ public class TestIBUsage {
 
     public void testDate () {
         String d = "20181025 16:00:00";
-        LocalDate date = LocalDate.from(PortfolioUtils.dateTimeFormatter.parse(d));
+        LocalDate date = LocalDate.parse(d,PortfolioUtils.dateTimeFormatter);
         System.out.println("date = " + date);
 
         String d2 = "20181025";
-        LocalDate date2 = LocalDate.from(PortfolioUtils.dateFormatter.parse(d2));
+        LocalDate date2 = LocalDate.parse(d2, PortfolioUtils.dateNumbersOnlyFormatter);
     }
 
-    public void testHistoricalData() {
+
+    @Test(dataProvider = "prices")
+    public void testHistoricalData(String symbol) {
         try {
-            portfolioManager = new PortfolioManager("portfolio1.json");
+            portfolioManager = new PortfolioManager();
+            portfolioManager.getPortfolio().add(TestUtils.createStockInfo(symbol));
 //            portfolioManager.makeMain();
             LocalDate when = LocalDate.parse("2018-10-30");
             portfolioManager.getHistoryManager().fetchHistory(when, 5);
             Assert.assertTrue(portfolioManager.getHistoryManager().isHistoryUpdated());
             System.out.println(portfolioManager.getHistoryManager().jsonStringPriceCache());
-            Assert.assertEquals(portfolioManager.getHistoryManager().getPriceCache().size(), 5);
+            Assert.assertEquals(PriceCache.mainCache().getHistorySize(symbol, when, when.plusDays(5)), 5);
         } catch (Exception e) {
             e.printStackTrace();
             Assert.fail();
@@ -197,19 +197,23 @@ public class TestIBUsage {
     public Object[][] dpHistPrices() {
         return new Object[][]{
                 //symb, datatype
+                {"SPY", "stock",  "1993-01-29", "1994-01-01", 234},
                 {"TECL", "stock", "2010-01-01", "2010-01-05",   2},
                 {"SPXL", "stock", "2008-01-01", "2009-01-01",  38},
                 {"SOXL", "stock", "2010-01-01", "2011-01-01", 206},
                 {"TECL", "stock", "2008-01-01", "2009-01-01",  10},
                 {"IAU",  "stock", "2005-01-01", "2006-01-01", 234},
-//                {"GBTC", "stock", "2017-01-01", "2021-01-01", 365}, // (PINK)- Grayscale Bitcoin Investment Trust
-//                {"BCHG", "stock", "2020-01-01", "2021-01-01", 365}, // (PINK)- Grayscale Bitcoin Cash Trust
-//                {"ETHE", "stock", "2018-01-01", "2021-01-01", 365}, // (PINK)- Grayscale Ethereum Trust
-//                {"LTCN", "stock", "2020-01-01", "2021-01-01", 365}, // (PINK)- Grayscale Litecoin Trust
                 {"FTBFX","fund",  "2003-01-01", "2004-01-01",  21},
                 {"FIPDX","fund",  "2012-01-01", "2013-01-01", 156},
         };
     }
+//                {"GBTC", "stock", "2017-01-01", "2021-01-01", 365}, // (PINK)- Grayscale Bitcoin Investment Trust
+//                {"BCHG", "stock", "2020-01-01", "2021-01-01", 365}, // (PINK)- Grayscale Bitcoin Cash Trust
+//                {"ETHE", "stock", "2018-01-01", "2021-01-01", 365}, // (PINK)- Grayscale Ethereum Trust
+//                {"LTCN", "stock", "2020-01-01", "2021-01-01", 365}, // (PINK)- Grayscale Litecoin Trust
+//                {"IVV", "stock",  "2000-05-09", "2001-01-01", 156},
+
+
     @Test(dataProvider = "histPrices")
     public void testHistPrices(String symbol, String type, String start, String end, int historySize) throws Exception {
         StockInfo stockInfo = StockInfo.builder().symbol(symbol).type(type).build();
@@ -217,17 +221,10 @@ public class TestIBUsage {
         LocalDate startDate = LocalDate.parse(start);
         LocalDate endDate   = LocalDate.parse(end);
         HistoryManager historyManager = portfolioManager.getHistoryManager();
-        historyManager.getPriceCache().clear();
+        PriceCache.mainCache().clear();
 
         historyManager.fetchHistory(startDate, (int) DAYS.between(startDate, endDate));
-        int count = 0;
-        for (Map.Entry<LocalDate, Map<String, Double>> entry : historyManager.getPriceCache().entrySet()) {
-            LocalDate localDate = entry.getKey();
-            Map<String, Double> symbolPrice = entry.getValue();
-            if (!localDate.isBefore(startDate) && !localDate.isAfter(endDate) && symbolPrice.get(symbol) != null) {
-                count++;
-            }
-        }
+        int count = PriceCache.mainCache().getHistorySize(symbol, startDate, endDate);
         Assert.assertEquals(count, historySize);
 //        portfolioManager.getPortfolio().delete(stockInfo);
     }

@@ -10,7 +10,7 @@ import java.util.*;
 import static java.lang.Thread.sleep;
 
 public class PortfolioManager {
-    private static PortfolioManager mainPortfolioManager;
+    private static PortfolioManager main;
     private Portfolio portfolio;
 
     private Set<Integer> errors = new HashSet<>();
@@ -21,10 +21,11 @@ public class PortfolioManager {
     private transient final HistoryManager historyManager;
 
     static Logger log = Logger.getLogger("PortfolioManager");
+    private String fileName;
 
     public PortfolioManager(boolean isMain, Portfolio portfolio) {
-        if (mainPortfolioManager == null || isMain) {
-            mainPortfolioManager = this;
+        if (main == null || isMain) {
+            main = this;
         }
 
         this.portfolio = portfolio;
@@ -34,8 +35,9 @@ public class PortfolioManager {
         historyManager = new HistoryManager(this);
     }
 
-    public PortfolioManager(String portfolio) throws Exception {
-        this(true, Portfolio.createPortfolio(portfolio));
+    public PortfolioManager(String fileName) throws Exception {
+        this(true, Portfolio.createPortfolio(fileName));
+        this.fileName = fileName;
     }
 
     public PortfolioManager() {
@@ -43,11 +45,11 @@ public class PortfolioManager {
     }
 
     public void makeMain() {
-        mainPortfolioManager = this;
+        main = this;
     }
 
     public static PortfolioManager mainPortfolioManager() {
-        return mainPortfolioManager;
+        return main;
     }
 
 
@@ -81,8 +83,11 @@ public class PortfolioManager {
         getAdjustmentManager().setExecutor(new SimulatedOrderExecutor(portfolio));
     }
 
-
     public Portfolio getPortfolio() {
         return portfolio;
+    }
+
+    public String getFileName() {
+        return fileName;
     }
 }

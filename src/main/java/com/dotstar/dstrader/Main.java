@@ -1,5 +1,8 @@
 package com.dotstar.dstrader;
 
+import com.dotstar.dstrader.portfolio.PortfolioUtils;
+import com.dotstar.dstrader.portfolio.history.MultiPortfolioRunner;
+import com.dotstar.dstrader.portfolio.history.PriceCache;
 import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
 import com.dotstar.dstrader.portfolio.Portfolio;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
@@ -14,19 +17,18 @@ public class Main extends SimpleWrapper {
         try {
 //            dailyRun();
 //            testHistory("portfolio1.json", "2015-10-01", "2017-10-01");
-            testHistory("portfolio_growth_simple.json", "2013-01-01", "2021-04-15");
+//            testHistory("portfolio_growth_simple.json", "2013-01-01", "2021-04-15");
             // TODO create test with following
 //             testHistory("portfolio_growth_simple.json", "2013-03-27", "2013-03-30");
+
+            testMultiPortfolio();
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
     private static void dailyRun() throws Exception {
-        PortfolioManager portfolioManager = new PortfolioManager("portfolio.json");
-        SimpleWrapper wrapper = new SimpleWrapper();
-        wrapper.connect();
-
+        PortfolioManager portfolioManager = new PortfolioManager("portfolio3.json");
 
         portfolioManager.accountManager().updateAccountList();
         portfolioManager.accountManager().updateCurrentAccount();
@@ -37,10 +39,41 @@ public class Main extends SimpleWrapper {
         am.runStrategy();
     }
 
+    public static void testMultiPortfolio() throws Exception {
+        try {
+            PriceCache.loadCache("multi_cache.json");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        MultiPortfolioRunner multiPortfolioRunner = new MultiPortfolioRunner();
+
+        LocalDate startDate = LocalDate.parse("2015-01-01");
+        LocalDate endDate   = LocalDate.parse("2021-04-15");
+//        PriceCache.mainCache().unsetCachedPrices("SPY");
+
+        multiPortfolioRunner.addPortfolioFile("portfolio_growth_simple.json");
+        multiPortfolioRunner.addPortfolioFile("portfolio_sp500_70.json");
+        multiPortfolioRunner.addPortfolioFile("portfolio_spxl_50.json");
+        multiPortfolioRunner.setCashValue(1000.0);
+
+        try {
+            multiPortfolioRunner.simulatePeriod(startDate, endDate);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        PriceCache.mainCache().saveCache("multi_cache.json");
+
+        multiPortfolioRunner.createChart("before");
+        try {
+            multiPortfolioRunner.exportChangesAsCSVToOut("multi");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        SimpleWrapper.mainClient().eDisconnect();
+    }
+
     public static void testHistory(String fileName, String start, String end) throws Exception {
         PortfolioManager portfolioManager = new PortfolioManager(fileName);
-        SimpleWrapper wrapper = new SimpleWrapper();
-        wrapper.connect();
 
         Portfolio portfolio = portfolioManager.getPortfolio();
         portfolio.setCashValue(1000.0);
@@ -54,7 +87,7 @@ public class Main extends SimpleWrapper {
         hm.getChanges().createChart("before");
 
         try {
-            hm.getChanges().exportAsJSONToOut("history_changes1.json");
+            PortfolioUtils.exportAsJSONToOut("history_changes1.json", hm.getChanges());
             hm.getChanges().exportAsCSVToOut("history_changes1.csv");
             hm.getHistory().exportAsCSVToOut("history1.csv");
         } catch (Exception e) {

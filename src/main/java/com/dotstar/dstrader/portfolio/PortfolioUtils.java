@@ -2,6 +2,7 @@ package com.dotstar.dstrader.portfolio;
 
 import com.dotstar.dstrader.SimpleWrapper;
 import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 import org.apache.log4j.Logger;
 
 import java.io.File;
@@ -24,8 +25,8 @@ public class PortfolioUtils {
     static Logger log = Logger.getLogger(PortfolioUtils.class.getName());
 
     public static final DateTimeFormatter dateDashFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-    public static final DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("yyyyMMdd");
-    public static final DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd HH:mm:ss");
+    public static final DateTimeFormatter dateNumbersOnlyFormatter = DateTimeFormatter.ofPattern("yyyyMMdd");
+    public static final DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd  HH:mm:ss");
 
     public static void waitAndRetry(BooleanSupplier cond, Runnable start) {
         int retries = 3;
@@ -78,7 +79,23 @@ public class PortfolioUtils {
 //            e.printStackTrace();
 //        }
     }
-    public static <T> T loadFromJson(String fileName, Class<T> myClass) throws Exception {
+
+    public static void exportAsJSONToOut(String fileName, Object object) throws Exception {
+        System.out.println("exportAsJSONToOut(" + fileName + ")");
+        String content = PortfolioUtils.jsonString(object);
+        PortfolioUtils.writeToOut(fileName, content, true);
+    }
+
+    public static String jsonString(Object object) {
+        Gson gson = new GsonBuilder().serializeNulls().create();
+        return gson.toJson(object);
+    }
+
+    public static <T> T loadJsonFromOut(String fileName, Class<T> myClass) throws Exception {
+        return loadJson(outPath(fileName).toFile(), myClass);
+    }
+
+    public static <T> T loadJsonFromResource(String fileName, Class<T> myClass) throws Exception {
         URL resource = myClass.getClassLoader().getResource(fileName);
         if (resource == null) {
 //            log.debug("resource = " + resource.getPath());
@@ -86,12 +103,16 @@ public class PortfolioUtils {
         } else {
             File file = new File(resource.toURI());
 
-            Gson gson = new Gson();
-            Reader reader = new FileReader(file);
-            T object = gson.fromJson(reader, myClass);
-            reader.close();
-            return object;
+            return loadJson(file, myClass);
         }
+    }
+
+    private static <T> T loadJson(File file, Class<T> myClass) throws IOException {
+        Gson gson = new Gson();
+        Reader reader = new FileReader(file);
+        T object = gson.fromJson(reader, myClass);
+        reader.close();
+        return object;
     }
 
 

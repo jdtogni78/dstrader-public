@@ -34,7 +34,6 @@ public class PortfolioHistoryChart extends JFrame {
                 "Market Value", "Date", "$", marketValueDataset);
         ChartPanel marketValuePanel = new ChartPanel(marketValueChart);
         formatLabels(marketValueChart);
-        CategoryAxis axis;
 
         DefaultCategoryDataset targetDataset = createTargetDataset(tag);
         JFreeChart targetChart = ChartFactory.createLineChart(
@@ -42,20 +41,21 @@ public class PortfolioHistoryChart extends JFrame {
         ChartPanel targetPanel = new ChartPanel(targetChart);
         formatLabels(targetChart);
 
-        Container contentPane = getContentPane();
-        contentPane.setLayout(new BoxLayout(contentPane, BoxLayout.Y_AXIS));
-        contentPane.add(marketValuePanel);
-        contentPane.add(targetPanel);
 
         DefaultCategoryDataset stockMarketValueDataset = createStockDataset(tag);
         JFreeChart chart = ChartFactory.createLineChart(
                 "Market Value", "Date", "Market Value", stockMarketValueDataset);
         ChartPanel smvPanel = new ChartPanel(chart);
         formatLabels(chart);
+
+        Container contentPane = getContentPane();
+        contentPane.setLayout(new BoxLayout(contentPane, BoxLayout.Y_AXIS));
+        contentPane.add(marketValuePanel);
+        contentPane.add(targetPanel);
         contentPane.add(smvPanel);
     }
 
-    private void formatLabels(JFreeChart chart) {
+    static void formatLabels(JFreeChart chart) {
         CategoryAxis axis = chart.getCategoryPlot().getDomainAxis();
         axis.setCategoryLabelPositions(CategoryLabelPositions.UP_45);
         //axis.setMaximumCategoryLabelWidthRatio(1.0f);
@@ -71,7 +71,7 @@ public class PortfolioHistoryChart extends JFrame {
                 if (portfolio.hasTag(tag)) {
                     for (StockInfo stockInfo : portfolio.getStocks()) {
                         String symbol = stockInfo.getSymbol();
-                        dataset.addValue(stockInfo.getMarketValue(), symbol, PortfolioUtils.dateFormatter.format(localDate));
+                        dataset.addValue(stockInfo.getMarketValue(), symbol, PortfolioUtils.dateDashFormatter.format(localDate));
                     }
                 }
             }
@@ -107,9 +107,9 @@ public class PortfolioHistoryChart extends JFrame {
                     for (StockInfo stockInfo : portfolio.getStocks()) {
                         String symbol = stockInfo.getSymbol();
 //                        dataset.addValue(stockInfo.getTargetShare(), symbol + " target", PortfolioUtils.dateFormatter.format(localDate));
-                        dataset.addValue(stockInfo.getTargetShare() + stockInfo.getDeviationTrigger(), symbol + " max", PortfolioUtils.dateFormatter.format(localDate));
-                        dataset.addValue(stockInfo.getTargetShare() - stockInfo.getDeviationTrigger(), symbol + " min", PortfolioUtils.dateFormatter.format(localDate));
-                        dataset.addValue(stockInfo.getCurrentShare(), symbol, PortfolioUtils.dateFormatter.format(localDate));
+                        dataset.addValue(stockInfo.getTargetShare() + stockInfo.getDeviationTrigger(), symbol + " max", PortfolioUtils.dateDashFormatter.format(localDate));
+                        dataset.addValue(stockInfo.getTargetShare() - stockInfo.getDeviationTrigger(), symbol + " min", PortfolioUtils.dateDashFormatter.format(localDate));
+                        dataset.addValue(stockInfo.getCurrentShare(), symbol, PortfolioUtils.dateDashFormatter.format(localDate));
                     }
                 }
             }

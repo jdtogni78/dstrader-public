@@ -3,8 +3,6 @@ package com.dotstar.dstrader.portfolio.history;
 import com.dotstar.dstrader.SimpleWrapper;
 import com.dotstar.dstrader.portfolio.*;
 import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.ib.client.Bar;
 
 import java.time.LocalDate;
@@ -18,13 +16,14 @@ import org.apache.log4j.Logger;
 import static java.time.temporal.ChronoUnit.DAYS;
 
 public class HistoryManager {
-    static Logger log = Logger.getLogger("HistoryManager");
+    private static Logger log = Logger.getLogger("HistoryManager");
 
     private final PortfolioManager portfolioManager;
     private final PortfolioHistory history = new PortfolioHistory();
     private final PortfolioHistory changeHistory = new PortfolioHistory();
     private final Map<Integer, Boolean> completed = new HashMap<>();
-    private final Map<LocalDate, Map<String, Double>> priceCache = new HashMap<>();
+    private final PriceCache priceCache = PriceCache.mainCache();
+
     private boolean historyUpdated = false;
 //    String historyType = "MIDPOINT";
     String historyType = "TRADES";
@@ -62,7 +61,7 @@ public class HistoryManager {
         for (int day = 0; day < days; day++) {
             LocalDate today = start.plusDays(day);
             portfolio.setProcessingDate(today);
-            log.info("*** SIM DAY " + (day+1) + " " + PortfolioUtils.dateFormatter.format(today));
+            log.info("*** SIM DAY " + (day+1) + " " + PortfolioUtils.dateNumbersOnlyFormatter.format(today));
 
             portfolio.resetPrices();
             if (setHistoricalData(today) && isMarketOpen(today)) {
@@ -90,11 +89,10 @@ public class HistoryManager {
     }
 
     private boolean setHistoricalData(LocalDate today) throws Exception {
-        Map<String, Double> prices = priceCache.get(today);
-        if (prices != null) {
+        if (priceCache.hasDataFor(today)) {
             for (StockInfo stockInfo : portfolioManager.getPortfolio().getStocks()) {
                 String symbol = stockInfo.getSymbol();
-                Double price = prices.get(symbol);
+                Double price = priceCache.get(today, symbol);
 
                 // Some funds are calculated w delay, furthermore
                 // we can accept move on with slightly old data for now
@@ -102,10 +100,7 @@ public class HistoryManager {
                 int noPriceFor = 0;
                 while ((price == null || price == 0) && noPriceFor < 3) {
                     noPriceFor++;
-                    prices = priceCache.get(today.minusDays(noPriceFor));
-                    if (prices != null) {
-                        price = prices.get(symbol);
-                    }
+                    price = priceCache.get(today.minusDays(noPriceFor), symbol);
                 }
                 if (price == null || price == 0) {
                     throw new Exception("Missing price for " + symbol + " at " + today);
@@ -131,7 +126,7 @@ public class HistoryManager {
             LocalDate finalStart = tmpDate;
             historyUpdated = false;
             PortfolioUtils.waitAndRetry(() -> (historyUpdated), () -> requestPriceHistory(finalStart, 365));
-            validatePrices(start, days);
+            validatePrices(finalStart, 365);
             tmpDate = tmpDate.plusDays(365);
         }
         int finalD = d;
@@ -147,40 +142,7 @@ public class HistoryManager {
 
         for (StockInfo stockInfo : portfolioManager.getPortfolio().getStocks()) {
             String symbol = stockInfo.getSymbol();
-
-            int noPriceFor = 0;
-            LocalDate date = null;
-            LocalDate foundDate = null;
-            for (Map.Entry<LocalDate, Map<String, Double>> entry : priceCache.entrySet()) {
-                date = entry.getKey();
-
-                Map<String, Double> prices = entry.getValue();
-
-                if (!date.isBefore(start)) {
-                    Double price = prices.get(symbol);
-
-                    if (price == null || price == 0) {
-                        noPriceFor++;
-                    } else {
-                        foundDate = date;
-                        // TODO test noPriceFor
-                        if (noPriceFor > 3) {
-                            log.error(symbol + " does not have price for " + noPriceFor + " days by " + date.format(PortfolioUtils.dateDashFormatter));
-                            errors++;
-                        }
-                        noPriceFor = 0;
-                    }
-                }
-            }
-            // TODO test noPriceFor
-            if (noPriceFor > 3) {
-                if (foundDate == null) {
-                    foundDate = date;
-                }
-
-                log.error(symbol + " does not have price for " + noPriceFor + " days by " + foundDate.format(PortfolioUtils.dateDashFormatter));
-                errors++;
-            }
+            errors += priceCache.hasDataFor(symbol, start, days);
         }
         if (errors > 0) { // TODO create testcase w mockito
             throw new Exception("Could not find prices");
@@ -192,17 +154,23 @@ public class HistoryManager {
         String stocks = portfolioManager.getPortfolio().getStocks().stream().map(StockInfo::getSymbol).collect(Collectors.joining(","));
         log.info("requestPriceHistory (" + start.format(PortfolioUtils.dateDashFormatter) + ", " + days + ", " + historyType + ") - " + stocks);
 
-        portfolioManager.getPortfolio().getStocks().forEach(stockInfo -> {
-//            stockInfo.nextId();
-            LocalDate tmpDate = start;
-            String queryTime = PortfolioUtils.dateFormatter.format(tmpDate.plusDays(days)) + " 16:00:00";
-            completed.put(stockInfo.getId(), false);
-            // TODO Improve handling of reqIds, multiple
-            log.info("requestHistory " + stockInfo.getId() + " " + stockInfo.getSymbol() + " " + queryTime + " " + days);
-            SimpleWrapper.mainClient().reqHistoricalData(stockInfo.getId(), stockInfo.getContract(), queryTime,
-                    days + " D", "1 day", historyType, 1, 1,
-                    false, null);
-        });
+        boolean needsFetch = false;
+        for (StockInfo stockInfo : portfolioManager.getPortfolio().getStocks()) {//            stockInfo.nextId();
+            LocalDate tmpDate = start.plusDays(days);
+            String queryTime = PortfolioUtils.dateNumbersOnlyFormatter.format(tmpDate) + " 16:00:00";
+            if (!priceCache.hasCachedPrices(stockInfo.getSymbol(), start, tmpDate)) {
+                needsFetch = true;
+                completed.put(stockInfo.getId(), false);
+                // TODO Improve handling of reqIds, multiple
+                log.info("requestHistory " + stockInfo.getId() + " " + stockInfo.getSymbol() + " " + queryTime + " " + days);
+                SimpleWrapper.mainClient().reqHistoricalData(stockInfo.getId(), stockInfo.getContract(), queryTime,
+                        days + " D", "1 day", historyType, 1, 1,
+                        false, null);
+            }
+        }
+        if (!needsFetch) {
+            historyUpdated = true;
+        }
     }
 
     public synchronized void historicalData(int reqId, Bar bar) {
@@ -211,13 +179,8 @@ public class HistoryManager {
             log.debug("** historicalData reqId = " + reqId + ", symbol = " + stockInfo.getSymbol() +
                     ", bar = `" + bar.time() + "` " + bar.close());
 
-            LocalDate date = LocalDate.from(PortfolioUtils.dateFormatter.parse(bar.time()));
-            Map<String, Double> prices = priceCache.get(date);
-            if (prices == null) {
-                prices = new HashMap<>();
-                priceCache.put(date, prices);
-            }
-            prices.put(stockInfo.getSymbol(), bar.close());
+            LocalDate date = LocalDate.parse(bar.time(), PortfolioUtils.dateNumbersOnlyFormatter);
+            priceCache.put(stockInfo.getSymbol(), date, bar);
             completed.put(reqId, true);
         } else {
             log.error("historicalData cannot find symbol for reqid " + reqId);
@@ -228,6 +191,9 @@ public class HistoryManager {
         if (completed.get(reqId)) {
             completed.remove(reqId);
             log.info("** historicalDataEnd reqId = " + reqId + ", startDateStr = " + startDateStr + ", endDateStr = " + endDateStr);
+            priceCache.setCachedPrices(portfolioManager.getPortfolio().getStockInfoById(reqId).getSymbol(),
+                    LocalDate.parse(startDateStr, PortfolioUtils.dateTimeFormatter),
+                    LocalDate.parse(endDateStr,   PortfolioUtils.dateTimeFormatter));
         }
         if (completed.isEmpty()) {
             historyUpdated = true;
@@ -238,6 +204,7 @@ public class HistoryManager {
                     portfolioManager.getPortfolio().getStockInfoById(rId).getSymbol() + " complete " + complete));
         }
     }
+
 
     public synchronized void historicalDataUpdate(int reqId, Bar bar) {
         log.warn("historicalDataUpdate reqId = " + reqId + ", bar = " + bar);
@@ -284,13 +251,8 @@ public class HistoryManager {
         return history;
     }
 
-    public synchronized Map<LocalDate, Map<String, Double>> getPriceCache() {
-        return priceCache;
-    }
-
     public String jsonStringPriceCache() {
-        Gson gson = new GsonBuilder().setPrettyPrinting().serializeNulls().create();
-        return gson.toJson(priceCache);
+        return priceCache.jsonStringPriceCache();
     }
 
     public PortfolioHistory getChanges() {

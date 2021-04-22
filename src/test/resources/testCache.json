@@ -1,0 +1,10 @@
+{
+  "priceCacheFetched": [
+    "SPXL|start\u003d20101112|end\u003d20101112"
+  ],
+  "priceCache": {
+    "2010-11-12": {
+      "SPXL": 4.0
+    }
+  }
+}

@@ -93,7 +93,7 @@ public class StockInfo {
         double err = 0.0001;
         boolean isLow  = curShare < low - err;
         boolean isHigh = curShare > high + err;
-        log.debug(this.json());
+        log.debug(PortfolioUtils.jsonString(this));
         if (isHigh || isLow) {
             log.info("needsRebalance "+symbol+
                     (portfolio != null?" cycleDay=" +portfolio.cycleDay():"") +
@@ -116,12 +116,6 @@ public class StockInfo {
         order.totalQuantity(Math.abs(quantity));
 
         return order;
-    }
-
-    public String json() {
-        //setPrettyPrinting().
-        Gson gson = new GsonBuilder().serializeNulls().create();
-        return gson.toJson(this);
     }
 
     public void afterLoad() {

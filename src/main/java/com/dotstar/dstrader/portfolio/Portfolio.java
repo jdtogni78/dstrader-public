@@ -2,7 +2,6 @@ package com.dotstar.dstrader.portfolio;
 
 import com.dotstar.dstrader.SimpleWrapper;
 import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import org.apache.log4j.Level;
 import org.apache.log4j.Logger;
 
@@ -109,7 +108,7 @@ public class Portfolio extends PortfolioConfig {
 
     public void setLastRebalance(LocalDate date) {
         if (date != null) {
-            setLastRebalance(PortfolioUtils.dateFormatter.format(date));
+            setLastRebalance(PortfolioUtils.dateNumbersOnlyFormatter.format(date));
         } else {
             lastRebalance = null;
         }
@@ -130,7 +129,7 @@ public class Portfolio extends PortfolioConfig {
 
     public LocalDate getProcessingDate() {
         if (processingDate == null && processingDateString != null) {
-            processingDate = LocalDate.from(PortfolioUtils.dateDashFormatter.parse(processingDateString));
+            processingDate = LocalDate.parse(processingDateString, PortfolioUtils.dateDashFormatter);
         }
         return processingDate;
     }
@@ -242,7 +241,7 @@ public class Portfolio extends PortfolioConfig {
     public void calculateNextUpdate() {
         // TODO Test null lastRebalance
         if (lastRebalance != null) {
-            LocalDate lastRebalance = LocalDate.parse(this.lastRebalance, PortfolioUtils.dateFormatter);
+            LocalDate lastRebalance = LocalDate.parse(this.lastRebalance, PortfolioUtils.dateNumbersOnlyFormatter);
             LocalDate newYear = LocalDate.ofYearDay(lastRebalance.getYear(), 1);
 
             int doy = (int) DAYS.between(newYear, lastRebalance);
@@ -259,29 +258,27 @@ public class Portfolio extends PortfolioConfig {
     }
 
     public static Portfolio createPortfolio(String fileName) throws Exception {
-        Portfolio portfolio = PortfolioUtils.loadFromJson(fileName, Portfolio.class);
+        Portfolio portfolio = PortfolioUtils.loadJsonFromResource(fileName, Portfolio.class);
         portfolio.afterLoad();
         return portfolio;
     }
 
     public String jsonContracts() {
-        Gson gson = new GsonBuilder().setPrettyPrinting().serializeNulls().create();
         List<String> obj = stocks.stream().map(stockInfo ->
                 stockInfo.getContract().symbol() + " " +
                         stockInfo.getContract().exchange() + " " +
                         stockInfo.getContract().secType()
         )
                 .collect(Collectors.toList());
-        return gson.toJson(obj);
+        return PortfolioUtils.jsonString(obj);
     }
 
     public String jsonStocks() {
         //setPrettyPrinting().
-        Gson gson = new GsonBuilder().setPrettyPrinting().serializeNulls().create();
-        List<String> json = stocks.stream().map(stockInfo -> stockInfo.json().replace('"', ' ') + " " +
+        List<String> json = stocks.stream().map(stockInfo -> PortfolioUtils.jsonString(stockInfo).replace('"', ' ') + " " +
                 stockInfo.getMarketValue()).collect(Collectors.toList());
 
-        return gson.toJson(json);
+        return PortfolioUtils.jsonString(json);
     }
 
 }

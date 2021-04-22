@@ -42,7 +42,8 @@ public class SimpleWrapper implements EWrapper {
 	}
 	public static SimpleWrapper mainWrapper() {
 		if (wrapper == null) {
-			new SimpleWrapper();
+			wrapper = new SimpleWrapper();
+			wrapper.connect();
 		}
 		return wrapper;
 	}
@@ -97,10 +98,13 @@ public class SimpleWrapper implements EWrapper {
 
 	public void error(Exception e) {
 		e.printStackTrace(m_output);
+		log.error(e);
+		log.trace(e.getMessage(), e);
 	}
 
 	public void error(String str) {
 		m_output.println(str);
+		log.error(str);
 	}
 
 	public void error(int id, int errorCode, String errorMsg) {
@@ -350,6 +354,7 @@ public class SimpleWrapper implements EWrapper {
 			m_messageCounter = 0;
 		}    	
 		m_output.println("[W] > " + method);
+		log.debug(method);
 	}
 
 	protected static void consoleMsg(String str) {

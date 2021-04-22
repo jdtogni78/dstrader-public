@@ -170,11 +170,6 @@ public class SimpleRebalanceStrategy {
         return gson.toJson(obj);
     }
 
-    public String jsonOpenOrders() {
-        Gson gson = new GsonBuilder().setPrettyPrinting().serializeNulls().create();
-        return gson.toJson(openOrders);
-    }
-
     public void setExecutor(SimulatedOrderExecutor executor) {
         this.executor = executor;
     }

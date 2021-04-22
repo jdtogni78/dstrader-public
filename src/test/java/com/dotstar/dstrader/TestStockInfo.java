@@ -1,5 +1,6 @@
 package com.dotstar.dstrader;
 
+import com.dotstar.dstrader.portfolio.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.StockInfo;
 import com.dotstar.dstrader.portfolio.TickType;
 import com.ib.client.Order;
@@ -38,7 +39,7 @@ public class TestStockInfo {
                 .position(position)
                 .build();
         boolean actual = stockInfo.needsRebalance();
-                Assert.assertEquals(actual, expected, stockInfo.json() + " with total " + totalMarketValue);
+                Assert.assertEquals(actual, expected, PortfolioUtils.jsonString(stockInfo) + " with total " + totalMarketValue);
     }
 
     @DataProvider(name="rebalancePlan")
