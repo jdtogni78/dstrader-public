@@ -92,7 +92,7 @@ public class SimpleRebalanceStrategy {
         }
         portfolio.updateTotalMarketValue();
         portfolio.setLastRebalance(portfolio.getProcessingDate());
-        portfolio.printBasics(Level.INFO);
+        portfolio.printBasics(Level.DEBUG);
     }
 
     public double calculateCashRequired(List<StockOrder> orders) {

@@ -21,7 +21,7 @@ public class AccountManager {
     public void updateCurrentAccount() throws Exception {
         accountComplete = false;
         BooleanSupplier cond = () -> (isAccountComplete());
-        Runnable start = () -> {startUpdateCurrentAccount();};
+        RunnableWithException start = () -> {startUpdateCurrentAccount();};
         PortfolioUtils.waitAndRetry(cond, start);
 
         if (!isAccountComplete()) {

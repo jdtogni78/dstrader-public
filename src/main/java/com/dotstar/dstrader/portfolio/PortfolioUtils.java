@@ -28,10 +28,10 @@ public class PortfolioUtils {
     public static final DateTimeFormatter dateNumbersOnlyFormatter = DateTimeFormatter.ofPattern("yyyyMMdd");
     public static final DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd  HH:mm:ss");
 
-    public static void waitAndRetry(BooleanSupplier cond, Runnable start) {
+    public static void waitAndRetry(BooleanSupplier cond, RunnableWithException start) throws Exception {
         int retries = 3;
         while (retries > 0 && !cond.getAsBoolean()) {
-            start.run();
+            start.runEx();
             waitResponse(() -> {return cond.getAsBoolean();}, 30*1000);
             retries--;
         }

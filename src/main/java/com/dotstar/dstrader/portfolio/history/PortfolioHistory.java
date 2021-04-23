@@ -58,24 +58,30 @@ public class PortfolioHistory {
 
     public void exportAsCSVToOut(String fileName) throws Exception {
         System.out.println("exportAsCSVToOut(" + fileName + ")");
-        Portfolio portfolioConfig = history.entrySet().iterator().next().getValue().iterator().next();
-        List<StockInfo> stocksConfig = portfolioConfig.getStocks();
-        Stream<String> pricesHeader = stocksConfig.stream().map(stockInfo -> stockInfo.getSymbol() + " price");
-        Stream<String> positionsHeader = stocksConfig.stream().map(stockInfo -> stockInfo.getSymbol() + " position");
-        Stream<String> marketValueHeader = stocksConfig.stream().map(stockInfo -> stockInfo.getSymbol() + " market value");
-        Stream<String> currentShareHeader = stocksConfig.stream().map(stockInfo -> stockInfo.getSymbol() + " current share");
-        Stream<String> minShareHeader = stocksConfig.stream().map(stockInfo -> stockInfo.getSymbol() + " min share");
-        Stream<String> maxShareHeader = stocksConfig.stream().map(stockInfo -> stockInfo.getSymbol() + " max share");
-        Stream<String> needsRebalanceHeader = stocksConfig.stream().map(stockInfo -> stockInfo.getSymbol() + " needs rebalance");
-        Stream<String> firstHeader = Stream.of("date", "tag", "total market value", "cash value");
 
-        Stream<String> headers = Stream.concat(firstHeader, pricesHeader);
-        headers = Stream.concat(headers, positionsHeader);
-        headers = Stream.concat(headers, marketValueHeader);
-        headers = Stream.concat(headers, currentShareHeader);
-        headers = Stream.concat(headers, minShareHeader);
-        headers = Stream.concat(headers, maxShareHeader);
-        headers = Stream.concat(headers, needsRebalanceHeader);
+        Stream<String> headers = Stream.of("date", "tag", "total market value", "cash value");
+
+        Iterator<Map.Entry<LocalDate, List<Portfolio>>> iterator = history.entrySet().iterator();
+        if (iterator.hasNext()) {
+            Portfolio portfolioConfig = iterator.next().getValue().iterator().next();
+            List<StockInfo> stocksConfig = portfolioConfig.getStocks();
+            Stream<String> pricesHeader = stocksConfig.stream().map(stockInfo -> stockInfo.getSymbol() + " price");
+            Stream<String> positionsHeader = stocksConfig.stream().map(stockInfo -> stockInfo.getSymbol() + " position");
+            Stream<String> marketValueHeader = stocksConfig.stream().map(stockInfo -> stockInfo.getSymbol() + " market value");
+            Stream<String> currentShareHeader = stocksConfig.stream().map(stockInfo -> stockInfo.getSymbol() + " current share");
+            Stream<String> minShareHeader = stocksConfig.stream().map(stockInfo -> stockInfo.getSymbol() + " min share");
+            Stream<String> maxShareHeader = stocksConfig.stream().map(stockInfo -> stockInfo.getSymbol() + " max share");
+            Stream<String> needsRebalanceHeader = stocksConfig.stream().map(stockInfo -> stockInfo.getSymbol() + " needs rebalance");
+
+            headers = Stream.concat(headers, pricesHeader);
+            headers = Stream.concat(headers, positionsHeader);
+            headers = Stream.concat(headers, marketValueHeader);
+            headers = Stream.concat(headers, currentShareHeader);
+            headers = Stream.concat(headers, minShareHeader);
+            headers = Stream.concat(headers, maxShareHeader);
+            headers = Stream.concat(headers, needsRebalanceHeader);
+        }
+
 
         try (
                 BufferedWriter writer = Files.newBufferedWriter(PortfolioUtils.outPath(fileName));
@@ -92,31 +98,34 @@ public class PortfolioHistory {
                     Stream<Double> totalMarketValue = Stream.of(portfolio.getTotalMarketValue());
                     Stream<Double> cashValue = Stream.of(portfolio.getCashValue());
 
-                    Stream<Double> prices = stocks.stream().map(StockInfo::getPrice);
-                    Stream<Double> positions = stocks.stream().map(StockInfo::getPosition);
-                    Stream<Double> marketValue = stocks.stream().map(StockInfo::getMarketValue);
-                    Stream<Double> minShare = stocks.stream().map(stockInfo1 -> stockInfo1.getTargetShare() - stockInfo1.getDeviationTrigger());
-                    Stream<Double> maxShare = stocks.stream().map(stockInfo1 -> stockInfo1.getTargetShare() + stockInfo1.getDeviationTrigger());
-                    Stream<Double> currentShares = stocks.stream().map(stockInfo -> {
-                        try {
-                            return stockInfo.getCurrentShare();
-                        } catch (Exception e) {
-                            e.printStackTrace();
-                        }
-                        return null;
-                    });
-                    Stream<Boolean> needsRebalance = stocks.stream().map(StockInfo::needsRebalance);
-
                     Stream<Object> data = Stream.concat(dateString, tag);
                     data = Stream.concat(data, totalMarketValue);
                     data = Stream.concat(data, cashValue);
-                    data = Stream.concat(data, prices);
-                    data = Stream.concat(data, positions);
-                    data = Stream.concat(data, marketValue);
-                    data = Stream.concat(data, currentShares);
-                    data = Stream.concat(data, minShare);
-                    data = Stream.concat(data, maxShare);
-                    data = Stream.concat(data, needsRebalance);
+
+                    if (stocks.size() > 0) {
+                        Stream<Double> prices = stocks.stream().map(StockInfo::getPrice);
+                        Stream<Double> positions = stocks.stream().map(StockInfo::getPosition);
+                        Stream<Double> marketValue = stocks.stream().map(StockInfo::getMarketValue);
+                        Stream<Double> minShare = stocks.stream().map(stockInfo1 -> stockInfo1.getTargetShare() - stockInfo1.getDeviationTrigger());
+                        Stream<Double> maxShare = stocks.stream().map(stockInfo1 -> stockInfo1.getTargetShare() + stockInfo1.getDeviationTrigger());
+                        Stream<Double> currentShares = stocks.stream().map(stockInfo -> {
+                            try {
+                                return stockInfo.getCurrentShare();
+                            } catch (Exception e) {
+                                e.printStackTrace();
+                            }
+                            return null;
+                        });
+                        Stream<Boolean> needsRebalance = stocks.stream().map(StockInfo::needsRebalance);
+
+                        data = Stream.concat(data, prices);
+                        data = Stream.concat(data, positions);
+                        data = Stream.concat(data, marketValue);
+                        data = Stream.concat(data, currentShares);
+                        data = Stream.concat(data, minShare);
+                        data = Stream.concat(data, maxShare);
+                        data = Stream.concat(data, needsRebalance);
+                    }
 
                     csvPrinter.printRecord(data.toArray());
                 }

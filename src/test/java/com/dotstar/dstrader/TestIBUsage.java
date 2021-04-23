@@ -98,13 +98,13 @@ public class TestIBUsage {
         };
     }
     @Test(dataProvider = "prices")
-    public void testPrices(String symbol) {
+    public void testPrices(String symbol) throws Exception {
         updateMissingPrices(symbol, true);
         portfolioManager.getHistoryManager().findEarliestTrade();
     }
 
     @Test(dataProvider = "prices")
-    public void testHeadTimestamp(String symbol) {
+    public void testHeadTimestamp(String symbol) throws Exception {
         StockInfo stockInfo = TestUtils.createStockInfo(symbol);
         Assert.assertNull(stockInfo.getHeadTimestamp());
         portfolioManager.getHistoryManager().findEarliestTrade();

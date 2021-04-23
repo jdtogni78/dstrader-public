@@ -26,7 +26,7 @@ public class MultiPortfolioRunner {
             try {
                 MultiPortfolioHistoryChart example = new MultiPortfolioHistoryChart(portfolioManagers, tag);
                 example.pack();
-                example.setSize(1900, 1000);
+                example.setSize(3000, 1500);
                 example.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
                 example.setVisible(true);
             } catch (Exception e) {

@@ -78,7 +78,7 @@ public class Portfolio extends PortfolioConfig {
     public int getNextOrderId() throws Exception {
         if (nextOrderId == 0) {
             BooleanSupplier cond = () -> (nextOrderId == 0);
-            Runnable start = () -> SimpleWrapper.mainClient().reqIds(-1);
+            RunnableWithException start = () -> SimpleWrapper.mainClient().reqIds(-1);
             PortfolioUtils.waitAndRetry(cond, start);
 
             PortfolioManager.log.debug(jsonStocks());

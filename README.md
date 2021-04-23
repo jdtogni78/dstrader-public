@@ -1,6 +1,6 @@
-# dstrader
+# DSTrader
 
-## Old
+## Done
 * ~~refactor portfolio for persistence (config, daily data)~~
 * ~~refactor prefetch data & skip if data unavailable~~
 * ~~make x labels vertical~~
@@ -12,6 +12,7 @@
 * ~~Find earliest price~~
 * ~~Add cash monthly~~
 * ~~Compare to no adjustment mid cycle~~
+* ~~Needs weight stock to emulate 3x~~
 
 ## Todo
 ## test live runs
@@ -26,20 +27,20 @@
     Handling of threads & synchronized data
     Stop main thread on IB exceptions
     Handle Data Market errors
+    Reconnection strategy
 
-### Productizing
+### Productization
     Better Test Coverage
+    Find data source for bitcoin
 
 ### Historical Testing
     test real portfolio since 2000 (or first date available)
     Test older data
-    Needs weight stock to emulate 3x
 
-## Improvements 2
+### Low Prio Improvements 2
     Remove deviation, add risk/sensitivity per stock
     Load history to plot
-    Find data source for bitcoin
-    Reconnection strategy
-    Refactor stock config (separate list-like header, deviation)
+    Refactor stock config (separate portfolio & config)
     Decide on fast return on SimpleWrapper errors
     MISSING VALIDATE PLOTS BY SAVING IMG
+    Improve price cache to allow/detect subsets of data

@@ -84,7 +84,7 @@ public class HistoryManager {
                     changeHistory.put(today, portfolio, null);
                 }
             } else {
-                log.error("Could not update historical data, will skip today");
+                log.warn("Could not update historical data, will skip today");
             }
         }
     }
@@ -121,9 +121,6 @@ public class HistoryManager {
 
     public void fetchHistory(LocalDate start, int days) throws Exception {
         log.info("fetchHistory(" + start + ", "+ days +")");
-        if (!SimpleWrapper.mainClient().isConnected()) {
-            throw new Exception("Client is not connected");
-        }
 
         int d=days;
         LocalDate tmpDate = start;
@@ -155,7 +152,7 @@ public class HistoryManager {
         }
     }
 
-    private void requestPriceHistory(LocalDate start, int days) {
+    private void requestPriceHistory(LocalDate start, int days) throws Exception {
 //        String queryTime = PortfolioUtils.dateTimeFormatter.format(start);
         String stocks = portfolioManager.getPortfolio().getStocks().stream().map(StockInfo::getSymbol).collect(Collectors.joining(","));
         log.info("requestPriceHistory (" + start.format(PortfolioUtils.dateDashFormatter) + ", " + days + ", " + historyType + ") - " + stocks);
@@ -165,6 +162,9 @@ public class HistoryManager {
             LocalDate tmpDate = start.plusDays(days);
             String queryTime = PortfolioUtils.dateNumbersOnlyFormatter.format(tmpDate) + " 16:00:00";
             if (!priceCache.hasCachedPrices(stockInfo.getSymbol(), start, tmpDate)) {
+                if (!SimpleWrapper.mainClient().isConnected()) {
+                    throw new Exception("Client is not connected");
+                }
                 needsFetch = true;
                 completed.put(stockInfo.getId(), false);
                 // TODO Improve handling of reqIds, multiple
@@ -216,7 +216,7 @@ public class HistoryManager {
         log.warn("historicalDataUpdate reqId = " + reqId + ", bar = " + bar);
     }
 
-    public void findEarliestTrade() {
+    public void findEarliestTrade() throws Exception {
         PortfolioUtils.waitAndRetry(this::hasHeadTimestamps, () -> {
             try {
                 reqHeadTimestamps();
