@@ -44,4 +44,8 @@ public class MultiPortfolioRunner {
     public void setCashValue(double cashValue) {
         portfolioManagers.forEach(portfolioManager -> portfolioManager.getPortfolio().setCashValue(cashValue));
     }
+
+    public void setMonthlyDeposit(double depositValue) {
+        portfolioManagers.forEach(portfolioManager -> portfolioManager.getPortfolio().setMonthlyDeposit(depositValue));
+    }
 }

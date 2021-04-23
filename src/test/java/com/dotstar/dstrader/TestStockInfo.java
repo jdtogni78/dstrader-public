@@ -120,4 +120,14 @@ public class TestStockInfo {
         Assert.assertEquals(stockInfo.getPrice(), change?2:1);
     }
 
+    public void testMultiplier() {
+        StockInfo stockInfo = StockInfo.builder()
+                .symbol("IAU")
+                .price(1)
+                .position(1)
+                .build();
+        Assert.assertEquals(stockInfo.getMarketValue(), 1);
+        stockInfo.setMultiplier(3);
+        Assert.assertEquals(stockInfo.getMarketValue(), 3);
+    }
 }

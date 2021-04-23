@@ -78,8 +78,8 @@ public class PortfolioManager {
         return historyManager;
     }
 
-
     public void startSimulation() {
+        portfolio.startSimulation();
         getAdjustmentManager().setExecutor(new SimulatedOrderExecutor(portfolio));
     }
 
@@ -90,4 +90,5 @@ public class PortfolioManager {
     public String getFileName() {
         return fileName;
     }
+
 }

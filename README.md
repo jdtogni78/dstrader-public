@@ -8,40 +8,38 @@
 * ~~create real portfolio~~
 * ~~Improve csv to have accessible data for plotting~~
 * ~~Add boundary lines for target~~
-run multiple portfolios
+* ~~run multiple portfolios~~
+* ~~Find earliest price~~
+* ~~Add cash monthly~~
+* ~~Compare to no adjustment mid cycle~~
 
 ## Todo
-### Improvements
-
-    validate history req w new function
-    Remove deviation, add risk/sensitivity per stock
-    Print config in easy to digest format
-    Make timeout & retries configurable
-    Handling of threads & synchronized data
-
-    
-    Find earliest price
-    Find out how Timeout works
-    Compare portfolios
-        non adjustment
-    Add cash monthly
-    Test older data
-
-### test real portfolio since 2000 (or first date available)
-    Needs weight stock to emulate 3x
-    Compare to no adjustment mid cycle
-
 ## test live runs
     Setup local running env
     Setup AWS running env
+    Print config in easy to digest format
+
+### Proper API Handling
+    Validate history requests w new function
+    Make timeout & retries configurable
+    Find out how Timeout works
+    Handling of threads & synchronized data
+    Stop main thread on IB exceptions
+    Handle Data Market errors
+
+### Productizing
+    Better Test Coverage
+
+### Historical Testing
+    test real portfolio since 2000 (or first date available)
+    Test older data
+    Needs weight stock to emulate 3x
 
 ## Improvements 2
-    Better Test Coverage
+    Remove deviation, add risk/sensitivity per stock
     Load history to plot
     Find data source for bitcoin
     Reconnection strategy
     Refactor stock config (separate list-like header, deviation)
     Decide on fast return on SimpleWrapper errors
-
-## code coverage
-## MISSING VALIDATE PLOTS BY SAVING IMG
+    MISSING VALIDATE PLOTS BY SAVING IMG

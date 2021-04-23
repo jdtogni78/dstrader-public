@@ -63,8 +63,14 @@ public class HistoryManager {
             portfolio.setProcessingDate(today);
             log.info("*** SIM DAY " + (day+1) + " " + PortfolioUtils.dateNumbersOnlyFormatter.format(today));
 
+            if (today.getDayOfMonth() == 1 && portfolio.getMonthlyDeposit() != 0) {
+                portfolio.setCashValue(portfolio.getCashValue() + portfolio.getMonthlyDeposit());
+                log.info("Monthly deposit added ($" + portfolio.getMonthlyDeposit() + ")");
+            }
+
             portfolio.resetPrices();
             if (setHistoricalData(today) && isMarketOpen(today)) {
+                portfolio.adjustMultipliers();
                 portfolio.updateTotalMarketValue();
                 history.put(today, portfolio, "before");
                 portfolio.printBasics(Level.DEBUG);

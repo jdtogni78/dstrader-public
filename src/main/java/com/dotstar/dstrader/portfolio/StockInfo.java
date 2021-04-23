@@ -16,16 +16,17 @@ import org.apache.log4j.Logger;
 @NoArgsConstructor
 @AllArgsConstructor
 public class StockInfo {
+    static final Logger log = LogManager.getLogger("StockInfo");
+
     private transient Contract contract;
     private transient Portfolio portfolio;
-
-    private String symbol;
-    private String type;
 
     private static int nextId = 100;
     @Builder.Default
     private int id = nextId++;
 
+    private String symbol;
+    private String type;
     private double position;
     private double price;
     private TickType priceType;
@@ -33,8 +34,11 @@ public class StockInfo {
     private double targetShare;
     private double deviationTrigger;
 
-    static final Logger log = LogManager.getLogger("StockInfo");
+    @Builder.Default
+    private double multiplier = 1.0;
+
     private transient String headTimestamp;
+    private transient double oldPrice;
 
     public void setContract(Contract contract) {
         this.contract = contract;
@@ -45,6 +49,9 @@ public class StockInfo {
         id = nextId++;
     }
     public void resetPrice() {
+        if (price != 0) {
+            oldPrice = price;
+        }
         price = 0;
         priceType = null;
     }
@@ -55,10 +62,6 @@ public class StockInfo {
 
     public void setPrice(double price) {
         this.price = price;
-    }
-
-    public double getMarketValue() {
-        return position * price;
     }
 
     public void setPrice(double price, TickType priceType) {
@@ -106,7 +109,8 @@ public class StockInfo {
         double targetValue = targetShare * totalMarketValue;
         double change = targetValue - getMarketValue();
         int quantity = (int) Math.round(change/price);
-        log.debug("rebalance mktVal="+getMarketValue()+" tgtVal="+targetValue+" change="+change+" price="+price+" qty="+quantity);
+        log.debug("rebalance mktVal="+getMarketValue()+" tgtVal="+targetValue+" change="+change+" price="+price+
+                " multiplier="+multiplier+" qty="+quantity);
 
         if (quantity == 0) { return null; }
 
@@ -121,6 +125,23 @@ public class StockInfo {
     public void afterLoad() {
         if (contract == null) {
             createContract();
+        }
+    }
+
+    public void adjustMultiplier() {
+        if (portfolio.isSimulation()) {
+            if (oldPrice != 0 && price != 0 && multiplier != 1) {
+                // lets say
+                // marketValue=1000, qty=100, old price=10, mult=3
+                // price=11, change=1, adjustedPrice=13
+                // adjusted mv=1300, so position=1300/11
+                // this way we dont need to mess w price
+                double change = (price - oldPrice);
+                double adjustedPrice = change * multiplier + oldPrice;
+                double adjustedMarketValue = position * adjustedPrice;
+                double adjustedPosition = adjustedMarketValue / price;
+                setPosition(adjustedPosition);
+            }
         }
     }
 
@@ -166,5 +187,13 @@ public class StockInfo {
 
     public void setHeadTimestamp(String headTimestamp) {
         this.headTimestamp = headTimestamp;
+    }
+
+    public double getMarketValue() {
+        return position * price;
+    }
+
+    public double getPriceOf(double totalQuantity) {
+        return price * totalQuantity;
     }
 }

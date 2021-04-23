@@ -24,7 +24,7 @@ public class SimulatedOrderExecutor extends OrderExecutor {
             throw new Exception("invalid order action " + action);
         }
         double quantity = -sell * so.order.totalQuantity();
-        double totalPrice = sell * so.order.totalQuantity() * stockInfo.getPrice();
+        double totalPrice = sell * stockInfo.getPriceOf(so.order.totalQuantity());
         log.debug("placeOrder position = " + stockInfo.getPosition() + " action = " + action + " totalPrice = " + totalPrice + " quantity = " + quantity);
         if (portfolio.getAvailableCash() + totalPrice >= 0) {
             portfolio.setCashValue(portfolio.getCashValue() + totalPrice);

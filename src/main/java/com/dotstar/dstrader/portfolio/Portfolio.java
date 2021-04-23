@@ -25,6 +25,8 @@ public class Portfolio extends PortfolioConfig {
     static Logger log = Logger.getLogger("Portfolio");
 
     private int nextOrderId;
+    private double monthlyDeposit;
+    private boolean isSimulation;
 
     public void nextValidId(int orderId) {
         PortfolioManager.log.debug("nextValidId orderId = " + orderId);
@@ -281,4 +283,23 @@ public class Portfolio extends PortfolioConfig {
         return PortfolioUtils.jsonString(json);
     }
 
+    public void setMonthlyDeposit(double monthlyDeposit) {
+        this.monthlyDeposit = monthlyDeposit;
+    }
+
+    public double getMonthlyDeposit() {
+        return monthlyDeposit;
+    }
+
+    public boolean isSimulation() {
+        return isSimulation;
+    }
+
+    public void startSimulation() {
+        isSimulation = true;
+    }
+
+    public void adjustMultipliers() {
+        stocks.forEach(StockInfo::adjustMultiplier);
+    }
 }

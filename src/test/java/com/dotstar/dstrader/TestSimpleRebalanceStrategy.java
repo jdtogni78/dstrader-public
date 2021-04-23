@@ -118,7 +118,7 @@ public class TestSimpleRebalanceStrategy {
                 Assert.assertEquals(stock[4], so.order.action().toString());
                 Assert.assertEquals(stock[5], so.order.totalQuantity());
                 totalCost += (so.order.action().toString().equals("SELL")?-1:1) *
-                        so.order.totalQuantity() * so.stockInfo.getPrice();
+                        so.stockInfo.getPriceOf(so.order.totalQuantity());
             }
         }
         Assert.assertEquals(totalCost, expectedTotalCost);
@@ -296,4 +296,6 @@ public class TestSimpleRebalanceStrategy {
         }
         return plan;
     }
+
+    // TODO Add tests for multiplier
 }

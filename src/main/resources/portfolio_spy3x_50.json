@@ -1,0 +1,8 @@
+{
+  "stocks" : [
+    { "symbol": "SPY", "type": "stock", "targetShare": 0.50, "deviationTrigger": 0.10, "multiplier": 3.0}
+  ],
+  "cashTarget":  0.50,
+  "cashReserveTarget": 0.02,
+  "rebalancePeriod": 90
+}

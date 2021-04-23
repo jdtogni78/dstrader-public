@@ -99,7 +99,7 @@ public class SimpleRebalanceStrategy {
         double cashRequired = 0;
         for (StockOrder so : orders) {
             if (so.order.action().toString().equals("BUY")) {
-                cashRequired += so.stockInfo.getPrice() * so.order.totalQuantity();
+                cashRequired += so.stockInfo.getPriceOf(so.order.totalQuantity());
             }
         }
         return cashRequired;
@@ -161,12 +161,13 @@ public class SimpleRebalanceStrategy {
         Gson gson = new GsonBuilder().setPrettyPrinting().serializeNulls().create();
         List<String> obj = orders.stream().map(so ->
                 so.stockInfo.getSymbol() + " " +
-                        so.order.action() + " " +
-                        so.order.orderType() + " " +
-                        so.order.totalQuantity() + " " +
-                        so.order.totalQuantity()*so.stockInfo.getPrice()
-        )
-                .collect(Collectors.toList());
+                so.order.action() + " " +
+                so.order.orderType() + " " +
+                so.order.totalQuantity() + " " +
+                so.stockInfo.getPrice() + " " +
+                so.stockInfo.getMultiplier() + " " +
+                so.stockInfo.getPriceOf(so.order.totalQuantity())
+            ).collect(Collectors.toList());
         return gson.toJson(obj);
     }
 

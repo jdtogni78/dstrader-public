@@ -49,12 +49,20 @@ public class Main extends SimpleWrapper {
 
         LocalDate startDate = LocalDate.parse("2015-01-01");
         LocalDate endDate   = LocalDate.parse("2021-04-15");
+//        LocalDate endDate   = LocalDate.parse("2016-01-01");
 //        PriceCache.mainCache().unsetCachedPrices("SPY");
 
         multiPortfolioRunner.addPortfolioFile("portfolio_growth_simple.json");
+        multiPortfolioRunner.addPortfolioFile("portfolio_growth_simple_no_early_adjustment.json");
+        multiPortfolioRunner.addPortfolioFile("portfolio_sp500_95.json");
         multiPortfolioRunner.addPortfolioFile("portfolio_sp500_70.json");
+        multiPortfolioRunner.addPortfolioFile("portfolio_spxl_95.json");
         multiPortfolioRunner.addPortfolioFile("portfolio_spxl_50.json");
+        multiPortfolioRunner.addPortfolioFile("portfolio_spy3x_50.json");
+        multiPortfolioRunner.addPortfolioFile("portfolio_spy_50.json");
+        multiPortfolioRunner.addPortfolioFile("portfolio_cash.json");
         multiPortfolioRunner.setCashValue(1000.0);
+        multiPortfolioRunner.setMonthlyDeposit(500.0);
 
         try {
             multiPortfolioRunner.simulatePeriod(startDate, endDate);
