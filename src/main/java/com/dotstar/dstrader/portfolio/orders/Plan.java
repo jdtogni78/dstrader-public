@@ -1,0 +1,53 @@
+package com.dotstar.dstrader.portfolio.orders;
+
+import com.dotstar.dstrader.RunReport;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+
+public class Plan {
+    private List<StockOrder> orders = new ArrayList<>();
+
+    public void reportPlan() {
+        RunReport.log.info("PLAN REPORT");
+        orders.forEach(so -> {
+            so.report();
+        });
+    }
+
+    public void add(StockOrder stockOrder) {
+        orders.add(stockOrder);
+    }
+
+    public String json() {
+        Gson gson = new GsonBuilder().setPrettyPrinting().serializeNulls().create();
+        List<String> obj = orders.stream().map(so ->
+                "symbol:" + so.stockInfo.getSymbol() + " " +
+                        "action:" + so.order.action() + " " +
+                        "orderType:" + so.order.orderType() + " " +
+                        "quantity:" + so.order.totalQuantity() + " " +
+                        "price:" + so.stockInfo.getPrice() + " " +
+                        "multiplier:" + so.stockInfo.getMultiplier() + " " +
+                        "total:" + so.stockInfo.getPriceOf(so.order.totalQuantity())
+        ).collect(Collectors.toList());
+        return gson.toJson(obj);
+    }
+
+    public List<StockOrder> getOrders() {
+        return orders;
+    }
+
+    public double calculateCashRequired() {
+        double cashRequired = 0;
+        for (StockOrder so : orders) {
+            if (so.order.action().toString().equals("BUY")) {
+                cashRequired += so.stockInfo.getPriceOf(so.order.totalQuantity());
+            }
+        }
+        return cashRequired;
+    }
+
+}

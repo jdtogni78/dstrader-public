@@ -1,0 +1,9 @@
+<component name="libraryTable">
+  <library name="IBC">
+    <CLASSES>
+      <root url="jar://$USER_HOME$/dev/IBC/resources/IBC.jar!/" />
+    </CLASSES>
+    <JAVADOC />
+    <SOURCES />
+  </library>
+</component>

@@ -1,4 +1,4 @@
-package com.dotstar.dstrader.portfolio;
+package com.dotstar.dstrader.portfolio.model;
 
 import org.apache.log4j.LogManager;
 import org.apache.log4j.Logger;

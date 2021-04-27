@@ -1,10 +1,8 @@
 package com.dotstar.dstrader.portfolio.history;
 
-import com.dotstar.dstrader.portfolio.Portfolio;
-import com.dotstar.dstrader.portfolio.PortfolioUtils;
-import com.dotstar.dstrader.portfolio.StockInfo;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
+import com.dotstar.dstrader.portfolio.model.Portfolio;
+import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
+import com.dotstar.dstrader.portfolio.model.StockInfo;
 
 import javax.swing.*;
 import java.io.BufferedWriter;

@@ -1,19 +1,21 @@
 package com.dotstar.dstrader.portfolio.orders;
 
-import com.dotstar.dstrader.portfolio.Portfolio;
-import com.dotstar.dstrader.portfolio.StockInfo;
+import com.dotstar.dstrader.portfolio.model.Portfolio;
+import com.dotstar.dstrader.portfolio.model.StockInfo;
 import org.apache.log4j.LogManager;
 import org.apache.log4j.Logger;
 
 public class SimulatedOrderExecutor extends OrderExecutor {
     static final Logger log = LogManager.getLogger("SimulatedOrderExecutor");
+    private Portfolio portfolio;
 
     public SimulatedOrderExecutor(Portfolio portfolio) {
-        super(portfolio);
+        this.portfolio = portfolio;
     }
 
     public void placeOrder(StockOrder so) throws Exception {
-        StockInfo stockInfo = portfolio.getStockInfoBySymbol(so.stockInfo.getSymbol());
+        super.placeOrder(so);
+        StockInfo stockInfo = so.stockInfo;
         int sell;
         String action = so.order.getAction();
         if (action.equals("BUY")) {

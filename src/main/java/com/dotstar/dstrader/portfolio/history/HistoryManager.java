@@ -2,7 +2,10 @@ package com.dotstar.dstrader.portfolio.history;
 
 import com.dotstar.dstrader.SimpleWrapper;
 import com.dotstar.dstrader.portfolio.*;
+import com.dotstar.dstrader.portfolio.model.Portfolio;
+import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
+import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.ib.client.Bar;
 
 import java.time.LocalDate;

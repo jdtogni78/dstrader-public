@@ -3,8 +3,10 @@ package com.dotstar.dstrader;
 import com.dotstar.dstrader.portfolio.*;
 import com.dotstar.dstrader.portfolio.history.HistoryManager;
 import com.dotstar.dstrader.portfolio.history.PriceCache;
+import com.dotstar.dstrader.portfolio.model.StockInfo;
+import com.dotstar.dstrader.portfolio.orders.OrderStatusController;
 import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
-import com.ib.client.EClientSocket;
+import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import org.apache.log4j.LogManager;
 import org.apache.log4j.Logger;
 import org.testng.Assert;
@@ -137,9 +139,9 @@ public class TestIBUsage {
 
     public void testOrderStatus() {
         try {
-            am.updateOpenOrders();
-            System.out.println(PortfolioUtils.jsonString(am.getOpenOrders()));
-            Assert.assertFalse(am.hasOpenOrders(), "has open orders");
+            OrderStatusController.getMain().updateOpenOrders();
+            System.out.println(PortfolioUtils.jsonString(OrderStatusController.getMain().getOrderUpdates()));
+            Assert.assertFalse(OrderStatusController.getMain().hasOpenOrders(), "has open orders");
         } catch (Exception e) {
             e.printStackTrace();
             Assert.fail("Exception as no updates");

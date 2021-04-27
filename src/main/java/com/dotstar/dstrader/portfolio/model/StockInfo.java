@@ -1,7 +1,7 @@
-package com.dotstar.dstrader.portfolio;
+package com.dotstar.dstrader.portfolio.model;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
+import com.dotstar.dstrader.RunReport;
+import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.ib.client.Contract;
 import com.ib.client.Order;
 import com.ib.client.Types;
@@ -102,6 +102,8 @@ public class StockInfo {
                     (portfolio != null?" cycleDay=" +portfolio.cycleDay():"") +
                     " cur="+curShare+" low="+low+" isLow="+isLow+" high="+high+" isHigh="+ isHigh);
         }
+        RunReport.log.info(symbol + " value=" + getMarketValue() + " currentShare="+curShare+" (low="+low+", high="+high+")"
+                + (isHigh || isLow? " NEEDS REBALANCE":""));
         return isLow || isHigh;
     }
 
@@ -195,5 +197,21 @@ public class StockInfo {
 
     public double getPriceOf(double totalQuantity) {
         return price * totalQuantity;
+    }
+
+    public void report() {
+        RunReport.log.info("symbol=" + symbol + " position=" + position + " price=" + price + " marketValue=" + getMarketValue());
+        try {
+            RunReport.log.info("currentShare=" + getCurrentShare() + " targetShare=" + targetShare + " deviationTrigger=" + deviationTrigger);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        if (priceType != TickType.LAST_PRICE) {
+            RunReport.log.info("priceType=" + priceType);
+        }
+        if (multiplier != 1) {
+            RunReport.log.info("multiplier=" + multiplier);
+        }
     }
 }

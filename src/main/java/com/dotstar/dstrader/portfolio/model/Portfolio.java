@@ -1,6 +1,10 @@
-package com.dotstar.dstrader.portfolio;
+package com.dotstar.dstrader.portfolio.model;
 
+import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.SimpleWrapper;
+import com.dotstar.dstrader.portfolio.PortfolioManager;
+import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
+import com.dotstar.dstrader.portfolio.utils.RunnableWithException;
 import com.google.gson.Gson;
 import org.apache.log4j.Level;
 import org.apache.log4j.Logger;
@@ -14,6 +18,8 @@ import java.util.stream.Collectors;
 import static java.time.temporal.ChronoUnit.DAYS;
 
 public class Portfolio extends PortfolioConfig {
+    static Logger log = Logger.getLogger("Portfolio");
+
     protected String lastRebalance = "20000101";
     protected List<StockInfo> stocks = new ArrayList<>();
     protected double totalMarketValue;
@@ -22,17 +28,9 @@ public class Portfolio extends PortfolioConfig {
     protected transient LocalDate nextUpdate;
     private transient LocalDate processingDate;
     private String processingDateString;
-    static Logger log = Logger.getLogger("Portfolio");
 
-    private int nextOrderId;
     private double monthlyDeposit;
     private boolean isSimulation;
-
-    public void nextValidId(int orderId) {
-        PortfolioManager.log.debug("nextValidId orderId = " + orderId);
-        this.nextOrderId = orderId;
-    }
-
 
     public double getCashValue() {
         return cashValue;
@@ -73,22 +71,6 @@ public class Portfolio extends PortfolioConfig {
 
     private synchronized void setTotalMarketValue(double totalMarketValue) {
         this.totalMarketValue = totalMarketValue;
-    }
-
-    public int getNextOrderId() throws Exception {
-        if (nextOrderId == 0) {
-            BooleanSupplier cond = () -> (nextOrderId == 0);
-            RunnableWithException start = () -> SimpleWrapper.mainClient().reqIds(-1);
-            PortfolioUtils.waitAndRetry(cond, start);
-
-            PortfolioManager.log.debug(jsonStocks());
-            if (!cond.getAsBoolean()) {
-                throw new Exception("getNextOrderId wasnt updated");
-            }
-        } else {
-            nextOrderId++;
-        }
-        return nextOrderId;
     }
 
     public void delete(StockInfo si) {
@@ -193,6 +175,8 @@ public class Portfolio extends PortfolioConfig {
         if (isDue) {
             log.info("isDueByDate " + getNextUpdate() + " processingDate " + getProcessingDate() + " " + isDue);
         }
+        RunReport.log.info("isDueByDate nextUpdate=" + getNextUpdate() + " processingDate=" + getProcessingDate() +
+                (isDue? " IS DUE": ""));
         return isDue;
     }
 
@@ -200,6 +184,19 @@ public class Portfolio extends PortfolioConfig {
         log.log(level, "BASICS cashValue=" + cashValue + " lastRebalance=" + lastRebalance + " nextUpdate=" + nextUpdate +
                 " totalMarketValue=" + totalMarketValue + " proc=" + processingDateString);
         log.log(level, jsonStocks());
+    }
+
+    public void report() {
+        RunReport.log.info("PORTFOLIO REPORT START");
+        RunReport.log.info("cashValue=" + cashValue);
+        RunReport.log.info("lastRebalance=" + lastRebalance);
+        RunReport.log.info("nextUpdate=" + nextUpdate);
+        RunReport.log.info("totalMarketValue=" + totalMarketValue);
+        RunReport.log.info("processingDate=" + processingDateString);
+
+        RunReport.log.info("** STOCKS");
+        stocks.forEach(StockInfo::report);
+        RunReport.log.info("PORTFOLIO REPORT END");
     }
 
     public Object clone() throws CloneNotSupportedException {

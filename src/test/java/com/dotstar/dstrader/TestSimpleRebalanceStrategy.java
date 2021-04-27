@@ -1,9 +1,9 @@
 package com.dotstar.dstrader;
 
 import com.dotstar.dstrader.portfolio.*;
-import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
-import com.dotstar.dstrader.portfolio.orders.SimulatedOrderExecutor;
-import com.dotstar.dstrader.portfolio.orders.StockOrder;
+import com.dotstar.dstrader.portfolio.model.Portfolio;
+import com.dotstar.dstrader.portfolio.model.StockInfo;
+import com.dotstar.dstrader.portfolio.orders.*;
 import com.ib.client.Order;
 import org.testng.Assert;
 import org.testng.annotations.DataProvider;
@@ -101,13 +101,13 @@ public class TestSimpleRebalanceStrategy {
         p.setCashValue(totalMarketValue-allMktValue);
 
         SimpleRebalanceStrategy am = pm.getAdjustmentManager();
-        List<StockOrder> plan = am.createRebalancePlan();
-        System.out.println(am.jsonPlan(plan));
+        Plan plan = am.createRebalancePlan();
+        System.out.println(plan.json());
 
         double totalCost=0;
         for (Object[] stock : stocks) {
             StockOrder so = null;
-            for (StockOrder tmp : plan) {
+            for (StockOrder tmp : plan.getOrders()) {
                 if (tmp.stockInfo.getSymbol().equals(stock[0])) {
                     so = tmp;
                     break;
@@ -170,19 +170,19 @@ public class TestSimpleRebalanceStrategy {
     @Test(dataProvider = "closedStatuses")
     public void testPlanExecutionNoOpenOrders(String status) {
         PortfolioManager portfolioManager = new PortfolioManager();
-        SimpleRebalanceStrategy simpleRebalanceStrategy = portfolioManager.getAdjustmentManager();
-        simpleRebalanceStrategy.orderStatus(1,status, 1,1,1,1,1,1,1,
+        OrderStatusController.getMain().orderStatus(1,status, 1,1,1,1,1,1,1,
                 null, 1);
-        Assert.assertFalse(simpleRebalanceStrategy.hasOpenOrders());
+        Assert.assertFalse(OrderStatusController.getMain().hasOpenOrders());
     }
 
     @Test(expectedExceptions = Exception.class, dataProvider = "openStatuses")
     public void testPlanExecutionHasOpenOrders(String status) throws Exception {
         PortfolioManager portfolioManager = new PortfolioManager();
-        SimpleRebalanceStrategy simpleRebalanceStrategy = portfolioManager.getAdjustmentManager();
-        simpleRebalanceStrategy.orderStatus(1,status, 1,1,1,1,1,1,1,
+        OrderStatusController.getMain().orderStatus(1,status, 1,1,1,1,1,1,1,
                 null, 1);
-        Assert.assertTrue(simpleRebalanceStrategy.hasOpenOrders());
+        Assert.assertTrue(OrderStatusController.getMain().hasOpenOrders());
+
+        SimpleRebalanceStrategy simpleRebalanceStrategy = portfolioManager.getAdjustmentManager();
         simpleRebalanceStrategy.executePlan(null);
     }
 
@@ -241,20 +241,20 @@ public class TestSimpleRebalanceStrategy {
         portfolio.setCashTarget(cashReserveTarget);
         portfolio.setCashReserveTarget(cashReserveTarget);
         portfolio.setLastRebalance(dt);
-        List<StockOrder> plan = createPlan(stocks, portfolio);
+        Plan plan = createPlan(stocks, portfolio);
 
         SimpleRebalanceStrategy am = portfolioManager.getAdjustmentManager();
         SimulatedOrderExecutor executor = new SimulatedOrderExecutor(portfolio);
         am.setExecutor(executor);
 
-        System.out.println(am.jsonPlan(plan));
-        Assert.assertEquals(am.calculateCashRequired(plan), cashRequired);
+        System.out.println(plan.json());
+        Assert.assertEquals(plan.calculateCashRequired(), cashRequired);
         Assert.assertEquals(Math.round((portfolio.getCashReserve() - cashReserve) * 100.0), 0);
 
         am.executePlan(plan);
         Assert.assertEquals(portfolio.getCashValue(), cashLeft);
 
-        for (StockOrder stockOrder : plan) {
+        for (StockOrder stockOrder : plan.getOrders()) {
             for (Object[] stock : stocks) {
                 String symbol= (String) stock[0];
                 if (symbol.equals(stockOrder.stockInfo.getSymbol())) {
@@ -267,8 +267,8 @@ public class TestSimpleRebalanceStrategy {
         }
     }
 
-    private List<StockOrder> createPlan(Object[][] stocks, Portfolio p) {
-        List<StockOrder> plan = new ArrayList<>();
+    private Plan createPlan(Object[][] stocks, Portfolio p) {
+        Plan plan = new Plan();
 
         for (Object[] stock : stocks) {
             String symbol= (String) stock[0];

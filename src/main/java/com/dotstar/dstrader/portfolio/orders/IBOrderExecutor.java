@@ -1,16 +1,47 @@
 package com.dotstar.dstrader.portfolio.orders;
 
-import com.dotstar.dstrader.portfolio.Portfolio;
+import com.dotstar.dstrader.RunReport;
+import com.dotstar.dstrader.SimpleWrapper;
+import com.dotstar.dstrader.portfolio.model.Portfolio;
+import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
+import com.dotstar.dstrader.portfolio.utils.RunnableWithException;
+import org.apache.log4j.Logger;
+
+import java.util.function.BooleanSupplier;
 
 public class IBOrderExecutor extends OrderExecutor {
-    public IBOrderExecutor(Portfolio portfolio) {
-        super(portfolio);
+    static Logger log = Logger.getLogger("OrderExecutor");
+
+    public IBOrderExecutor() {
+    }
+
+    private static int nextOrderId;
+
+    public static void nextValidId(int orderId) {
+        log.debug("nextValidId orderId = " + orderId);
+        nextOrderId = orderId;
+    }
+
+    public int getNextOrderId() throws Exception {
+        if (nextOrderId == 0) {
+            BooleanSupplier cond = () -> (nextOrderId == 0);
+            RunnableWithException start = () -> SimpleWrapper.mainClient().reqIds(-1);
+            PortfolioUtils.waitAndRetry(cond, start);
+
+            if (!cond.getAsBoolean()) {
+                throw new Exception("getNextOrderId wasnt updated");
+            }
+        } else {
+            nextOrderId++;
+        }
+        return nextOrderId;
     }
 
     public void placeOrder(StockOrder so) throws Exception {
-        int orderId = portfolio.getNextOrderId();
-//        SimpleWrapper.mainClient().placeOrder(orderId, so.stockInfo.getContract(), so.order);
-        throw new Exception("not implemented");
+        super.placeOrder(so);
+        int orderId = getNextOrderId();
+        RunReport.log.info("Placing order " + orderId + " for " + so.stockInfo.getSymbol());
+        SimpleWrapper.mainClient().placeOrder(orderId, so.stockInfo.getContract(), so.order);
     }
 
 }

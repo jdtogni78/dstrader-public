@@ -1,6 +1,7 @@
 package com.dotstar.dstrader.portfolio;
 
 import com.dotstar.dstrader.portfolio.history.HistoryManager;
+import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
 import com.dotstar.dstrader.portfolio.orders.SimulatedOrderExecutor;
 import org.apache.log4j.Logger;

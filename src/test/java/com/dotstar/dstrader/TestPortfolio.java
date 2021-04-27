@@ -1,9 +1,9 @@
 package com.dotstar.dstrader;
 
-import com.dotstar.dstrader.portfolio.Portfolio;
+import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
-import com.dotstar.dstrader.portfolio.PortfolioUtils;
-import com.dotstar.dstrader.portfolio.StockInfo;
+import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
+import com.dotstar.dstrader.portfolio.model.StockInfo;
 import org.testng.Assert;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;

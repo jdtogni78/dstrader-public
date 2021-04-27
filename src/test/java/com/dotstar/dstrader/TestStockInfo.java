@@ -1,8 +1,8 @@
 package com.dotstar.dstrader;
 
-import com.dotstar.dstrader.portfolio.PortfolioUtils;
-import com.dotstar.dstrader.portfolio.StockInfo;
-import com.dotstar.dstrader.portfolio.TickType;
+import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
+import com.dotstar.dstrader.portfolio.model.StockInfo;
+import com.dotstar.dstrader.portfolio.model.TickType;
 import com.ib.client.Order;
 import org.testng.Assert;
 import org.testng.annotations.DataProvider;

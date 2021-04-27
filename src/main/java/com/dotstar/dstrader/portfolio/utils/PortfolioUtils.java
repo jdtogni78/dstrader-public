@@ -1,4 +1,4 @@
-package com.dotstar.dstrader.portfolio;
+package com.dotstar.dstrader.portfolio.utils;
 
 import com.dotstar.dstrader.SimpleWrapper;
 import com.google.gson.Gson;
@@ -27,13 +27,23 @@ public class PortfolioUtils {
     public static final DateTimeFormatter dateDashFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
     public static final DateTimeFormatter dateNumbersOnlyFormatter = DateTimeFormatter.ofPattern("yyyyMMdd");
     public static final DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd  HH:mm:ss");
+    private static int timeout = 30*1000;
+    private static int retries = 3;
+
+    public static void setTimeout(int timeout) {
+        PortfolioUtils.timeout = timeout;
+    }
+
+    public static void setRetries(int retries) {
+        PortfolioUtils.retries = retries;
+    }
 
     public static void waitAndRetry(BooleanSupplier cond, RunnableWithException start) throws Exception {
-        int retries = 3;
-        while (retries > 0 && !cond.getAsBoolean()) {
+        int r = retries;
+        while (r > 0 && !cond.getAsBoolean()) {
             start.runEx();
-            waitResponse(() -> {return cond.getAsBoolean();}, 30*1000);
-            retries--;
+            waitResponse(() -> {return cond.getAsBoolean();}, timeout);
+            r--;
         }
     }
 

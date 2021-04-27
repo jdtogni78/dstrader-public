@@ -15,10 +15,17 @@
 * ~~Needs weight stock to emulate 3x~~
 
 ## Todo
+
 ## test live runs
-    Setup local running env
-    Setup AWS running env
+    v1
+    Build docker w new code, setup pw
+    Modify/Control IBC to run when ready
+    Deploy to EC2
+    Schedule EC2
+    v2
     Print config in easy to digest format
+    Notify after run
+    persist last portfolio snapshot
 
 ### Proper API Handling
     Validate history requests w new function
@@ -28,6 +35,11 @@
     Stop main thread on IB exceptions
     Handle Data Market errors
     Reconnection strategy
+
+### Comparisons
+    Create graphs for sharing
+    33% 3x vs 100% spy
+    test 4 seasons (growth, no growth, inflation, deflation) 
 
 ### Productization
     Better Test Coverage

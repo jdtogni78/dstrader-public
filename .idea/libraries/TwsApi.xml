@@ -1,0 +1,10 @@
+<component name="libraryTable">
+  <library name="TwsApi">
+    <CLASSES>
+      <root url="jar://D:/TWS API/source/JavaClient/TwsApi.jar!/" />
+      <root url="jar://D:/TWS API/source/JavaClient/TwsApi_debug.jar!/" />
+    </CLASSES>
+    <JAVADOC />
+    <SOURCES />
+  </library>
+</component>

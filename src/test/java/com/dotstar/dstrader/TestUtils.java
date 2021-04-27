@@ -1,10 +1,13 @@
 package com.dotstar.dstrader;
 
-import com.dotstar.dstrader.portfolio.Portfolio;
+import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
-import com.dotstar.dstrader.portfolio.PortfolioUtils;
-import com.dotstar.dstrader.portfolio.StockInfo;
+import com.dotstar.dstrader.portfolio.orders.StockOrder;
+import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
+import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.history.PortfolioHistory;
+import com.ib.client.Order;
+import com.ib.client.Types;
 import org.apache.log4j.Level;
 import org.testng.Assert;
 
@@ -63,5 +66,19 @@ public class TestUtils {
 //                new String(f1, StandardCharsets.UTF_8),
 //                new String(f2, StandardCharsets.UTF_8)), "");
         // TODO FIX COMPARE STRINGS
+    }
+
+    public static StockOrder createStockOrder(String symbol, int quantity) {
+        StockInfo stockInfo = createStockInfo(symbol);
+        Order order = createOrder(quantity);
+        return new StockOrder(stockInfo, order);
+    }
+
+    private static Order createOrder(int quantity) {
+        Order order = new Order();
+        order.action(quantity > 0 ? Types.Action.BUY : Types.Action.SELL);
+        order.orderType("MKT");
+        order.totalQuantity(Math.abs(quantity));
+        return order;
     }
 }

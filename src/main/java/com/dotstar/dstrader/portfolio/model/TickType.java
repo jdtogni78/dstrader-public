@@ -1,4 +1,4 @@
-package com.dotstar.dstrader.portfolio;
+package com.dotstar.dstrader.portfolio.model;
 
 public enum TickType {
     BID_PRICE(1),

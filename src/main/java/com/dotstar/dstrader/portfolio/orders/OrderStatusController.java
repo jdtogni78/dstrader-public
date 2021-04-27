@@ -1,0 +1,207 @@
+package com.dotstar.dstrader.portfolio.orders;
+
+import com.dotstar.dstrader.RunReport;
+import com.dotstar.dstrader.SimpleWrapper;
+import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
+import com.ib.client.*;
+import org.apache.log4j.Logger;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+public class OrderStatusController {
+    static Logger log = Logger.getLogger("AdjustmentManager");
+
+    private static OrderStatusController main;
+
+    private boolean m_haveOpenOrders = false;
+    private boolean openOrdersEnded;
+    private List<OrderUpdate> orderUpdates = new ArrayList<OrderUpdate>();
+    private int orderExecutionTimeout = 30*60*1000;
+
+    public static OrderStatusController getMain() {
+        if (main == null) {
+            main = new OrderStatusController();
+        }
+        return main;
+    }
+
+    private OrderStatusController() {
+        main = this;
+    }
+
+    public void setOrderExecutionTimeout(int orderExecutionTimeout) {
+        this.orderExecutionTimeout = orderExecutionTimeout;
+    }
+
+    public void orderStatus(int orderId, String status, double filled, double remaining,
+                            double avgFillPrice, int permId, int parentId, double lastFillPrice,
+                            int clientId, String whyHeld, double mktCapPrice) {
+        System.out.println("OrderStatus. Id: "+orderId+", Status: "+status+", Filled"+filled+", Remaining: "+remaining
+                +", AvgFillPrice: "+avgFillPrice+", PermId: "+permId+", ParentId: "+parentId+", LastFillPrice: "+lastFillPrice+
+                ", ClientId: "+clientId+", WhyHeld: "+whyHeld+", MktCapPrice: "+mktCapPrice);
+
+        String[] closedStatuses = {"ApiCancelled", "Cancelled", "Filled"};
+        List<String> statuses = Arrays.asList(closedStatuses);
+        m_haveOpenOrders |= !statuses.contains(status);
+
+        OrderUpdate orderUpdate = new OrderUpdate();
+        orderUpdate.setOrderId(orderId);
+        orderUpdate.setStatus(OrderStatus.get(status));
+        orderUpdate.setFilled(filled);
+        orderUpdate.setRemaining(remaining);
+
+        orderUpdate.setPermId(permId);
+        orderUpdate.setParentId(parentId);
+        orderUpdate.setClientId(clientId);
+        orderUpdate.setAvgFillPrice(avgFillPrice);
+        orderUpdate.setLastFillPrice(lastFillPrice);
+        orderUpdate.setWhyHeld(whyHeld);
+        orderUpdate.setMktCapPrice(mktCapPrice);
+        orderUpdates.add(orderUpdate);
+    }
+
+    public List<OrderUpdate> getOrderUpdates() {
+        return orderUpdates;
+    }
+
+    public boolean hasOpenOrders() {
+        return m_haveOpenOrders;
+    }
+
+    public void updateOpenOrders() throws Exception {
+        RunReport.log.info("updateOpenOrders");
+        openOrdersEnded = false;
+        orderUpdates.clear();
+        PortfolioUtils.waitAndRetry(() -> (openOrdersEnded), () -> {
+            SimpleWrapper.mainClient().reqAllOpenOrders();});
+
+        if (openOrdersEnded) {
+            RunReport.log.info("updateOpenOrders ended");
+            RunReport.log.info("updateOpenOrders hasOpenOrders? " + hasOpenOrders());
+            reportOpenOrders();
+            return;
+        }
+
+        RunReport.log.error("updateOpenOrders haveOpenOrders");
+        throw new Exception("haveOpenOrders");
+    }
+
+    private void reportOpenOrders() {
+        RunReport.log.info("OPEN ORDERS REPORT");
+        orderUpdates.forEach(orderUpdate -> {
+            RunReport.log.info(PortfolioUtils.jsonString(orderUpdate));
+        });
+    }
+
+    public void openOrderEnd() {
+        openOrdersEnded = true;
+    }
+
+    public void openOrder(int orderId, Contract contract, Order order, OrderState orderState) {
+        System.out.println(EWrapperMsgGenerator.openOrder(orderId, contract, order, orderState));
+
+        String[] closedStatuses = {"ApiCancelled", "Cancelled", "Filled"};
+        List<String> statuses = Arrays.asList(closedStatuses);
+        m_haveOpenOrders |= !statuses.contains(orderState.getStatus());
+
+        OrderUpdate orderUpdate = new OrderUpdate();
+        orderUpdate.setOrderId(orderId);
+        orderUpdate.setStatus(orderState.status());
+        orderUpdate.setParentId(order.parentId());
+        orderUpdate.setClientId(order.clientId());
+
+//        if (orderState.status() == OrderStatus.PreSubmitted) {
+//
+//        } else {
+//        orderUpdate.setFilled(filled);
+//        orderUpdate.setRemaining(remaining);
+//        orderUpdate.setPermId(permId);
+//        orderUpdate.setAvgFillPrice(avgFillPrice);
+//        orderUpdate.setLastFillPrice(lastFillPrice);
+//        orderUpdate.setWhyHeld(whyHeld);
+//        orderUpdate.setMktCapPrice(mktCapPrice);
+        orderUpdates.add(orderUpdate);
+    }
+//    [Thread-3] DEBUG SimpleWrapper  - orderStatus
+//    OrderStatus. Id: 4, Status: PreSubmitted, Filled0.0, Remaining: 1.0, AvgFillPrice: 0.0, PermId: 799559793, ParentId: 0, LastFillPrice: 0.0, ClientId: 1, WhyHeld: null, MktCapPrice: 0.0
+//[Thread-3] DEBUG SimpleWrapper  - openOrder
+//    open order: orderId=4 action=BUY quantity=1.0 conid=756733 symbol=SPY secType=STK exchange=SMART currency=USD localSymbol=SPY tradingClass=SPY type=MKT lmtPrice=0.0 auxPrice=0.0
+//    TIF=DAY origin=0 clientId=1 parentId=0 permId=799559793 discretionaryAmt=0.0 triggerMethod=0 ocaType=3 account=DU0000001 clearingIntent=IB dontUseAutoPriceForHedge parentPermId=0 status=PreSubmitted
+
+
+    public void waitForPlanFullfillment(Plan plan) throws Exception {
+        BooleanSupplier end = () -> allOrdersHaveStatus(plan, OrderStatus.Filled);
+        PortfolioUtils.waitResponse(end, orderExecutionTimeout);
+
+        plan.getOrders().forEach(stockOrder -> {
+            getAllUpdates(stockOrder.order.orderId()).forEach(stockOrder::addUpdate);
+        });
+        if (!end.getAsBoolean()) {
+            report(plan);
+            RunReport.log.error("Not all orders are fulfilled");
+            throw new Exception("Not all orders are fulfilled");
+        }
+    }
+
+    public void waitForOrderFullfillment(StockOrder stockOrder) throws Exception {
+        BooleanSupplier end = () -> orderHasStatus(stockOrder.order.orderId(), OrderStatus.Filled);
+        PortfolioUtils.waitResponse(end, orderExecutionTimeout);
+        if (!end.getAsBoolean()) {
+            logOrderUpdates(stockOrder.order.orderId());
+            throw new Exception("Not all orders are fulfilled");
+        }
+    }
+
+    private boolean allOrdersHaveStatus(Plan plan, OrderStatus status) {
+        boolean allFilled = true;
+        for (StockOrder stockOrder : plan.getOrders()) {
+            allFilled &= orderHasStatus(stockOrder.order.orderId(), status);
+        }
+        return allFilled;
+    }
+
+    private boolean orderHasStatus(int orderId, OrderStatus status) {
+        for (OrderUpdate orderUpdate : orderUpdates) {
+            if (orderUpdate.getOrderId() == orderId && orderUpdate.getStatus() == status) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public void reset() {
+        orderUpdates.clear();
+    }
+
+    public void report(Plan plan) {
+        RunReport.log.info("ORDER STATUS REPORT");
+        for (StockOrder stockOrder : plan.getOrders()) {
+            int orderId = stockOrder.order.orderId();
+            String statuses = getAllStatuses(orderId)
+                    .map(String::valueOf)
+                    .collect(Collectors.joining(","));
+            RunReport.log.info(stockOrder.stockInfo.getSymbol() + " STATUSES: " + statuses);
+            logOrderUpdates(orderId);
+        }
+    }
+
+    private void logOrderUpdates(int orderId) {
+        log.debug(getAllUpdates(orderId).map(PortfolioUtils::jsonString));
+    }
+
+    private Stream<OrderStatus> getAllStatuses(int orderId) {
+        return orderUpdates.stream()
+                .filter(orderUpdate -> (orderUpdate.getOrderId() == orderId))
+                .map(OrderUpdate::getStatus);
+    }
+    private Stream<OrderUpdate> getAllUpdates(int orderId) {
+        return orderUpdates.stream()
+                .filter(orderUpdate -> (orderUpdate.getOrderId() == orderId));
+    }
+
+}

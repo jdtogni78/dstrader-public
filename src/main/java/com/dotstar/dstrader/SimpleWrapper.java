@@ -3,6 +3,8 @@
 
 package com.dotstar.dstrader;
 
+import com.dotstar.dstrader.portfolio.orders.IBOrderExecutor;
+import com.dotstar.dstrader.portfolio.orders.OrderStatusController;
 import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.ib.client.*;
@@ -20,6 +22,7 @@ import java.util.Set;
 
 
 public class SimpleWrapper implements EWrapper {
+	static Logger log = Logger.getLogger("SimpleWrapper");
 	private static final int MAX_MESSAGES = 1000000;
 	private final static SimpleDateFormat m_df = new SimpleDateFormat("HH:mm:ss"); 
 
@@ -34,7 +37,8 @@ public class SimpleWrapper implements EWrapper {
 	private int m_messageCounter;
 
 	private static SimpleWrapper wrapper;
-	static Logger log = Logger.getLogger("SimpleWrapper");
+	private static long patientConnectTimeout = 2*60*60*1000;
+	private static int patienceStep = 1000;
 
 
 	public static EClient mainClient() {
@@ -54,6 +58,14 @@ public class SimpleWrapper implements EWrapper {
 		}
 	}
 
+	public static void setPatientConnectTimeout(long patientConnectTimeout) {
+		SimpleWrapper.patientConnectTimeout = patientConnectTimeout;
+	}
+
+	public static long getPatientConnectTimeout() {
+		return patientConnectTimeout;
+	}
+
 	protected EClientSocket client() { return m_client; }
 
 	protected SimpleWrapper() {
@@ -70,8 +82,9 @@ public class SimpleWrapper implements EWrapper {
 //		String host = System.getProperty("jts.host");
 		String host = "127.0.0.1";
 		host = host != null ? host : "";
-		m_client.eConnect(host, 7497, clientId);
-		
+//		m_client.eConnect(host, 7497, clientId);
+		m_client.eConnect(host, 4002, clientId);
+
         final EReader reader = new EReader(m_client, m_signal);
         
         reader.start();
@@ -161,18 +174,18 @@ public class SimpleWrapper implements EWrapper {
 			double avgFillPrice, int permId, int parentId, double lastFillPrice,
 			int clientId, String whyHeld, double mktCapPrice) {
 		logIn("orderStatus");
-		SimpleRebalanceStrategy.main.orderStatus(orderId,status,filled,remaining,avgFillPrice,permId,parentId,
+		OrderStatusController.getMain().orderStatus(orderId,status,filled,remaining,avgFillPrice,permId,parentId,
 				lastFillPrice,clientId,whyHeld,mktCapPrice);
 	}
 
 	public void openOrder(int orderId, Contract contract, Order order, OrderState orderState) {
 		logIn("openOrder");
-		PortfolioManager.mainPortfolioManager().getAdjustmentManager().openOrder(orderId, contract, order, orderState);
+		OrderStatusController.getMain().openOrder(orderId, contract, order, orderState);
 	}
 
 	public void openOrderEnd() {
 		logIn("openOrderEnd");
-		SimpleRebalanceStrategy.main.openOrderEnd();
+		OrderStatusController.getMain().openOrderEnd();
 	}
 
 	public void updateAccountValue(String key, String value, String currency, String accountName) {
@@ -198,7 +211,7 @@ public class SimpleWrapper implements EWrapper {
 
 	public void nextValidId(int orderId) {
 		logIn("nextValidId");
-		PortfolioManager.mainPortfolioManager().getPortfolio().nextValidId(orderId);
+		IBOrderExecutor.nextValidId(orderId);
 	}
 
 	public void contractDetails(int reqId, ContractDetails contractDetails) {
@@ -590,5 +603,22 @@ public class SimpleWrapper implements EWrapper {
 
 	public EJavaSignal getSignal() {
 		return m_signal;
+	}
+
+	public void patientlyConnect() throws Exception {
+		long start = System.currentTimeMillis();
+		long end = start + patientConnectTimeout;
+		long now;
+		while ((now = System.currentTimeMillis()) < end && !client().isConnected()) {
+			log.debug("patientlyConnect " + (now-start) + " < " + (end-start));
+			connect();
+			sleep(patienceStep);
+		}
+		if (!client().isConnected()) {
+			RunReport.log.error("connect: Failed to connect");
+			throw new Exception("Cannot connect");
+		} else {
+			RunReport.log.info("connect: Failed to connect");
+		}
 	}
 }

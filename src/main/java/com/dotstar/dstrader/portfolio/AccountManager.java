@@ -1,6 +1,11 @@
 package com.dotstar.dstrader.portfolio;
 
+import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.SimpleWrapper;
+import com.dotstar.dstrader.portfolio.model.Portfolio;
+import com.dotstar.dstrader.portfolio.model.StockInfo;
+import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
+import com.dotstar.dstrader.portfolio.utils.RunnableWithException;
 import com.ib.client.Contract;
 import org.apache.log4j.Logger;
 
@@ -19,14 +24,18 @@ public class AccountManager {
     }
 
     public void updateCurrentAccount() throws Exception {
+        RunReport.log.info("updateCurrentAccount");
         accountComplete = false;
         BooleanSupplier cond = () -> (isAccountComplete());
         RunnableWithException start = () -> {startUpdateCurrentAccount();};
         PortfolioUtils.waitAndRetry(cond, start);
 
         if (!isAccountComplete()) {
+            RunReport.log.error("updateCurrentAccount");
             log.debug(portfolio.jsonStocks());
             throw new Exception("updateCurrentAccount");
+        } else {
+            RunReport.log.info("updateCurrentAccount ok");
         }
     }
 
@@ -48,7 +57,7 @@ public class AccountManager {
         if (currency != null && currency.equals("USD")) {
             if (accountName.equals(accountName)) {
                 switch (key) {
-                    case "CashBalance":
+                    case "CashBalance": //TODO VALIDATE THIS IS THE FIELD THAT REPRESENTS MONEY AVAILABLE (SETTLED)
                         portfolio.setCashValue(Double.parseDouble(value));
                         log.debug("Cash is " + portfolio.getCashValue());
                         break;
@@ -113,10 +122,17 @@ public class AccountManager {
     }
 
     public void updateAccountList() throws Exception {
+        if (accountsList != null) {
+            return;
+        }
         account=null;
+        RunReport.log.info("updateAccountList");
         PortfolioUtils.waitAndRetry(() -> (getAccount() != null), () -> {SimpleWrapper.mainClient().reqManagedAccts();});
         if (getAccount()==null) {
+            RunReport.log.error("updateAccountList No accounts found");
             throw new Exception("updateAccountList");
+        } else {
+            RunReport.log.info("updateAccountList ok");
         }
     }
 

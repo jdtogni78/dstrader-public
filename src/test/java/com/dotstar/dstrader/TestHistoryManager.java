@@ -1,8 +1,8 @@
 package com.dotstar.dstrader;
 
-import com.dotstar.dstrader.portfolio.Portfolio;
+import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
-import com.dotstar.dstrader.portfolio.PortfolioUtils;
+import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.history.HistoryManager;
 import com.dotstar.dstrader.portfolio.history.PortfolioHistory;
 import org.apache.log4j.LogManager;

@@ -1,6 +1,6 @@
 package com.dotstar.dstrader.portfolio.history;
 
-import com.dotstar.dstrader.portfolio.PortfolioUtils;
+import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.ib.client.Bar;

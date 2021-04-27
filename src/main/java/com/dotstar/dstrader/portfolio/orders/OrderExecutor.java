@@ -1,28 +1,30 @@
 package com.dotstar.dstrader.portfolio.orders;
 
-import com.dotstar.dstrader.portfolio.Portfolio;
-import com.dotstar.dstrader.portfolio.StockInfo;
+import com.dotstar.dstrader.RunReport;
+import com.dotstar.dstrader.portfolio.model.Portfolio;
+import com.dotstar.dstrader.portfolio.model.StockInfo;
+import com.ib.client.Order;
 
 public abstract class OrderExecutor {
-    final Portfolio portfolio;
-
-    protected OrderExecutor(Portfolio portfolio) {
-        this.portfolio = portfolio;
+    public void placeOrder(StockOrder so) throws Exception {
+        so.started = true;
     }
 
-    public abstract void placeOrder(StockOrder so) throws Exception;
-
     public void canPlaceOrder(StockOrder so) throws Exception {
-        StockInfo stockInfo = portfolio.getStockInfoBySymbol(so.stockInfo.getSymbol());
-        String action = so.order.getAction();
-        double quantity = so.order.totalQuantity();
+        StockInfo stockInfo = so.stockInfo;
+        Order order = so.order;
+
+        String action = order.getAction();
+        double quantity = order.totalQuantity();
         if (action.equals("BUY")) {
         } else if (action.equals("SELL")) {
             if (quantity > stockInfo.getPosition()) {
+                RunReport.log.error("Trying to sell (" + quantity + ") more than position: " + stockInfo.getPosition());
                 throw new Exception("Trying to sell (" + quantity + ") more than position: " + stockInfo.getPosition());
             }
         } else {
-            throw new Exception("invalid order action " + action);
+            RunReport.log.error("Invalid order action " + action);
+            throw new Exception("Invalid order action " + action);
         }
     }
 }
