@@ -149,8 +149,13 @@ public class OrderStatusController {
     }
 
     public void waitForOrderFullfillment(StockOrder stockOrder) throws Exception {
+        int retry=2;
         BooleanSupplier end = () -> orderHasStatus(stockOrder.order.orderId(), OrderStatus.Filled);
-        PortfolioUtils.waitResponse(end, orderExecutionTimeout);
+
+        while (retry-- > 0 && !end.getAsBoolean()) {
+            updateOpenOrders();
+            PortfolioUtils.waitResponse(end, orderExecutionTimeout);
+        }
         if (!end.getAsBoolean()) {
             logOrderUpdates(stockOrder.order.orderId());
             throw new Exception("Not all orders are fulfilled");
@@ -191,7 +196,11 @@ public class OrderStatusController {
     }
 
     private void logOrderUpdates(int orderId) {
-        log.debug(getAllUpdates(orderId).map(PortfolioUtils::jsonString));
+        log.debug(
+                getAllUpdates(orderId)
+                .map(PortfolioUtils::jsonString)
+                .collect(Collectors.joining(System.lineSeparator()))
+        );
     }
 
     private Stream<OrderStatus> getAllStatuses(int orderId) {

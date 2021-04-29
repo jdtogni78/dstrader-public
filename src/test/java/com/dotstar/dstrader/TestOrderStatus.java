@@ -5,6 +5,7 @@ import com.dotstar.dstrader.portfolio.orders.IBOrderExecutor;
 import com.dotstar.dstrader.portfolio.orders.OrderStatusController;
 import com.dotstar.dstrader.portfolio.orders.Plan;
 import com.dotstar.dstrader.portfolio.orders.StockOrder;
+import com.ib.client.OrderStatus;
 import org.testng.annotations.Test;
 
 @Test
@@ -21,10 +22,12 @@ public class TestOrderStatus {
         osc.waitForOrderFullfillment(stockOrder);
     }
 
-    @Test(expectedExceptions = Exception.class)
-    public void testPlanPending() throws Exception {
+    public void testPlanFulfilled() throws Exception {
         new PortfolioManager();
-        SimpleWrapper.mainWrapper().connect();
+        OrderStatusController osc = OrderStatusController.getMain();
+
+        osc.updateOpenOrders();
+
         IBOrderExecutor executor = new IBOrderExecutor();
         StockOrder stockOrder = TestUtils.createStockOrder("SPY", 1);
         executor.placeOrder(stockOrder);
@@ -32,8 +35,9 @@ public class TestOrderStatus {
         Plan plan = new Plan();
         plan.add(stockOrder);
 
-        OrderStatusController osc = OrderStatusController.getMain();
         osc.setOrderExecutionTimeout(3*1000);
+        osc.orderStatus(stockOrder.order.orderId(), OrderStatus.Filled.toString(),
+                1, 1, 1, 1, 1,1,1,null,1);
         osc.waitForPlanFullfillment(plan);
     }
 }

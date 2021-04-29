@@ -24,7 +24,7 @@ public class IBOrderExecutor extends OrderExecutor {
 
     public int getNextOrderId() throws Exception {
         if (nextOrderId == 0) {
-            BooleanSupplier cond = () -> (nextOrderId == 0);
+            BooleanSupplier cond = () -> (nextOrderId != 0);
             RunnableWithException start = () -> SimpleWrapper.mainClient().reqIds(-1);
             PortfolioUtils.waitAndRetry(cond, start);
 
@@ -40,6 +40,7 @@ public class IBOrderExecutor extends OrderExecutor {
     public void placeOrder(StockOrder so) throws Exception {
         super.placeOrder(so);
         int orderId = getNextOrderId();
+        so.order.orderId(orderId);
         RunReport.log.info("Placing order " + orderId + " for " + so.stockInfo.getSymbol());
         SimpleWrapper.mainClient().placeOrder(orderId, so.stockInfo.getContract(), so.order);
     }
