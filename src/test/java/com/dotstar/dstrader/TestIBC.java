@@ -1,14 +1,12 @@
 package com.dotstar.dstrader;
 
-import ibcalpha.ibc.IbcGateway;
-import org.apache.log4j.Appender;
+//import ibcalpha.ibc.IbcGateway;
 import org.apache.log4j.FileAppender;
 import org.apache.log4j.PatternLayout;
 import org.apache.log4j.WriterAppender;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
-import java.io.File;
 import java.io.StringWriter;
 
 import static org.testng.AssertJUnit.assertTrue;
@@ -48,7 +46,7 @@ public class TestIBC {
         WriterAppender appender;
         RunReport.log.addAppender(appender = new WriterAppender(new PatternLayout("%p, %m%n"),writer));
         SimpleWrapper.setPatientConnectTimeout(1);
-        Main.main(null);
+        DailyRun.main(null);
         FileAppender logger = (FileAppender) RunReport.log.getAllAppenders().nextElement();
         System.out.println("logger.getFile() = " + logger.getFile());
         System.out.println("writer = " + writer.toString());

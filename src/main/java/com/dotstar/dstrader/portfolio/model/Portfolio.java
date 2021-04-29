@@ -1,10 +1,7 @@
 package com.dotstar.dstrader.portfolio.model;
 
 import com.dotstar.dstrader.RunReport;
-import com.dotstar.dstrader.SimpleWrapper;
-import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
-import com.dotstar.dstrader.portfolio.utils.RunnableWithException;
 import com.google.gson.Gson;
 import org.apache.log4j.Level;
 import org.apache.log4j.Logger;
@@ -12,7 +9,6 @@ import org.apache.log4j.Logger;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 
 import static java.time.temporal.ChronoUnit.DAYS;
@@ -257,7 +253,7 @@ public class Portfolio extends PortfolioConfig {
     }
 
     public static Portfolio createPortfolio(String fileName) throws Exception {
-        Portfolio portfolio = PortfolioUtils.loadJsonFromResource(fileName, Portfolio.class);
+        Portfolio portfolio = PortfolioUtils.loadJsonFromFile(fileName, Portfolio.class);
         portfolio.afterLoad();
         return portfolio;
     }

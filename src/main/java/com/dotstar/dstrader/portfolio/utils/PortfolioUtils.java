@@ -105,14 +105,12 @@ public class PortfolioUtils {
         return loadJson(outPath(fileName).toFile(), myClass);
     }
 
-    public static <T> T loadJsonFromResource(String fileName, Class<T> myClass) throws Exception {
-        URL resource = myClass.getClassLoader().getResource(fileName);
-        if (resource == null) {
+    public static <T> T loadJsonFromFile(String fileName, Class<T> myClass) throws Exception {
+        File file = new File(fileName);
+        if (!file.exists()) {
 //            log.debug("resource = " + resource.getPath());
             throw new Exception("file not found! "+fileName);
         } else {
-            File file = new File(resource.toURI());
-
             return loadJson(file, myClass);
         }
     }

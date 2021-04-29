@@ -4,19 +4,26 @@ import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.orders.OrderStatusController;
 import com.dotstar.dstrader.portfolio.orders.Plan;
 import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
+import org.apache.log4j.Logger;
 
 import java.time.LocalDate;
 
-public class Main extends SimpleWrapper {
+public class DailyRun {
+    static Logger log = Logger.getLogger("DailyRun");
 
     public static void main(String[] args) {
-	// write your code here
-        runDaily();
+        runDaily(args);
     }
 
-    private static void runDaily() {
+    private static void runDaily(String[] args) {
         try {
-            PortfolioManager portfolioManager = new PortfolioManager("portfolio.json");
+            if (args.length == 0) {
+                log.error("Usage: <portfolio>");
+                return;
+            }
+            String file = args[0];
+
+            PortfolioManager portfolioManager = new PortfolioManager(file);
             portfolioManager.getPortfolio().setProcessingDate(LocalDate.now());
             // TODO Seems like ibgateway sends account data without request
 
