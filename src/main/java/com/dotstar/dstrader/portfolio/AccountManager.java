@@ -2,6 +2,9 @@ package com.dotstar.dstrader.portfolio;
 
 import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.SimpleWrapper;
+import com.dotstar.dstrader.portfolio.exceptions.IncompleteAccountException;
+import com.dotstar.dstrader.portfolio.exceptions.NoAccountException;
+import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
@@ -23,7 +26,7 @@ public class AccountManager {
         this.portfolio = portfolio;
     }
 
-    public void updateCurrentAccount() throws Exception {
+    public void updateCurrentAccount() throws RunnableException, IncompleteAccountException {
         RunReport.log.info("updateCurrentAccount");
         accountComplete = false;
         BooleanSupplier cond = () -> (isAccountComplete());
@@ -33,7 +36,7 @@ public class AccountManager {
         if (!isAccountComplete()) {
             RunReport.log.error("updateCurrentAccount");
             log.debug(portfolio.jsonStocks());
-            throw new Exception("updateCurrentAccount");
+            throw new IncompleteAccountException("updateCurrentAccount");
         } else {
             RunReport.log.info("updateCurrentAccount ok");
         }
@@ -121,7 +124,7 @@ public class AccountManager {
         this.account = accountsList;
     }
 
-    public void updateAccountList() throws Exception {
+    public void updateAccountList() throws RunnableException, NoAccountException {
         if (accountsList != null) {
             return;
         }
@@ -130,7 +133,7 @@ public class AccountManager {
         PortfolioUtils.waitAndRetry(() -> (getAccount() != null), () -> {SimpleWrapper.mainClient().reqManagedAccts();});
         if (getAccount()==null) {
             RunReport.log.error("updateAccountList No accounts found");
-            throw new Exception("updateAccountList");
+            throw new NoAccountException("updateAccountList");
         } else {
             RunReport.log.info("updateAccountList ok");
         }

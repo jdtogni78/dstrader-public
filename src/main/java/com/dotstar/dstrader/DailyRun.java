@@ -7,6 +7,7 @@ import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
 import org.apache.log4j.Logger;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 public class DailyRun {
     static Logger log = Logger.getLogger("DailyRun");
@@ -24,7 +25,7 @@ public class DailyRun {
             String file = args[0];
 
             PortfolioManager portfolioManager = new PortfolioManager(file);
-            portfolioManager.getPortfolio().setProcessingDate(LocalDate.now());
+            portfolioManager.getPortfolio().setProcessingDateTime(LocalDateTime.now());
             // TODO Seems like ibgateway sends account data without request
 
             SimpleWrapper.mainWrapper().patientlyConnect();
@@ -37,12 +38,9 @@ public class DailyRun {
 
             portfolioManager.getPortfolio().report();
 
-            OrderStatusController.getMain().updateOpenOrders();
-
             SimpleRebalanceStrategy am = portfolioManager.getAdjustmentManager();
             Plan plan = am.runStrategy();
 
-            OrderStatusController.getMain().waitForPlanFullfillment(plan);
             OrderStatusController.getMain().report(plan);
 
 //            portfolioManager.getOrderTracker

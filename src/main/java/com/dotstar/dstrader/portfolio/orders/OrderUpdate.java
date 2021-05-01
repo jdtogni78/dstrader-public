@@ -2,6 +2,9 @@ package com.dotstar.dstrader.portfolio.orders;
 
 import com.ib.client.OrderStatus;
 
+import java.util.Arrays;
+import java.util.List;
+
 public class OrderUpdate {
     private int orderId;
     private double filled;
@@ -101,5 +104,23 @@ public class OrderUpdate {
 
     public double getRemaining() {
         return remaining;
+    }
+
+    public boolean canCancel() {
+        switch (status) {
+            case Cancelled, ApiCancelled, PendingCancel -> {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public boolean isOpen() {
+        switch (status) {
+            case Cancelled, ApiCancelled, PendingCancel, Filled -> {
+                return false;
+            }
+        }
+        return true;
     }
 }

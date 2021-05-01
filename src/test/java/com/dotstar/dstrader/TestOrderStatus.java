@@ -1,11 +1,9 @@
 package com.dotstar.dstrader;
 
 import com.dotstar.dstrader.portfolio.PortfolioManager;
-import com.dotstar.dstrader.portfolio.orders.IBOrderExecutor;
-import com.dotstar.dstrader.portfolio.orders.OrderStatusController;
-import com.dotstar.dstrader.portfolio.orders.Plan;
-import com.dotstar.dstrader.portfolio.orders.StockOrder;
+import com.dotstar.dstrader.portfolio.orders.*;
 import com.ib.client.OrderStatus;
+import org.testng.Assert;
 import org.testng.annotations.Test;
 
 @Test
@@ -19,10 +17,10 @@ public class TestOrderStatus {
         executor.placeOrder(stockOrder);
         OrderStatusController osc = OrderStatusController.getMain();
         osc.setOrderExecutionTimeout(3*1000);
-        osc.waitForOrderFullfillment(stockOrder);
+        Assert.assertTrue(osc.waitForOrderFill(stockOrder));
     }
 
-    public void testPlanFulfilled() throws Exception {
+    public void testPlanFilled() throws Exception {
         new PortfolioManager();
         OrderStatusController osc = OrderStatusController.getMain();
 
@@ -38,6 +36,6 @@ public class TestOrderStatus {
         osc.setOrderExecutionTimeout(3*1000);
         osc.orderStatus(stockOrder.order.orderId(), OrderStatus.Filled.toString(),
                 1, 1, 1, 1, 1,1,1,null,1);
-        osc.waitForPlanFullfillment(plan);
+        osc.waitForPlanToFillOrders(plan);
     }
 }

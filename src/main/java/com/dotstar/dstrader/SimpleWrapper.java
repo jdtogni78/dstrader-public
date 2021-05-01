@@ -3,6 +3,7 @@
 
 package com.dotstar.dstrader;
 
+import com.dotstar.dstrader.portfolio.exceptions.ConnectionException;
 import com.dotstar.dstrader.portfolio.orders.IBOrderExecutor;
 import com.dotstar.dstrader.portfolio.orders.OrderStatusController;
 import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
@@ -52,9 +53,9 @@ public class SimpleWrapper implements EWrapper {
 		return wrapper;
 	}
 
-	public static void validateConnection() throws Exception {
+	public static void validateConnection() throws ConnectionException {
 		if (mainWrapper() == null || !mainWrapper().client().isConnected()) {
-			throw new Exception("Not Connected");
+			throw new ConnectionException("Not Connected");
 		}
 	}
 
@@ -605,7 +606,7 @@ public class SimpleWrapper implements EWrapper {
 		return m_signal;
 	}
 
-	public void patientlyConnect() throws Exception {
+	public void patientlyConnect() throws ConnectionException {
 		long start = System.currentTimeMillis();
 		long end = start + patientConnectTimeout;
 		long now;
@@ -616,7 +617,7 @@ public class SimpleWrapper implements EWrapper {
 		}
 		if (!client().isConnected()) {
 			RunReport.log.error("connect: Failed to connect");
-			throw new Exception("Cannot connect");
+			throw new ConnectionException("Cannot connect");
 		} else {
 			RunReport.log.info("connect: Failed to connect");
 		}

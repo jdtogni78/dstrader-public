@@ -21,7 +21,7 @@ public class MultiPortfolioHistoryChart extends JFrame {
     private static final long serialVersionUID = 1L;
     private final List<PortfolioManager> portfolioManagers;
 
-    public MultiPortfolioHistoryChart(List<PortfolioManager> portfolioManagers, String tag) throws Exception {
+    public MultiPortfolioHistoryChart(List<PortfolioManager> portfolioManagers, String tag) {
         super("Portfolio History Chart");
         this.portfolioManagers = portfolioManagers;
 
@@ -52,7 +52,7 @@ public class MultiPortfolioHistoryChart extends JFrame {
                 for (Portfolio portfolio : entry.getValue()) {
                     if (portfolio.hasTag(tag)) {
                         portfolio.printBasics(Level.DEBUG);
-                        dataset.addValue(portfolio.getTotalMarketValue(), portfolioManager.getFileName(), portfolio.getProcessingDateString());
+                        dataset.addValue(portfolio.getTotalMarketValue(), portfolioManager.getFileName(), portfolio.getProcessingDateTimeString());
                     }
                 }
             }
@@ -74,7 +74,7 @@ public class MultiPortfolioHistoryChart extends JFrame {
                         if (first == 0) {
                             first = portfolio.getTotalMarketValue();
                         }
-                        dataset.addValue(portfolio.getTotalMarketValue()/first, portfolioManager.getFileName(), portfolio.getProcessingDateString());
+                        dataset.addValue(portfolio.getTotalMarketValue()/first, portfolioManager.getFileName(), portfolio.getProcessingDateTimeString());
                     }
                 }
             }

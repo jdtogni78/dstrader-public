@@ -1,12 +1,16 @@
 package com.dotstar.dstrader.portfolio.model;
 
 import com.dotstar.dstrader.RunReport;
+import com.dotstar.dstrader.portfolio.exceptions.ConfigurationException;
+import com.dotstar.dstrader.portfolio.exceptions.MissingSymbolException;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.google.gson.Gson;
 import org.apache.log4j.Level;
 import org.apache.log4j.Logger;
 
+import java.io.IOException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -22,8 +26,8 @@ public class Portfolio extends PortfolioConfig {
     protected double cashValue;
 
     protected transient LocalDate nextUpdate;
-    private transient LocalDate processingDate;
-    private String processingDateString;
+    private transient LocalDateTime processingDateTime;
+    private String processingDateTimeString;
 
     private double monthlyDeposit;
     private boolean isSimulation;
@@ -100,21 +104,21 @@ public class Portfolio extends PortfolioConfig {
         calculateNextUpdate();
     }
 
-    public void setProcessingDate(LocalDate processingDate) {
-        this.processingDate = processingDate;
-        if (processingDate != null) {
-            processingDateString = PortfolioUtils.dateDashFormatter.format(processingDate);
+    public void setProcessingDateTime(LocalDateTime processingDateTime) {
+        this.processingDateTime = processingDateTime;
+        if (processingDateTime != null) {
+            processingDateTimeString = PortfolioUtils.dateDashFormatter.format(processingDateTime);
         }
     }
 
-    public LocalDate getProcessingDate() {
-        if (processingDate == null && processingDateString != null) {
-            processingDate = LocalDate.parse(processingDateString, PortfolioUtils.dateDashFormatter);
+    public LocalDateTime getProcessingDateTime() {
+        if (processingDateTime == null && processingDateTimeString != null) {
+            processingDateTime = LocalDateTime.parse(processingDateTimeString, PortfolioUtils.dateTimeDashFormatter);
         }
-        return processingDate;
+        return processingDateTime;
     }
-    public String getProcessingDateString() {
-        return processingDateString;
+    public String getProcessingDateTimeString() {
+        return processingDateTimeString;
     }
 
     public double getTotalMarketValue() {
@@ -160,25 +164,25 @@ public class Portfolio extends PortfolioConfig {
     }
 
     public long cycleDay() {
-        if (getProcessingDate() != null && getNextUpdate() != null) {
-            return DAYS.between(getProcessingDate(), getNextUpdate());
+        if (getProcessingDateTime() != null && getNextUpdate() != null) {
+            return DAYS.between(getProcessingDateTime(), getNextUpdate());
         }
         return 0;
     }
 
     public boolean isDueByDate() {
-        boolean isDue = getProcessingDate().compareTo(getNextUpdate()) >= 0;
+        boolean isDue = getProcessingDateTime().compareTo(getNextUpdate().atTime(10,0)) >= 0;
         if (isDue) {
-            log.info("isDueByDate " + getNextUpdate() + " processingDate " + getProcessingDate() + " " + isDue);
+            log.info("isDueByDate " + getNextUpdate() + " processingDate " + getProcessingDateTime() + " " + isDue);
         }
-        RunReport.log.info("isDueByDate nextUpdate=" + getNextUpdate() + " processingDate=" + getProcessingDate() +
+        RunReport.log.info("isDueByDate nextUpdate=" + getNextUpdate() + " processingDate=" + getProcessingDateTime() +
                 (isDue? " IS DUE": ""));
         return isDue;
     }
 
     public void printBasics(Level level) {
         log.log(level, "BASICS cashValue=" + cashValue + " lastRebalance=" + lastRebalance + " nextUpdate=" + nextUpdate +
-                " totalMarketValue=" + totalMarketValue + " proc=" + processingDateString);
+                " totalMarketValue=" + totalMarketValue + " proc=" + processingDateTimeString);
         log.log(level, jsonStocks());
     }
 
@@ -188,7 +192,7 @@ public class Portfolio extends PortfolioConfig {
         RunReport.log.info("lastRebalance=" + lastRebalance);
         RunReport.log.info("nextUpdate=" + nextUpdate);
         RunReport.log.info("totalMarketValue=" + totalMarketValue);
-        RunReport.log.info("processingDate=" + processingDateString);
+        RunReport.log.info("processingDate=" + processingDateTimeString);
 
         RunReport.log.info("** STOCKS");
         stocks.forEach(StockInfo::report);
@@ -199,7 +203,7 @@ public class Portfolio extends PortfolioConfig {
         Gson gson = new Gson();
         Portfolio portfolio = gson.fromJson(gson.toJson(this), Portfolio.class);
         portfolio.nextUpdate = this.nextUpdate;
-        portfolio.processingDate = this.processingDate;
+        portfolio.processingDateTime = this.processingDateTime;
         portfolio.getStocks().forEach(stockInfo -> {
             stockInfo.setPortfolio(portfolio);
             stockInfo.setContract(this.getStockInfoBySymbol(stockInfo.getSymbol()).getContract());
@@ -209,7 +213,7 @@ public class Portfolio extends PortfolioConfig {
 
     // TODO Test all fields after load
     // TODO Test all fields after clone
-    public void afterLoad() throws Exception {
+    public void afterLoad() throws MissingSymbolException, ConfigurationException {
         stocks.remove(null);
         double totalTarget = cashTarget;
         for (StockInfo stockInfo : stocks) {
@@ -218,18 +222,18 @@ public class Portfolio extends PortfolioConfig {
                 stockInfo.setPortfolio(this);
                 totalTarget += stockInfo.getTargetShare();
             } else {
-                throw new Exception("Missing symbol");
+                throw new MissingSymbolException("Missing symbol");
             }
         }
         validate(totalTarget);
         calculateNextUpdate();
     }
 
-    protected void validate(double totalTarget) throws Exception {
+    protected void validate(double totalTarget) throws ConfigurationException {
         validate();
         if (totalTarget != 1.0) {
             log.error("Target needs to add to 100%, found " + totalTarget);
-            throw new Exception("Target needs to add to 100%, found " + totalTarget);
+            throw new ConfigurationException("Target needs to add to 100%, found " + totalTarget);
         }
     }
 
@@ -248,11 +252,11 @@ public class Portfolio extends PortfolioConfig {
                 setNextUpdate(LocalDate.ofYearDay(getNextUpdate().getYear(), 1));
             }
         } else {
-            setNextUpdate(processingDate);
+            setNextUpdate(processingDateTime.toLocalDate());
         }
     }
 
-    public static Portfolio createPortfolio(String fileName) throws Exception {
+    public static Portfolio createPortfolio(String fileName) throws MissingSymbolException, ConfigurationException, IOException {
         Portfolio portfolio = PortfolioUtils.loadJsonFromFile(fileName, Portfolio.class);
         portfolio.afterLoad();
         return portfolio;

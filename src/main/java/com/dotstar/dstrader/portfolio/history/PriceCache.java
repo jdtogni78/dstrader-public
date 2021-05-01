@@ -6,6 +6,8 @@ import com.google.gson.GsonBuilder;
 import com.ib.client.Bar;
 import org.apache.log4j.Logger;
 
+import java.io.IOException;
+import java.net.URISyntaxException;
 import java.time.LocalDate;
 import java.util.*;
 
@@ -125,12 +127,12 @@ public class PriceCache {
         return gson.toJson(this);
     }
 
-    public void saveCache(String fileName) throws Exception {
+    public void saveCache(String fileName) throws IOException, URISyntaxException {
         String content = jsonStringPriceCache();
         PortfolioUtils.writeToOut(fileName, content, true);
     }
 
-    public static PriceCache loadCache(String fileName) throws Exception {
+    public static PriceCache loadCache(String fileName) throws IOException, URISyntaxException {
         main = PortfolioUtils.loadJsonFromOut(fileName, PriceCache.class);
         return main;
     }

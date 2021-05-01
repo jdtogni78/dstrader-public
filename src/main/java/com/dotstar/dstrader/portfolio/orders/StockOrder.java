@@ -4,15 +4,22 @@ import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.ib.client.Order;
 import com.ib.client.OrderStatus;
+import org.apache.log4j.LogManager;
+import org.apache.log4j.Logger;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class StockOrder {
+    static final Logger log = LogManager.getLogger("StockOrder");
+
     public StockInfo stockInfo;
     public Order order;
     public boolean started;
-    private List<OrderUpdate> statuses = new ArrayList<>();
+    public long orderPlacedTimestamp;
+    private final List<OrderUpdate> statuses = new ArrayList<>();
+    private transient final long stockFillTimeout = 4*60*1000;
+    private transient final long mutualFundFillTimeout = 3*24*60*60*1000;
 
     public StockOrder(StockInfo stockInfo, Order order) {
         this.stockInfo = stockInfo;
@@ -34,5 +41,32 @@ public class StockOrder {
 
     public void addUpdate(OrderUpdate update) {
         statuses.add(update);
+    }
+
+    public List<OrderUpdate> getStatuses() {
+        return statuses;
+    }
+
+    public boolean shouldCancel() {
+        boolean isNotFilled = countStatus(OrderStatus.Filled)==0;
+        return isNotFilled && isFillingDue();
+    }
+
+    private long countStatus(OrderStatus status) {
+        long count = getStatuses().stream().map(update -> update.getStatus() == status).count();
+        log.debug("Order " + order.orderId() + " for " + stockInfo.getSymbol() + "count " + status + " " + count);
+        return count;
+    }
+
+    private boolean isFillingDue() {
+        long wait = stockFillTimeout;
+        if (stockInfo.getType().equals("fund")) {
+            // funds take a day to fill
+            wait = mutualFundFillTimeout;
+        }
+        boolean isDue = orderPlacedTimestamp + wait > System.currentTimeMillis();
+        log.debug("Order " + order.orderId() + " for " + stockInfo.getSymbol() + " started by " + (orderPlacedTimestamp /60000)
+                + " is due (" + (System.currentTimeMillis()/60000) + ")? " + isDue);
+        return isDue;
     }
 }

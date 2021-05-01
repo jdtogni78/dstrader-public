@@ -10,8 +10,7 @@ import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
+import java.time.LocalDateTime;
 
 @Test
 public class TestSimpleRebalanceStrategy {
@@ -27,12 +26,12 @@ public class TestSimpleRebalanceStrategy {
 
     @Test(dataProvider = "isDue")
     public void testIsDue(int days, boolean expected) {
-        LocalDate today = LocalDate.parse("2021-01-01");
-        LocalDate dt = today.plusDays(days);
+        LocalDateTime today = LocalDateTime.parse("2021-01-01 10:00:00");
+        LocalDate dt = today.toLocalDate().plusDays(days);
         Portfolio p = new Portfolio();
         p.setRebalancePeriod(10);
         p.setLastRebalance(dt);
-        p.setProcessingDate(today);
+        p.setProcessingDateTime(today);
         p.calculateNextUpdate();
         Assert.assertEquals(p.isDueByDate(), expected);
     }
@@ -52,8 +51,8 @@ public class TestSimpleRebalanceStrategy {
             double totalMarketValue, boolean rebalance,
             int days, boolean isDue, boolean expected) {
 
-        LocalDate today = LocalDate.parse("2021-01-01");
-        LocalDate dt = today.plusDays(days);
+        LocalDateTime today = LocalDateTime.parse("2021-01-01 10:00:00");
+        LocalDate dt = today.toLocalDate().plusDays(days);
         Portfolio p = new Portfolio();
         p.setCashValue(totalMarketValue-marketValue);
         StockInfo si = StockInfo.builder()
@@ -66,7 +65,7 @@ public class TestSimpleRebalanceStrategy {
         p.add(si);
         p.setRebalancePeriod(10);
         p.setLastRebalance(dt);
-        p.setProcessingDate(today);
+        p.setProcessingDateTime(today);
         p.calculateNextUpdate();
         Assert.assertEquals(si.getMarketValue(), marketValue);
         Assert.assertEquals(p.isDueByDate(), isDue);
@@ -230,17 +229,17 @@ public class TestSimpleRebalanceStrategy {
                                   double cashRequired, double cashReserve, double cashLeft)
             throws Exception {
 
-        LocalDate today = LocalDate.parse("2021-01-01");
-        LocalDate dt = today.plusDays(-1);
+        LocalDateTime today = LocalDateTime.parse("2021-01-01 10:00:00");
+        LocalDateTime dt = today.plusDays(-1);
 
         PortfolioManager portfolioManager = new PortfolioManager();
         Portfolio portfolio = portfolioManager.getPortfolio();
-        portfolio.setProcessingDate(dt);
+        portfolio.setProcessingDateTime(dt);
         portfolio.setRebalancePeriod(10);
         portfolio.setCashValue(totalCash);
         portfolio.setCashTarget(cashReserveTarget);
         portfolio.setCashReserveTarget(cashReserveTarget);
-        portfolio.setLastRebalance(dt);
+        portfolio.setLastRebalance(dt.toLocalDate());
         Plan plan = createPlan(stocks, portfolio);
 
         SimpleRebalanceStrategy am = portfolioManager.getAdjustmentManager();

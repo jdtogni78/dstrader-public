@@ -1,11 +1,14 @@
 package com.dotstar.dstrader.portfolio;
 
+import com.dotstar.dstrader.portfolio.exceptions.ConfigurationException;
+import com.dotstar.dstrader.portfolio.exceptions.MissingSymbolException;
 import com.dotstar.dstrader.portfolio.history.HistoryManager;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
 import com.dotstar.dstrader.portfolio.orders.SimulatedOrderExecutor;
 import org.apache.log4j.Logger;
 
+import java.io.IOException;
 import java.util.*;
 
 import static java.lang.Thread.sleep;
@@ -36,7 +39,7 @@ public class PortfolioManager {
         historyManager = new HistoryManager(this);
     }
 
-    public PortfolioManager(String fileName) throws Exception {
+    public PortfolioManager(String fileName) throws ConfigurationException, IOException, MissingSymbolException {
         this(true, Portfolio.createPortfolio(fileName));
         this.fileName = fileName;
     }

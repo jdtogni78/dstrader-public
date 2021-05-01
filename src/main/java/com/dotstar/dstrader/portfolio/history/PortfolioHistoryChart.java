@@ -2,6 +2,7 @@ package com.dotstar.dstrader.portfolio.history;
 
 import javax.swing.*;
 
+import com.dotstar.dstrader.portfolio.exceptions.NoPortfolioException;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
@@ -25,7 +26,7 @@ public class PortfolioHistoryChart extends JFrame {
     private static final long serialVersionUID = 1L;
     private final PortfolioHistory history;
 
-    public PortfolioHistoryChart(PortfolioHistory history, String tag) throws Exception {
+    public PortfolioHistoryChart(PortfolioHistory history, String tag) throws NoPortfolioException {
         super("Portfolio History Chart");
         this.history = history;
 
@@ -88,7 +89,7 @@ public class PortfolioHistoryChart extends JFrame {
             for (Portfolio portfolio : list) {
                 if (portfolio.hasTag(tag)) {
                     portfolio.printBasics(Level.DEBUG);
-                    dataset.addValue(portfolio.getTotalMarketValue(), series1, portfolio.getProcessingDateString());
+                    dataset.addValue(portfolio.getTotalMarketValue(), series1, portfolio.getProcessingDateTimeString());
                     //PortfolioUtils.dateFormatter.format(localDate)
                 }
             }
@@ -97,7 +98,7 @@ public class PortfolioHistoryChart extends JFrame {
         return dataset;
     }
 
-    private DefaultCategoryDataset createTargetDataset(String tag) throws Exception {
+    private DefaultCategoryDataset createTargetDataset(String tag) throws NoPortfolioException {
         DefaultCategoryDataset dataset = new DefaultCategoryDataset();
 
         for (Map.Entry<LocalDate, List<Portfolio>> entry : history.getData().entrySet()) {

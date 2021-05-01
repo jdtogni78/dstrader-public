@@ -2,7 +2,9 @@ package com.dotstar.dstrader.portfolio.orders;
 
 import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.SimpleWrapper;
+import com.dotstar.dstrader.portfolio.exceptions.HasOpenOrderException;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
+import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
 import com.ib.client.*;
 import org.apache.log4j.Logger;
 
@@ -21,7 +23,7 @@ public class OrderStatusController {
     private boolean m_haveOpenOrders = false;
     private boolean openOrdersEnded;
     private List<OrderUpdate> orderUpdates = new ArrayList<OrderUpdate>();
-    private int orderExecutionTimeout = 30*60*1000;
+    private int orderExecutionTimeout = 5*60*1000;
 
     public static OrderStatusController getMain() {
         if (main == null) {
@@ -73,7 +75,7 @@ public class OrderStatusController {
         return m_haveOpenOrders;
     }
 
-    public void updateOpenOrders() throws Exception {
+    public void updateOpenOrders() throws HasOpenOrderException, RunnableException {
         RunReport.log.info("updateOpenOrders");
         openOrdersEnded = false;
         orderUpdates.clear();
@@ -88,7 +90,7 @@ public class OrderStatusController {
         }
 
         RunReport.log.error("updateOpenOrders haveOpenOrders");
-        throw new Exception("haveOpenOrders");
+        throw new HasOpenOrderException("haveOpenOrders");
     }
 
     private void reportOpenOrders() {
@@ -105,15 +107,14 @@ public class OrderStatusController {
     public void openOrder(int orderId, Contract contract, Order order, OrderState orderState) {
         System.out.println(EWrapperMsgGenerator.openOrder(orderId, contract, order, orderState));
 
-        String[] closedStatuses = {"ApiCancelled", "Cancelled", "Filled"};
-        List<String> statuses = Arrays.asList(closedStatuses);
-        m_haveOpenOrders |= !statuses.contains(orderState.getStatus());
 
         OrderUpdate orderUpdate = new OrderUpdate();
         orderUpdate.setOrderId(orderId);
         orderUpdate.setStatus(orderState.status());
         orderUpdate.setParentId(order.parentId());
         orderUpdate.setClientId(order.clientId());
+
+        m_haveOpenOrders |= orderUpdate.isOpen();
 
 //        if (orderState.status() == OrderStatus.PreSubmitted) {
 //
@@ -134,7 +135,7 @@ public class OrderStatusController {
 //    TIF=DAY origin=0 clientId=1 parentId=0 permId=799559793 discretionaryAmt=0.0 triggerMethod=0 ocaType=3 account=DU0000001 clearingIntent=IB dontUseAutoPriceForHedge parentPermId=0 status=PreSubmitted
 
 
-    public void waitForPlanFullfillment(Plan plan) throws Exception {
+    public boolean waitForPlanToFillOrders(Plan plan) {
         BooleanSupplier end = () -> allOrdersHaveStatus(plan, OrderStatus.Filled);
         PortfolioUtils.waitResponse(end, orderExecutionTimeout);
 
@@ -143,12 +144,13 @@ public class OrderStatusController {
         });
         if (!end.getAsBoolean()) {
             report(plan);
-            RunReport.log.error("Not all orders are fulfilled");
-            throw new Exception("Not all orders are fulfilled");
+            RunReport.log.error("Not all orders are filled");
+            return false;
         }
+        return true;
     }
 
-    public void waitForOrderFullfillment(StockOrder stockOrder) throws Exception {
+    public boolean waitForOrderFill(StockOrder stockOrder) throws OrderException, RunnableException, HasOpenOrderException {
         int retry=2;
         BooleanSupplier end = () -> orderHasStatus(stockOrder.order.orderId(), OrderStatus.Filled);
 
@@ -158,8 +160,9 @@ public class OrderStatusController {
         }
         if (!end.getAsBoolean()) {
             logOrderUpdates(stockOrder.order.orderId());
-            throw new Exception("Not all orders are fulfilled");
+            return false;
         }
+        return true;
     }
 
     private boolean allOrdersHaveStatus(Plan plan, OrderStatus status) {
@@ -212,5 +215,4 @@ public class OrderStatusController {
         return orderUpdates.stream()
                 .filter(orderUpdate -> (orderUpdate.getOrderId() == orderId));
     }
-
 }

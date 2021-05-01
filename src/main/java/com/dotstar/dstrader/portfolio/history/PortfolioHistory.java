@@ -6,6 +6,8 @@ import com.dotstar.dstrader.portfolio.model.StockInfo;
 
 import javax.swing.*;
 import java.io.BufferedWriter;
+import java.io.IOException;
+import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.time.LocalDate;
 import java.util.*;
@@ -54,7 +56,7 @@ public class PortfolioHistory {
         return history;
     }
 
-    public void exportAsCSVToOut(String fileName) throws Exception {
+    public void exportAsCSVToOut(String fileName) throws IOException, URISyntaxException {
         System.out.println("exportAsCSVToOut(" + fileName + ")");
 
         Stream<String> headers = Stream.of("date", "tag", "total market value", "cash value");

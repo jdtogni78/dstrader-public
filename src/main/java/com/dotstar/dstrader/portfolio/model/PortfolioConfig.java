@@ -1,5 +1,6 @@
 package com.dotstar.dstrader.portfolio.model;
 
+import com.dotstar.dstrader.portfolio.exceptions.ConfigurationException;
 import org.apache.log4j.LogManager;
 import org.apache.log4j.Logger;
 
@@ -23,20 +24,20 @@ public class PortfolioConfig {
         return cashReserveTarget;
     }
 
-    public void setCashReserveTarget(double cashReserveTarget) throws Exception {
+    public void setCashReserveTarget(double cashReserveTarget) throws ConfigurationException {
         this.cashReserveTarget = cashReserveTarget;
         validate();
     }
 
-    protected void validate() throws Exception {
+    protected void validate() throws ConfigurationException {
         if (cashTarget < cashReserveTarget) {
             log.error("Cash reserve (" + cashReserveTarget + ") must be smaller than cash target: " + cashTarget);
-            throw new Exception("Cash reserve (" + cashReserveTarget + ") must be smaller than cash target: " + cashTarget);
+            throw new ConfigurationException("Cash reserve (" + cashReserveTarget + ") must be smaller than cash target: " + cashTarget);
         }
 
         if (rebalancePeriod > 185) {
             log.error("Rebalance period must be less than 185 days: " + rebalancePeriod);
-            throw new Exception("Rebalance period must be less than 185 days: " + rebalancePeriod);
+            throw new ConfigurationException("Rebalance period must be less than 185 days: " + rebalancePeriod);
         }
 
     }

@@ -2,6 +2,7 @@ package com.dotstar.dstrader.portfolio.history;
 
 import com.dotstar.dstrader.SimpleWrapper;
 import com.dotstar.dstrader.portfolio.*;
+import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
@@ -40,21 +41,27 @@ public class HistoryManager {
         this.historyType = historyType;
     }
 
-    public void simulatePeriod(LocalDate start, LocalDate end) throws Exception {
+    public void simulatePeriod(LocalDate start, LocalDate end) throws RunnableException, NoPriceException,
+            InvalidOrderQuantityException, OrderIdException, MarketIsClosedException, InvalidOrderActionException,
+            HasOpenOrderException, InsufficientCashException {
         int days = (int) DAYS.between(start, end);
         simulate(start, days);
     }
 
-    public void simulateRebalancePeriod(LocalDate start, int periods) throws Exception {
+    public void simulateRebalancePeriod(LocalDate start, int periods) throws RunnableException, NoPriceException,
+            InvalidOrderQuantityException, OrderIdException, MarketIsClosedException, InvalidOrderActionException,
+            HasOpenOrderException, InsufficientCashException {
         Portfolio portfolio = portfolioManager.getPortfolio();
         int days = portfolio.getRebalancePeriod()*periods;
         simulate(start, days);
     }
 
-    private void simulate(LocalDate start, int days) throws Exception {
+    private void simulate(LocalDate start, int days) throws RunnableException, NoPriceException,
+            MarketIsClosedException, InvalidOrderQuantityException, OrderIdException, HasOpenOrderException,
+            InvalidOrderActionException, InsufficientCashException {
         Portfolio portfolio = portfolioManager.getPortfolio();
         portfolioManager.startSimulation();
-        portfolio.setProcessingDate(start);
+        portfolio.setProcessingDateTime(start.atTime(10,0));
         portfolio.setLastRebalance((String) null);
 
         fetchHistory(start, days);
@@ -63,7 +70,7 @@ public class HistoryManager {
         changeHistory.clear();
         for (int day = 0; day < days; day++) {
             LocalDate today = start.plusDays(day);
-            portfolio.setProcessingDate(today);
+            portfolio.setProcessingDateTime(today.atTime(10,0));
             log.info("*** SIM DAY " + (day+1) + " " + PortfolioUtils.dateNumbersOnlyFormatter.format(today));
 
             if (today.getDayOfMonth() == 1 && portfolio.getMonthlyDeposit() != 0) {
@@ -97,7 +104,7 @@ public class HistoryManager {
         return true;
     }
 
-    private boolean setHistoricalData(LocalDate today) throws Exception {
+    private boolean setHistoricalData(LocalDate today) throws NoPriceException {
         if (priceCache.hasDataFor(today)) {
             for (StockInfo stockInfo : portfolioManager.getPortfolio().getStocks()) {
                 String symbol = stockInfo.getSymbol();
@@ -112,7 +119,7 @@ public class HistoryManager {
                     price = priceCache.get(today.minusDays(noPriceFor), symbol);
                 }
                 if (price == null || price == 0) {
-                    throw new Exception("Missing price for " + symbol + " at " + today);
+                    throw new NoPriceException("Missing price for " + symbol + " at " + today);
                 } else {
                     stockInfo.setPrice(price);
                 }
@@ -122,7 +129,7 @@ public class HistoryManager {
         return false;
     }
 
-    public void fetchHistory(LocalDate start, int days) throws Exception {
+    public void fetchHistory(LocalDate start, int days) throws RunnableException, NoPriceException {
         log.info("fetchHistory(" + start + ", "+ days +")");
 
         int d=days;
@@ -143,7 +150,7 @@ public class HistoryManager {
         validatePrices(start, days);
     }
 
-    private void validatePrices(LocalDate start, int days) throws Exception {
+    private void validatePrices(LocalDate start, int days) throws NoPriceException {
         int errors = 0;
 
         for (StockInfo stockInfo : portfolioManager.getPortfolio().getStocks()) {
@@ -151,11 +158,11 @@ public class HistoryManager {
             errors += priceCache.hasDataFor(symbol, start, days);
         }
         if (errors > 0) { // TODO create testcase w mockito
-            throw new Exception("Could not find prices");
+            throw new NoPriceException("Could not find prices");
         }
     }
 
-    private void requestPriceHistory(LocalDate start, int days) throws Exception {
+    private void requestPriceHistory(LocalDate start, int days) throws ConnectionException {
 //        String queryTime = PortfolioUtils.dateTimeFormatter.format(start);
         String stocks = portfolioManager.getPortfolio().getStocks().stream().map(StockInfo::getSymbol).collect(Collectors.joining(","));
         log.info("requestPriceHistory (" + start.format(PortfolioUtils.dateDashFormatter) + ", " + days + ", " + historyType + ") - " + stocks);
@@ -166,7 +173,7 @@ public class HistoryManager {
             String queryTime = PortfolioUtils.dateNumbersOnlyFormatter.format(tmpDate) + " 16:00:00";
             if (!priceCache.hasCachedPrices(stockInfo.getSymbol(), start, tmpDate)) {
                 if (!SimpleWrapper.mainClient().isConnected()) {
-                    throw new Exception("Client is not connected");
+                    throw new ConnectionException("Client is not connected");
                 }
                 needsFetch = true;
                 completed.put(stockInfo.getId(), false);
@@ -219,7 +226,7 @@ public class HistoryManager {
         log.warn("historicalDataUpdate reqId = " + reqId + ", bar = " + bar);
     }
 
-    public void findEarliestTrade() throws Exception {
+    public void findEarliestTrade() throws RunnableException {
         PortfolioUtils.waitAndRetry(this::hasHeadTimestamps, () -> {
             try {
                 reqHeadTimestamps();
@@ -237,7 +244,7 @@ public class HistoryManager {
         return hasTimestamps;
     }
 
-    private void reqHeadTimestamps() throws Exception {
+    private void reqHeadTimestamps() throws ConnectionException {
         SimpleWrapper.validateConnection();
         portfolioManager.getPortfolio().getStocks().forEach(stockInfo -> {
             log.debug(stockInfo.getId());

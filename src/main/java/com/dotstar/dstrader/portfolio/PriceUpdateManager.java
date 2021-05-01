@@ -2,6 +2,9 @@ package com.dotstar.dstrader.portfolio;
 
 import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.SimpleWrapper;
+import com.dotstar.dstrader.portfolio.exceptions.ConnectionException;
+import com.dotstar.dstrader.portfolio.exceptions.NoPriceException;
+import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.model.TickType;
@@ -31,7 +34,7 @@ public class PriceUpdateManager {
         });
     }
 
-    public void updateMissingPrices() throws Exception {
+    public void updateMissingPrices() throws RunnableException, NoPriceException {
         SimpleWrapper.validateConnection();
         for (int datatype = 1; datatype < 4; datatype++) {
             SimpleWrapper.mainClient().reqMarketDataType(datatype);
@@ -43,7 +46,7 @@ public class PriceUpdateManager {
         }
 
         log.debug(portfolio.jsonStocks());
-        throw new Exception("updateMissingPrices failed to update prices");
+        throw new NoPriceException("updateMissingPrices failed to update prices");
     }
 
     private boolean haveMissingPrices() {

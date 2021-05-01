@@ -1,17 +1,15 @@
 package com.dotstar.dstrader.portfolio.utils;
 
 import com.dotstar.dstrader.SimpleWrapper;
+import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import org.apache.log4j.Logger;
 
-import java.io.File;
-import java.io.FileReader;
-import java.io.IOException;
-import java.io.Reader;
+import java.io.*;
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.net.URL;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -24,9 +22,11 @@ import static java.lang.Thread.sleep;
 public class PortfolioUtils {
     static Logger log = Logger.getLogger(PortfolioUtils.class.getName());
 
-    public static final DateTimeFormatter dateDashFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
     public static final DateTimeFormatter dateNumbersOnlyFormatter = DateTimeFormatter.ofPattern("yyyyMMdd");
     public static final DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd  HH:mm:ss");
+    public static final DateTimeFormatter dateDashFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+    public static final DateTimeFormatter dateTimeDashFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
     private static int timeout = 30*1000;
     private static int retries = 3;
 
@@ -38,7 +38,7 @@ public class PortfolioUtils {
         PortfolioUtils.retries = retries;
     }
 
-    public static void waitAndRetry(BooleanSupplier cond, RunnableWithException start) throws Exception {
+    public static void waitAndRetry(BooleanSupplier cond, RunnableWithException start) throws RunnableException {
         int r = retries;
         while (r > 0 && !cond.getAsBoolean()) {
             start.runEx();
@@ -69,28 +69,9 @@ public class PortfolioUtils {
                 timeout -= wait;
             }
         }
-
-//        Thread t = new Thread(() -> {
-//            log.debug("waitResponse");
-//            while (cond.getAsBoolean()) {
-//                try {
-//                    Thread.yield();
-//                    sleep(100);
-////                    log.debug("... retry "+timeout);
-//                } catch (InterruptedException e) {
-//                    e.printStackTrace();
-//                }
-//            }
-//        });
-//        t.start();
-//        try {
-//            t.join(timeout);
-//        } catch (InterruptedException e) {
-//            e.printStackTrace();
-//        }
     }
 
-    public static void exportAsJSONToOut(String fileName, Object object) throws Exception {
+    public static void exportAsJSONToOut(String fileName, Object object) throws IOException, URISyntaxException {
         System.out.println("exportAsJSONToOut(" + fileName + ")");
         String content = PortfolioUtils.jsonString(object);
         PortfolioUtils.writeToOut(fileName, content, true);
@@ -101,15 +82,15 @@ public class PortfolioUtils {
         return gson.toJson(object);
     }
 
-    public static <T> T loadJsonFromOut(String fileName, Class<T> myClass) throws Exception {
+    public static <T> T loadJsonFromOut(String fileName, Class<T> myClass) throws IOException, URISyntaxException {
         return loadJson(outPath(fileName).toFile(), myClass);
     }
 
-    public static <T> T loadJsonFromFile(String fileName, Class<T> myClass) throws Exception {
+    public static <T> T loadJsonFromFile(String fileName, Class<T> myClass) throws IOException {
         File file = new File(fileName);
         if (!file.exists()) {
 //            log.debug("resource = " + resource.getPath());
-            throw new Exception("file not found! "+fileName);
+            throw new FileNotFoundException("file not found! "+fileName);
         } else {
             return loadJson(file, myClass);
         }
@@ -124,11 +105,11 @@ public class PortfolioUtils {
     }
 
 
-    public static void writeToOut(String fileName, String content, boolean overwrite) throws Exception {
+    public static void writeToOut(String fileName, String content, boolean overwrite) throws IOException, URISyntaxException {
         Path newFile = outPath(fileName);
         if (Files.exists(newFile)) {
             if (!overwrite) {
-                throw new Exception("File exists " + newFile.toAbsolutePath());
+                throw new FileAlreadyExistsException("File exists " + newFile.toAbsolutePath());
             }
         }
         Files.write(newFile, Collections.singleton(content));

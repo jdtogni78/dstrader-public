@@ -1,7 +1,11 @@
 package com.dotstar.dstrader.portfolio.orders;
 
+import com.dotstar.dstrader.portfolio.exceptions.InsufficientCashException;
+import com.dotstar.dstrader.portfolio.exceptions.InvalidOrderActionException;
+import com.dotstar.dstrader.portfolio.exceptions.OrderIdException;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
+import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
 import org.apache.log4j.LogManager;
 import org.apache.log4j.Logger;
 
@@ -13,7 +17,7 @@ public class SimulatedOrderExecutor extends OrderExecutor {
         this.portfolio = portfolio;
     }
 
-    public void placeOrder(StockOrder so) throws Exception {
+    public void placeOrder(StockOrder so) throws RunnableException, OrderIdException, InvalidOrderActionException, InsufficientCashException {
         super.placeOrder(so);
         StockInfo stockInfo = so.stockInfo;
         int sell;
@@ -23,7 +27,7 @@ public class SimulatedOrderExecutor extends OrderExecutor {
         } else if (action.equals("SELL")) {
             sell = 1;
         } else {
-            throw new Exception("invalid order action " + action);
+            throw new InvalidOrderActionException("invalid order action " + action);
         }
         double quantity = -sell * so.order.totalQuantity();
         double totalPrice = sell * stockInfo.getPriceOf(so.order.totalQuantity());
@@ -32,7 +36,12 @@ public class SimulatedOrderExecutor extends OrderExecutor {
             portfolio.setCashValue(portfolio.getCashValue() + totalPrice);
             stockInfo.setPosition(stockInfo.getPosition() + quantity);
         } else {
-            throw new Exception("Order will violate cash reserve");
+            throw new InsufficientCashException("Order will violate cash reserve");
         }
+    }
+
+    @Override
+    public void cancelOrder(StockOrder stockOrder) {
+        throw new RuntimeException("NOT IMPLEMENTED");
     }
 }

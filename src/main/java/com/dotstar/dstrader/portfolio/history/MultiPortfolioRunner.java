@@ -1,8 +1,11 @@
 package com.dotstar.dstrader.portfolio.history;
 
 import com.dotstar.dstrader.portfolio.PortfolioManager;
+import com.dotstar.dstrader.portfolio.exceptions.*;
 
 import javax.swing.*;
+import java.io.IOException;
+import java.net.URISyntaxException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -10,18 +13,20 @@ import java.util.List;
 public class MultiPortfolioRunner {
     private List<PortfolioManager> portfolioManagers = new ArrayList<>();
 
-    public void addPortfolioFile(String fileName) throws Exception {
+    public void addPortfolioFile(String fileName) throws ConfigurationException, IOException, MissingSymbolException {
         portfolioManagers.add(new PortfolioManager(fileName));
     }
 
-    public void simulatePeriod(LocalDate startDate, LocalDate endDate) throws Exception {
+    public void simulatePeriod(LocalDate startDate, LocalDate endDate) throws InvalidOrderQuantityException,
+            RunnableException, OrderIdException, MarketIsClosedException, InvalidOrderActionException,
+            NoPriceException, HasOpenOrderException, InsufficientCashException {
         for (PortfolioManager portfolioManager : portfolioManagers) {
             portfolioManager.makeMain();
             portfolioManager.getHistoryManager().simulatePeriod(startDate, endDate);
         }
     }
 
-    public void createChart(String tag) throws Exception {
+    public void createChart(String tag) {
         SwingUtilities.invokeLater(() -> {
             try {
                 MultiPortfolioHistoryChart example = new MultiPortfolioHistoryChart(portfolioManagers, tag);
@@ -35,7 +40,7 @@ public class MultiPortfolioRunner {
         });
     }
 
-    public void exportChangesAsCSVToOut(String multi) throws Exception {
+    public void exportChangesAsCSVToOut(String multi) throws IOException, URISyntaxException {
         for (PortfolioManager portfolioManager : portfolioManagers) {
             portfolioManager.getHistoryManager().getChanges().exportAsCSVToOut(multi + portfolioManager.getFileName() + ".csv");
         }

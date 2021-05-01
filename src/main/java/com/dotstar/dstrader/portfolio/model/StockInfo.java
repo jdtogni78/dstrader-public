@@ -1,6 +1,7 @@
 package com.dotstar.dstrader.portfolio.model;
 
 import com.dotstar.dstrader.RunReport;
+import com.dotstar.dstrader.portfolio.exceptions.NoPortfolioException;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.ib.client.Contract;
 import com.ib.client.Order;
@@ -9,6 +10,8 @@ import com.ib.contracts.StkContract;
 import lombok.*;
 import org.apache.log4j.LogManager;
 import org.apache.log4j.Logger;
+
+import java.time.LocalDateTime;
 
 @Getter
 @Setter
@@ -119,6 +122,16 @@ public class StockInfo {
         Order order = new Order();
         order.action(change > 0 ? Types.Action.BUY : Types.Action.SELL);
         order.orderType("MKT");
+
+        // enforce orders execute while the information is fresh
+        if (type.equals("fund")) {
+            order.tif(Types.TimeInForce.GTD);
+            // TODO Test order on friday
+            LocalDateTime date = LocalDateTime.from(portfolio.getProcessingDateTime().plusDays(2));
+            order.goodTillDate(PortfolioUtils.dateTimeFormatter.format(date));
+        } else {
+            order.tif(Types.TimeInForce.DAY);
+        }
         order.totalQuantity(Math.abs(quantity));
 
         return order;
@@ -176,9 +189,9 @@ public class StockInfo {
         return this;
     }
 
-    public double getCurrentShare() throws Exception {
+    public double getCurrentShare() throws NoPortfolioException {
         if (portfolio == null) {
-            throw new Exception("Portfolio must be associated");
+            throw new NoPortfolioException("Portfolio must be associated");
         }
         return portfolio.totalMarketValue == 0 ? 0 : getMarketValue() / portfolio.totalMarketValue;
     }
