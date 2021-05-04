@@ -2,7 +2,7 @@ package com.dotstar.dstrader.portfolio.history;
 
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
-import org.apache.log4j.Level;
+import org.apache.logging.log4j.Level;
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.ChartPanel;
 import org.jfree.chart.JFreeChart;

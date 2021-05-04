@@ -95,4 +95,12 @@ public class TestTradingHours {
             Assert.assertTrue(e.getMessage().contains(what));
         }
     }
+
+    @Test(expectedExceptions = MarketIsClosedException.class)
+    public void test2024() throws MarketIsClosedException {
+        // open right before
+        TradingHours.validateTradingHours(LocalDateTime.of(2023,12,31,10,0));
+        // exception here
+        TradingHours.validateTradingHours(LocalDateTime.of(2024,1,1,10,0));
+    }
 }

@@ -1,0 +1,9 @@
+{
+  "stocks" : [
+    {"symbol": "SPXL", "type": "STK", "targetShare": 0.40, "deviationTrigger": 0.05},
+    {"symbol": "IAU", "type": "STK", "targetShare": 0.10, "deviationTrigger": 0.02}
+  ],
+  "cashTarget":  0.50,
+  "cashReserveTarget": 0.02,
+  "rebalancePeriod": 185
+}

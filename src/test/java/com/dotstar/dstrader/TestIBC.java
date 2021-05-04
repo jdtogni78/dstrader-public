@@ -1,9 +1,10 @@
 package com.dotstar.dstrader;
 
 //import ibcalpha.ibc.IbcGateway;
-import org.apache.log4j.FileAppender;
-import org.apache.log4j.PatternLayout;
-import org.apache.log4j.WriterAppender;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.core.appender.FileAppender;
+import org.apache.logging.log4j.core.appender.WriterAppender;
+import org.apache.logging.log4j.core.layout.PatternLayout;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
@@ -44,15 +45,16 @@ public class TestIBC {
         StringWriter writer = new StringWriter();
 
         WriterAppender appender;
-        RunReport.log.addAppender(appender = new WriterAppender(new PatternLayout("%p, %m%n"),writer));
-        SimpleWrapper.setPatientConnectTimeout(1);
-        DailyRun.main(null);
-        FileAppender logger = (FileAppender) RunReport.log.getAllAppenders().nextElement();
-        System.out.println("logger.getFile() = " + logger.getFile());
-        System.out.println("writer = " + writer.toString());
-        Assert.assertEquals(writer.toString(),"ERROR, Failed to connect" + System.lineSeparator());
-
-        RunReport.log.removeAppender(appender);
+        Assert.fail("REVIEW CODE");
+//        RunReport.log.addAppender(appender = new WriterAppender(new PatternLayout("%p, %m%n"),writer));
+//        SimpleWrapper.setPatientConnectTimeout(1);
+//        DailyRun.main(null);
+//        FileAppender logger = (FileAppender) RunReport.log.getAllAppenders().nextElement();
+//        System.out.println("logger.getFile() = " + logger.getFile());
+//        System.out.println("writer = " + writer.toString());
+//        Assert.assertEquals(writer.toString(),"ERROR, Failed to connect" + System.lineSeparator());
+//
+//        RunReport.log.removeAppender(appender);
     }
 
     public void testReady() throws Exception {

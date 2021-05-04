@@ -1,9 +1,0 @@
-{
-  "stocks" : [
-    {"symbol": "SPXL", "type": "stock", "targetShare": 0.40, "deviationTrigger": 0.05},
-    {"symbol": "IAU", "type": "stock", "targetShare": 0.10, "deviationTrigger": 0.02}
-  ],
-  "cashTarget":  0.50,
-  "cashReserveTarget": 0.02,
-  "rebalancePeriod": 185
-}

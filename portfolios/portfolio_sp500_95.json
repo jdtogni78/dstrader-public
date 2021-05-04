@@ -1,6 +1,6 @@
 {
   "stocks" : [
-    { "symbol": "SPY", "type": "stock", "targetShare": 0.95, "deviationTrigger": 0.10 }
+    { "symbol": "SPY", "type": "STK", "targetShare": 0.95, "deviationTrigger": 0.10 }
   ],
   "cashTarget":  0.05,
   "cashReserveTarget": 0.02,

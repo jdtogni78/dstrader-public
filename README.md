@@ -1,5 +1,14 @@
 # DSTrader
 
+## IB Setup
+
+### Data Providers
+* NYSE American, BATS, ARCA, IEX, and Regional Exchanges (Network B) - Trader Workstation
+* US Securities Snapshot and Futures Value Bundle - Trader Workstation ( Waived if monthly commissions reach 30 USD )
+
+
+
+
 ## Done
 * ~~refactor portfolio for persistence (config, daily data)~~
 * ~~refactor prefetch data & skip if data unavailable~~
@@ -13,19 +22,12 @@
 * ~~Add cash monthly~~
 * ~~Compare to no adjustment mid cycle~~
 * ~~Needs weight stock to emulate 3x~~
+* ~~Build docker w new code, setup pw~~
+* ~~Deploy to server~~
+* ~~Schedule server~~
 
 ## Todo
-
-## test live runs
-    v1
-    Build docker w new code, setup pw
-    Modify/Control IBC to run when ready
-    Deploy to EC2
-    Schedule EC2
-    v2
-    Print config in easy to digest format
-    Notify after run
-    persist last portfolio snapshot
+    https://dstrader.monday.com/boards/1259321201/pulses/1259321261
 
 ### Proper API Handling
     Validate history requests w new function

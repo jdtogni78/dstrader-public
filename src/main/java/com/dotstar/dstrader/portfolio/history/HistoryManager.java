@@ -14,13 +14,14 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import org.apache.log4j.Level;
-import org.apache.log4j.Logger;
+import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import static java.time.temporal.ChronoUnit.DAYS;
 
 public class HistoryManager {
-    private static Logger log = Logger.getLogger("HistoryManager");
+    private static Logger log = LogManager.getLogger("HistoryManager");
 
     private final PortfolioManager portfolioManager;
     private final PortfolioHistory history = new PortfolioHistory();

@@ -1,12 +1,14 @@
 package com.dotstar.dstrader.portfolio.model;
 
 import com.dotstar.dstrader.RunReport;
+import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
 import com.dotstar.dstrader.portfolio.exceptions.ConfigurationException;
 import com.dotstar.dstrader.portfolio.exceptions.MissingSymbolException;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.google.gson.Gson;
-import org.apache.log4j.Level;
-import org.apache.log4j.Logger;
+import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
 import java.time.LocalDate;
@@ -18,7 +20,7 @@ import java.util.stream.Collectors;
 import static java.time.temporal.ChronoUnit.DAYS;
 
 public class Portfolio extends PortfolioConfig {
-    static Logger log = Logger.getLogger("Portfolio");
+    static Logger log = LogManager.getLogger("Portfolio");
 
     protected String lastRebalance = "20000101";
     protected List<StockInfo> stocks = new ArrayList<>();
@@ -47,7 +49,7 @@ public class Portfolio extends PortfolioConfig {
         }
     }
 
-    private synchronized void setNextUpdate(LocalDate nextUpdate) {
+    public synchronized void setNextUpdate(LocalDate nextUpdate) {
         this.nextUpdate = nextUpdate;
     }
 
@@ -164,8 +166,10 @@ public class Portfolio extends PortfolioConfig {
     }
 
     public long cycleDay() {
+        log.debug(getProcessingDateTime());
+        log.debug(getNextUpdate());
         if (getProcessingDateTime() != null && getNextUpdate() != null) {
-            return DAYS.between(getProcessingDateTime(), getNextUpdate());
+            return DAYS.between(getProcessingDateTime().toLocalDate(), getNextUpdate());
         }
         return 0;
     }
@@ -213,7 +217,7 @@ public class Portfolio extends PortfolioConfig {
 
     // TODO Test all fields after load
     // TODO Test all fields after clone
-    public void afterLoad() throws MissingSymbolException, ConfigurationException {
+    public void afterLoad() throws MissingSymbolException, ConfigurationException, CannotCreateStockInfo {
         stocks.remove(null);
         double totalTarget = cashTarget;
         for (StockInfo stockInfo : stocks) {
@@ -256,7 +260,7 @@ public class Portfolio extends PortfolioConfig {
         }
     }
 
-    public static Portfolio createPortfolio(String fileName) throws MissingSymbolException, ConfigurationException, IOException {
+    public static Portfolio createPortfolio(String fileName) throws MissingSymbolException, ConfigurationException, IOException, CannotCreateStockInfo {
         Portfolio portfolio = PortfolioUtils.loadJsonFromFile(fileName, Portfolio.class);
         portfolio.afterLoad();
         return portfolio;

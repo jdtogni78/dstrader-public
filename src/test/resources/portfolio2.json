@@ -2,13 +2,13 @@
   "stocks" : [
     {
       "symbol": "SPXL",
-      "type": "stock",
+      "type": "STK",
       "targetShare": 0.40,
       "deviationTrigger": 0.10
     },
     {
       "symbol": "FTBFX",
-      "type": "fund",
+      "type": "FUND",
       "targetShare": 0.25,
       "deviationTrigger": 0.05
     }

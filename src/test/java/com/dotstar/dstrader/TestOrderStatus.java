@@ -11,9 +11,10 @@ public class TestOrderStatus {
     @Test(expectedExceptions = Exception.class)
     public void testOrderPending() throws Exception {
         new PortfolioManager();
+        SimpleWrapper.port = 7497;
         SimpleWrapper.mainWrapper().connect();
         IBOrderExecutor executor = new IBOrderExecutor();
-        StockOrder stockOrder = TestUtils.createStockOrder("SPY", 1);
+        StockOrder stockOrder = TestUtils.createStockOrder("SPXL", 1);
         executor.placeOrder(stockOrder);
         OrderStatusController osc = OrderStatusController.getMain();
         osc.setOrderExecutionTimeout(3*1000);

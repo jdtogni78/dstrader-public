@@ -8,12 +8,13 @@ import com.dotstar.dstrader.portfolio.exceptions.OrderIdException;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
 import com.dotstar.dstrader.portfolio.utils.RunnableWithException;
-import org.apache.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.util.function.BooleanSupplier;
 
 public class IBOrderExecutor extends OrderExecutor {
-    static Logger log = Logger.getLogger("OrderExecutor");
+    static Logger log = LogManager.getLogger("OrderExecutor");
 
     public IBOrderExecutor() {
     }

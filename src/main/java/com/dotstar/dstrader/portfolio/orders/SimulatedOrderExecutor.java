@@ -6,8 +6,8 @@ import com.dotstar.dstrader.portfolio.exceptions.OrderIdException;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
-import org.apache.log4j.LogManager;
-import org.apache.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 public class SimulatedOrderExecutor extends OrderExecutor {
     static final Logger log = LogManager.getLogger("SimulatedOrderExecutor");

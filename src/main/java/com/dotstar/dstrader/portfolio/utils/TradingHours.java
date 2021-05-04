@@ -10,7 +10,7 @@ public class TradingHours {
         validateWeekends(tradingDate);
         //https://www.nyse.com/markets/hours-calendars
         validateHolidays(tradingDate);
-        if (tradingDate.toLocalDate().isAfter(LocalDate.parse("12-31-2023"))) {
+        if (!tradingDate.toLocalDate().isBefore(LocalDate.parse("2024-01-01"))) {
             throw new MarketIsClosedException("Need to review holidays after 2024");
         }
 

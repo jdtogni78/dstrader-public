@@ -7,12 +7,13 @@ import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
 import com.dotstar.dstrader.portfolio.utils.TradingHours;
 import com.ib.client.Order;
-import org.apache.log4j.Level;
-import org.apache.log4j.Logger;
+import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 public class SimpleRebalanceStrategy {
 
-    static Logger log = Logger.getLogger("AdjustmentManager");
+    static Logger log = LogManager.getLogger("AdjustmentManager");
 
     private final Portfolio portfolio;
     private final OrderStatusController orderStatusController;
@@ -55,7 +56,9 @@ public class SimpleRebalanceStrategy {
         log.debug("Cycle day: " + portfolio.cycleDay());
         RunReport.log.info("Cycle day: " + portfolio.cycleDay());
 
-        TradingHours.validateTradingHours(portfolio.getProcessingDateTime());
+        if (portfolio.shouldValidateTradingHours()) {
+            TradingHours.validateTradingHours(portfolio.getProcessingDateTime());
+        }
 
         if (portfolio.needsUpdate()) {
             portfolio.printBasics(Level.DEBUG);

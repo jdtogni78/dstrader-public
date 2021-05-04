@@ -8,7 +8,7 @@ import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.history.PortfolioHistory;
 import com.ib.client.Order;
 import com.ib.client.Types;
-import org.apache.log4j.Level;
+import org.apache.logging.log4j.Level;
 import org.testng.Assert;
 
 import java.io.IOException;

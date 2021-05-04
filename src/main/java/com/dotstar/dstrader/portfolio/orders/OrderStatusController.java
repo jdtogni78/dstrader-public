@@ -6,7 +6,8 @@ import com.dotstar.dstrader.portfolio.exceptions.HasOpenOrderException;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
 import com.ib.client.*;
-import org.apache.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -16,7 +17,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public class OrderStatusController {
-    static Logger log = Logger.getLogger("AdjustmentManager");
+    static Logger log = LogManager.getLogger("AdjustmentManager");
 
     private static OrderStatusController main;
 

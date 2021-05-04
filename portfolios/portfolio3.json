@@ -1,0 +1,11 @@
+{
+  "stocks" : [
+    { "symbol": "SPXL", "type": "STK", "targetShare": 0.40, "deviationTrigger": 0.10 },
+    { "symbol": "IAU", "type": "STK", "targetShare": 0.10, "deviationTrigger": 0.05 },
+    { "symbol": "GBTC", "type": "STK", "targetShare": 0.10, "deviationTrigger": 0.05 },
+    { "symbol": "FTBFX", "type": "FUND", "targetShare": 0.25, "deviationTrigger": 0.05 }
+  ],
+  "cashTarget":  0.15,
+  "cashReserveTarget": 0.02,
+  "rebalancePeriod": 60
+}

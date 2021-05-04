@@ -13,7 +13,7 @@ import java.util.List;
 public class MultiPortfolioRunner {
     private List<PortfolioManager> portfolioManagers = new ArrayList<>();
 
-    public void addPortfolioFile(String fileName) throws ConfigurationException, IOException, MissingSymbolException {
+    public void addPortfolioFile(String fileName) throws ConfigurationException, IOException, MissingSymbolException, CannotCreateStockInfo {
         portfolioManagers.add(new PortfolioManager(fileName));
     }
 

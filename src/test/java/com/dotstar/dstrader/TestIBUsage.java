@@ -7,12 +7,14 @@ import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.orders.OrderStatusController;
 import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
-import org.apache.log4j.LogManager;
-import org.apache.log4j.Logger;
+import com.ib.client.Types;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.testng.Assert;
 import org.testng.annotations.*;
 
 import java.time.LocalDate;
+import java.util.stream.Collectors;
 
 import static java.lang.Thread.sleep;
 import static java.time.temporal.ChronoUnit.DAYS;
@@ -133,6 +135,7 @@ public class TestIBUsage {
         }
 
         System.out.println(portfolioManager.getPortfolio().jsonStocks());
+        System.out.println("si.getPriceInfo() = " + si.getPriceInfo().keySet().stream().map(String::valueOf).collect(Collectors.joining(",")));
         Assert.assertEquals(si.getPrice() > 0, expected, "has price");
         portfolioManager.getPortfolio().delete(si);
     }
@@ -199,26 +202,27 @@ public class TestIBUsage {
     public Object[][] dpHistPrices() {
         return new Object[][]{
                 //symb, datatype
-                {"SPY", "stock",  "1993-01-29", "1994-01-01", 234},
-                {"TECL", "stock", "2010-01-01", "2010-01-05",   2},
-                {"SPXL", "stock", "2008-01-01", "2009-01-01",  38},
-                {"SOXL", "stock", "2010-01-01", "2011-01-01", 206},
-                {"TECL", "stock", "2008-01-01", "2009-01-01",  10},
-                {"IAU",  "stock", "2005-01-01", "2006-01-01", 234},
-                {"FTBFX","fund",  "2003-01-01", "2004-01-01",  21},
-                {"FIPDX","fund",  "2012-01-01", "2013-01-01", 156},
+                {"SPY", "STK",  "1993-01-29", "1994-01-01", 234},
+                {"TECL", "STK", "2010-01-01", "2010-01-05",   2},
+                {"SPXL", "STK", "2008-01-01", "2009-01-01",  38},
+                {"SOXL", "STK", "2010-01-01", "2011-01-01", 206},
+                {"TECL", "STK", "2008-01-01", "2009-01-01",  10},
+                {"IAU",  "STK", "2005-01-01", "2006-01-01", 234},
+                {"FTBFX","FUND",  "2003-01-01", "2004-01-01",  21},
+                {"FIPDX","FUND",  "2012-01-01", "2013-01-01", 156},
         };
     }
-//                {"GBTC", "stock", "2017-01-01", "2021-01-01", 365}, // (PINK)- Grayscale Bitcoin Investment Trust
-//                {"BCHG", "stock", "2020-01-01", "2021-01-01", 365}, // (PINK)- Grayscale Bitcoin Cash Trust
-//                {"ETHE", "stock", "2018-01-01", "2021-01-01", 365}, // (PINK)- Grayscale Ethereum Trust
-//                {"LTCN", "stock", "2020-01-01", "2021-01-01", 365}, // (PINK)- Grayscale Litecoin Trust
-//                {"IVV", "stock",  "2000-05-09", "2001-01-01", 156},
+//                {"GBTC", "STK", "2017-01-01", "2021-01-01", 365}, // (PINK)- Grayscale Bitcoin Investment Trust
+//                {"BCHG", "STK", "2020-01-01", "2021-01-01", 365}, // (PINK)- Grayscale Bitcoin Cash Trust
+//                {"ETHE", "STK", "2018-01-01", "2021-01-01", 365}, // (PINK)- Grayscale Ethereum Trust
+//                {"LTCN", "STK", "2020-01-01", "2021-01-01", 365}, // (PINK)- Grayscale Litecoin Trust
+//                {"IVV", "STK",  "2000-05-09", "2001-01-01", 156},
 
 
     @Test(dataProvider = "histPrices")
     public void testHistPrices(String symbol, String type, String start, String end, int historySize) throws Exception {
-        StockInfo stockInfo = StockInfo.builder().symbol(symbol).type(type).build();
+        Types.SecType tp = Types.SecType.valueOf(type);
+        StockInfo stockInfo = StockInfo.builder().symbol(symbol).type(tp).build();
         portfolioManager.getPortfolio().add(stockInfo);
         LocalDate startDate = LocalDate.parse(start);
         LocalDate endDate   = LocalDate.parse(end);

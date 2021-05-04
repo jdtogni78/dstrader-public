@@ -4,7 +4,8 @@ import com.dotstar.dstrader.SimpleWrapper;
 import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import org.apache.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.io.*;
 import java.net.URI;
@@ -20,7 +21,7 @@ import java.util.function.BooleanSupplier;
 import static java.lang.Thread.sleep;
 
 public class PortfolioUtils {
-    static Logger log = Logger.getLogger(PortfolioUtils.class.getName());
+    static Logger log = LogManager.getLogger(PortfolioUtils.class.getName());
 
     public static final DateTimeFormatter dateNumbersOnlyFormatter = DateTimeFormatter.ofPattern("yyyyMMdd");
     public static final DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd  HH:mm:ss");
@@ -49,7 +50,7 @@ public class PortfolioUtils {
 
     public static void waitResponse(BooleanSupplier cond, int timeout) {
         if (!SimpleWrapper.mainClient().isConnected()) {
-            log.debug("waitResponse client is not connected!");
+            log.error("waitResponse client is not connected!");
             return;
         }
 
@@ -61,7 +62,7 @@ public class PortfolioUtils {
                 Thread.yield();
 
                 if (count++ % 10 == 0) {
-                    log.debug("waitResponse retry " + timeout);
+                    log.trace("waitResponse retry " + timeout);
                 }
             } catch (InterruptedException e) {
                 e.printStackTrace();
@@ -90,7 +91,7 @@ public class PortfolioUtils {
         File file = new File(fileName);
         if (!file.exists()) {
 //            log.debug("resource = " + resource.getPath());
-            throw new FileNotFoundException("file not found! "+fileName);
+            throw new FileNotFoundException("file not found: " + file.getAbsolutePath());
         } else {
             return loadJson(file, myClass);
         }

@@ -1,12 +1,14 @@
 package com.dotstar.dstrader.portfolio;
 
+import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
 import com.dotstar.dstrader.portfolio.exceptions.ConfigurationException;
 import com.dotstar.dstrader.portfolio.exceptions.MissingSymbolException;
 import com.dotstar.dstrader.portfolio.history.HistoryManager;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
 import com.dotstar.dstrader.portfolio.orders.SimulatedOrderExecutor;
-import org.apache.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
 import java.util.*;
@@ -24,7 +26,7 @@ public class PortfolioManager {
     private transient final SimpleRebalanceStrategy simpleRebalanceStrategy;
     private transient final HistoryManager historyManager;
 
-    static Logger log = Logger.getLogger("PortfolioManager");
+    static Logger log = LogManager.getLogger("PortfolioManager");
     private String fileName;
 
     public PortfolioManager(boolean isMain, Portfolio portfolio) {
@@ -39,7 +41,7 @@ public class PortfolioManager {
         historyManager = new HistoryManager(this);
     }
 
-    public PortfolioManager(String fileName) throws ConfigurationException, IOException, MissingSymbolException {
+    public PortfolioManager(String fileName) throws ConfigurationException, IOException, MissingSymbolException, CannotCreateStockInfo {
         this(true, Portfolio.createPortfolio(fileName));
         this.fileName = fileName;
     }

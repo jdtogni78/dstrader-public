@@ -1,13 +1,14 @@
 package com.dotstar.dstrader.portfolio.model;
 
 import com.dotstar.dstrader.portfolio.exceptions.ConfigurationException;
-import org.apache.log4j.LogManager;
-import org.apache.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 public class PortfolioConfig {
     protected double cashReserveTarget;
     protected double cashTarget;
     private int rebalancePeriod;
+    private boolean validateTradingHours = true;
 
     static final Logger log = LogManager.getLogger("PortfolioConfig");
     private String tag;
@@ -61,5 +62,13 @@ public class PortfolioConfig {
 
     public boolean hasTag(String tag) {
         return tag == null || tag.equals(this.tag);
+    }
+
+    public boolean shouldValidateTradingHours() {
+        return validateTradingHours;
+    }
+
+    public void setValidateTradingHours(boolean validateTradingHours) {
+        this.validateTradingHours = validateTradingHours;
     }
 }

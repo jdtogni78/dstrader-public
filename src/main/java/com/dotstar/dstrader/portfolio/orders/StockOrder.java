@@ -4,8 +4,9 @@ import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.ib.client.Order;
 import com.ib.client.OrderStatus;
-import org.apache.log4j.LogManager;
-import org.apache.log4j.Logger;
+import com.ib.client.Types;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -60,7 +61,7 @@ public class StockOrder {
 
     private boolean isFillingDue() {
         long wait = stockFillTimeout;
-        if (stockInfo.getType().equals("fund")) {
+        if (stockInfo.getType() == Types.SecType.FUND) {
             // funds take a day to fill
             wait = mutualFundFillTimeout;
         }

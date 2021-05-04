@@ -9,7 +9,8 @@ import com.dotstar.dstrader.portfolio.orders.OrderStatusController;
 import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.ib.client.*;
-import org.apache.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.io.File;
 import java.io.IOException;
@@ -23,7 +24,10 @@ import java.util.Set;
 
 
 public class SimpleWrapper implements EWrapper {
-	static Logger log = Logger.getLogger("SimpleWrapper");
+	public static int port = 4002;
+//	public static int port = 7497;
+    static Logger log = LogManager.getLogger("SimpleWrapper");
+
 	private static final int MAX_MESSAGES = 1000000;
 	private final static SimpleDateFormat m_df = new SimpleDateFormat("HH:mm:ss"); 
 
@@ -73,6 +77,10 @@ public class SimpleWrapper implements EWrapper {
 		initNextOutput();
 		attachDisconnectHook(this);
 		wrapper = this;
+
+		// TODO: FISHY, sometimes it fails w message too long
+		//
+		m_client.disableUseV100Plus();
 	}
 
 	public void connect() {
@@ -84,7 +92,7 @@ public class SimpleWrapper implements EWrapper {
 		String host = "127.0.0.1";
 		host = host != null ? host : "";
 //		m_client.eConnect(host, 7497, clientId);
-		m_client.eConnect(host, 4002, clientId);
+		m_client.eConnect(host, port, clientId);
 
         final EReader reader = new EReader(m_client, m_signal);
         
@@ -368,7 +376,7 @@ public class SimpleWrapper implements EWrapper {
 			m_messageCounter = 0;
 		}    	
 		m_output.println("[W] > " + method);
-		log.debug(method);
+		log.trace(method);
 	}
 
 	protected static void consoleMsg(String str) {
@@ -619,7 +627,7 @@ public class SimpleWrapper implements EWrapper {
 			RunReport.log.error("connect: Failed to connect");
 			throw new ConnectionException("Cannot connect");
 		} else {
-			RunReport.log.info("connect: Failed to connect");
+			RunReport.log.info("connected");
 		}
 	}
 }

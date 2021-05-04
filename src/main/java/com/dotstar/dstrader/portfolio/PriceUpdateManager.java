@@ -2,14 +2,14 @@ package com.dotstar.dstrader.portfolio;
 
 import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.SimpleWrapper;
-import com.dotstar.dstrader.portfolio.exceptions.ConnectionException;
 import com.dotstar.dstrader.portfolio.exceptions.NoPriceException;
 import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.model.TickType;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
-import org.apache.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -17,7 +17,7 @@ import java.util.Set;
 public class PriceUpdateManager {
     private Portfolio portfolio;
     private Set<Integer> snapshotComplete = new HashSet<>();
-    static Logger log = Logger.getLogger("PriceUpdateManager");
+    static final Logger log = LogManager.getLogger("PriceUpdateManager");
 
     public PriceUpdateManager(Portfolio portfolio) {
         this.portfolio = portfolio;
@@ -39,8 +39,8 @@ public class PriceUpdateManager {
         for (int datatype = 1; datatype < 4; datatype++) {
             SimpleWrapper.mainClient().reqMarketDataType(datatype);
 
-            PortfolioUtils.waitAndRetry(() -> (!haveMissingPrices()), () -> {startUpdateMissingPrices();});
-            if (!haveMissingPrices()) {
+            PortfolioUtils.waitAndRetry(() -> (!haveMissingPrices(false)), () -> {startUpdateMissingPrices();});
+            if (!haveMissingPrices(true)) {
                 return;
             }
         }
@@ -49,14 +49,16 @@ public class PriceUpdateManager {
         throw new NoPriceException("updateMissingPrices failed to update prices");
     }
 
-    private boolean haveMissingPrices() {
+    private boolean haveMissingPrices(boolean report) {
         boolean missing = false;
         for (StockInfo stockInfo : portfolio.getStocks()) {
             missing |= (stockInfo.getPrice() == 0);
-            if (missing) {
-                RunReport.log.error("haveMissingPrices " + stockInfo.getSymbol());
-            } else {
-                RunReport.log.info("haveMissingPrices ok " + stockInfo.getSymbol());
+            if (report) {
+                if (missing) {
+                    RunReport.log.error("No prices found for " + stockInfo.getSymbol());
+                } else {
+                    RunReport.log.info("Found prices for " + stockInfo.getSymbol());
+                }
             }
         }
         return missing;
@@ -65,14 +67,16 @@ public class PriceUpdateManager {
     public synchronized void tickPrice(int tickerId, int field, double price) {
         log.debug("tickPrice tickerId = " + tickerId + ", field = " + field + ", price = " + price);
         // last close or last traded
-        if (field == TickType.DELAYED_CLOSE_PRICE.field ||
-                field == TickType.CLOSE_PRICE.field ||
-                field == TickType.LAST_PRICE.field ||
-                field == TickType.DELAYED_LAST_PRICE.field) {
-            StockInfo stockInfo = portfolio.getStockInfoById(tickerId);
-            if (stockInfo != null) {
-                stockInfo.setPrice(price, TickType.valueOf(field));
+        StockInfo stockInfo = portfolio.getStockInfoById(tickerId);
+        if (stockInfo != null) {
+            TickType tick = TickType.valueOf(field);
+            if (tick != null) {
+                switch (tick) {
+                    case DELAYED_CLOSE_PRICE, CLOSE_PRICE, LAST_PRICE, DELAYED_LAST_PRICE:
+                        stockInfo.setPrice(price, TickType.valueOf(field));
+                }
             }
+            stockInfo.addPriceInfo(field, price);
         }
     }
     public void tickSnapshotEnd(int tickerId) {

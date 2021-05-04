@@ -4,29 +4,38 @@ import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.orders.OrderStatusController;
 import com.dotstar.dstrader.portfolio.orders.Plan;
 import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
-import org.apache.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 public class DailyRun {
-    static Logger log = Logger.getLogger("DailyRun");
+    static Logger log = LogManager.getLogger("DailyRun");
 
     public static void main(String[] args) {
         runDaily(args);
     }
 
     private static void runDaily(String[] args) {
+        log.info("Starting daily run");
         try {
             if (args.length == 0) {
-                log.error("Usage: <portfolio>");
+                log.error("Usage: <portfolio json> <tws port> <opt: validate trading hours (true|false)>");
                 return;
             }
             String file = args[0];
 
             PortfolioManager portfolioManager = new PortfolioManager(file);
             portfolioManager.getPortfolio().setProcessingDateTime(LocalDateTime.now());
-            // TODO Seems like ibgateway sends account data without request
+
+            if (args.length > 1) {
+                int port = Integer.parseInt(args[1]);
+                SimpleWrapper.port = port;
+            }
+            if (args.length > 2) {
+                boolean validateHours = Boolean.parseBoolean(args[2]);
+                portfolioManager.getPortfolio().setValidateTradingHours(validateHours);
+            }
 
             SimpleWrapper.mainWrapper().patientlyConnect();
             // DU0000001
@@ -34,7 +43,6 @@ public class DailyRun {
             portfolioManager.accountManager().updateAccountList();
             portfolioManager.accountManager().updateCurrentAccount();
             portfolioManager.priceUpdateManager().updateMissingPrices();
-            // TODO STOP WHEN MARKET IS CLOSED
 
             portfolioManager.getPortfolio().report();
 
@@ -42,12 +50,12 @@ public class DailyRun {
             Plan plan = am.runStrategy();
 
             OrderStatusController.getMain().report(plan);
-
-//            portfolioManager.getOrderTracker
         } catch (Exception e) {
             e.printStackTrace();
             RunReport.log.error(e.getMessage(), e);
+            SimpleWrapper.mainWrapper().disconnect();
         }
+        log.trace("starting daily run");
     }
 
 }

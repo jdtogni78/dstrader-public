@@ -2,20 +2,20 @@ package com.dotstar.dstrader.portfolio;
 
 import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.SimpleWrapper;
-import com.dotstar.dstrader.portfolio.exceptions.IncompleteAccountException;
-import com.dotstar.dstrader.portfolio.exceptions.NoAccountException;
-import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
+import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.utils.RunnableWithException;
 import com.ib.client.Contract;
-import org.apache.log4j.Logger;
+import com.ib.client.Types;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.util.function.BooleanSupplier;
 
 public class AccountManager {
-    static Logger log = Logger.getLogger("AccountManager");
+    static Logger log = LogManager.getLogger("AccountManager");
 
     private String accountsList;
     private String account;
@@ -52,10 +52,10 @@ public class AccountManager {
     public synchronized void updateAccountValue(String key, String value, String currency, String accountName) {
         validateAccount(accountName);
         if (currency != null && !currency.equals("USD") && !currency.equals("BASE")) {
-            System.out.printf("Invalid currency %s%n", currency);
+            log.error("Invalid currency %s%n", currency);
         }
 
-        log.debug("UpdateAccountValue. Key: " + key + ", Value: " + value + ", Currency: " + currency +
+        log.trace("UpdateAccountValue. Key: " + key + ", Value: " + value + ", Currency: " + currency +
                 ", AccountName: " + accountName + " ac "+ isAccountComplete());
         if (currency != null && currency.equals("USD")) {
             if (accountName.equals(accountName)) {
@@ -79,22 +79,29 @@ public class AccountManager {
 
         StockInfo stockInfo = portfolio.getStockInfoBySymbol(contract.symbol());
         if (stockInfo != null) {
-            stockInfo.setContract(contract);
+            // stockInfo.setContract(contract);
+            // TODO: Do not update contract as removes exchange...
             stockInfo.setPosition(position);
             stockInfo.setPrice(marketPrice);
         } else  {
-            portfolio.add(StockInfo.builder()
-                    .contract(contract)
+            portfolio.add(stockInfo = StockInfo.builder()
                     .symbol(contract.symbol())
+                    .type(contract.secType())
                     .position(position)
                     .price(marketPrice)
                     .build());
+            try {
+                stockInfo.afterLoad();
+            } catch (CannotCreateStockInfo e) {
+                e.printStackTrace();
+            }
         }
     }
 
     private void validateAccount(String accountName) {
         if (!accountName.equals(account)) {
-            System.out.printf("Unexpected account name %s (expected %s)%n", accountName, account);
+            RunReport.log.error(new ConfigurationException("Unexpected account name " + accountName + ", expected " + account));
+            SimpleWrapper.mainWrapper().disconnect();
         }
     }
 

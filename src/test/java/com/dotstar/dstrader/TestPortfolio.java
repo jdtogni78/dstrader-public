@@ -1,5 +1,8 @@
 package com.dotstar.dstrader;
 
+import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
+import com.dotstar.dstrader.portfolio.exceptions.ConfigurationException;
+import com.dotstar.dstrader.portfolio.exceptions.MissingSymbolException;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
@@ -8,7 +11,10 @@ import org.testng.Assert;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
+import java.io.IOException;
+import java.net.URISyntaxException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Test
 public class TestPortfolio {
@@ -28,7 +34,7 @@ public class TestPortfolio {
     }
 
     @Test(dataProvider = "portfolios")
-    public void testPortfolio(String fileName, Object[][] stocks, double cashTarget, double cashReserveTarget, int rebalancePeriod) {
+    public void testPortfolio(String fileName, Object[][] stocks, double cashTarget, double cashReserveTarget, int rebalancePeriod) throws CannotCreateStockInfo {
         Portfolio p = null;
         try {
             p = Portfolio.createPortfolio(fileName);
@@ -114,11 +120,24 @@ public class TestPortfolio {
 
     public void testGrowthPortfolio() throws Exception {
         SimpleWrapper.mainWrapper().connect();
-        PortfolioManager portfolioManager = new PortfolioManager("portfolio_growth_simple.json");
+        PortfolioManager portfolioManager = new PortfolioManager("portfolios/portfolio_growth_simple.json");
         portfolioManager.getHistoryManager().findEarliestTrade();
         portfolioManager.getPortfolio().getStocks().forEach(stockInfo -> {
             Assert.assertNotNull(stockInfo.getHeadTimestamp(), "no head timestamp for " + stockInfo.getSymbol());
         });
 
+    }
+
+    public void testCycleDay() throws ConfigurationException, IOException, MissingSymbolException, URISyntaxException, CannotCreateStockInfo {
+        Portfolio portfolio = Portfolio.createPortfolio(PortfolioUtils.resourcePath("portfolio1.json"));
+        portfolio.cycleDay();
+        LocalDate date = LocalDate.of(2000,03, 31);
+        portfolio.setNextUpdate(date);
+        portfolio.cycleDay();
+        LocalDateTime datetime = LocalDate.of(2000,04, 2).atTime(10,0);
+
+        // throwed exception
+        portfolio.setProcessingDateTime(datetime);
+        portfolio.cycleDay();
     }
 }

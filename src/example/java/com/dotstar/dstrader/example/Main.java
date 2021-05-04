@@ -29,7 +29,7 @@ public class Main extends SimpleWrapper {
     }
 
     private static void dailyRun() throws Exception {
-        PortfolioManager portfolioManager = new PortfolioManager("portfolio3.json");
+        PortfolioManager portfolioManager = new PortfolioManager("portfolios/portfolio3.json");
 
         portfolioManager.accountManager().updateAccountList();
         portfolioManager.accountManager().updateCurrentAccount();
@@ -54,15 +54,15 @@ public class Main extends SimpleWrapper {
 //        LocalDate endDate   = LocalDate.parse("2016-01-01");
 //        PriceCache.mainCache().unsetCachedPrices("SPY");
 
-        multiPortfolioRunner.addPortfolioFile("portfolio_growth_simple.json");
-        multiPortfolioRunner.addPortfolioFile("portfolio_growth_simple_no_early_adjustment.json");
-        multiPortfolioRunner.addPortfolioFile("portfolio_sp500_95.json");
-        multiPortfolioRunner.addPortfolioFile("portfolio_sp500_70.json");
-        multiPortfolioRunner.addPortfolioFile("portfolio_spxl_95.json");
-        multiPortfolioRunner.addPortfolioFile("portfolio_spxl_50.json");
-        multiPortfolioRunner.addPortfolioFile("portfolio_spy3x_50.json");
-        multiPortfolioRunner.addPortfolioFile("portfolio_spy_50.json");
-        multiPortfolioRunner.addPortfolioFile("portfolio_cash.json");
+        multiPortfolioRunner.addPortfolioFile("portfolios/portfolio_growth_simple.json");
+        multiPortfolioRunner.addPortfolioFile("portfolios/portfolio_growth_simple_no_early_adjustment.json");
+        multiPortfolioRunner.addPortfolioFile("portfolios/portfolio_sp500_95.json");
+        multiPortfolioRunner.addPortfolioFile("portfolios/portfolio_sp500_70.json");
+        multiPortfolioRunner.addPortfolioFile("portfolios/portfolio_spxl_95.json");
+        multiPortfolioRunner.addPortfolioFile("portfolios/portfolio_spxl_50.json");
+        multiPortfolioRunner.addPortfolioFile("portfolios/portfolio_spy3x_50.json");
+        multiPortfolioRunner.addPortfolioFile("portfolios/portfolio_spy_50.json");
+        multiPortfolioRunner.addPortfolioFile("portfolios/portfolio_cash.json");
         multiPortfolioRunner.setCashValue(1000.0);
         multiPortfolioRunner.setMonthlyDeposit(500.0);
 

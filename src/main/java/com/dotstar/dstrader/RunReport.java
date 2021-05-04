@@ -1,7 +1,9 @@
 package com.dotstar.dstrader;
 
-import org.apache.log4j.Logger;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 public class RunReport {
-    public static Logger log = Logger.getLogger("RunReport");
+    public static Logger log = LogManager.getLogger("RunReport");
 }

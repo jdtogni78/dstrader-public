@@ -1,5 +1,6 @@
 package com.dotstar.dstrader;
 
+import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.model.TickType;
@@ -129,5 +130,13 @@ public class TestStockInfo {
         Assert.assertEquals(stockInfo.getMarketValue(), 1);
         stockInfo.setMultiplier(3);
         Assert.assertEquals(stockInfo.getMarketValue(), 3);
+    }
+
+    @Test(expectedExceptions = CannotCreateStockInfo.class)
+    public void testNoType() throws CannotCreateStockInfo {
+        StockInfo stockInfo = StockInfo.builder()
+                .symbol("IAU")
+                .build();
+        stockInfo.afterLoad();
     }
 }

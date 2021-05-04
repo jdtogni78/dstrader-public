@@ -8,10 +8,11 @@ import com.dotstar.dstrader.portfolio.exceptions.OrderIdException;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
 import com.ib.client.Order;
-import org.apache.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 public abstract class OrderExecutor {
-    static Logger log = Logger.getLogger("OrderExecutor");
+    static Logger log = LogManager.getLogger("OrderExecutor");
 
     public void placeOrder(StockOrder so) throws RunnableException, OrderIdException, InvalidOrderActionException, InsufficientCashException {
         so.started = true;

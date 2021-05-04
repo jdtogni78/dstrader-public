@@ -1,6 +1,7 @@
 package com.dotstar.dstrader.portfolio.model;
 
 import com.dotstar.dstrader.RunReport;
+import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
 import com.dotstar.dstrader.portfolio.exceptions.NoPortfolioException;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.ib.client.Contract;
@@ -8,10 +9,12 @@ import com.ib.client.Order;
 import com.ib.client.Types;
 import com.ib.contracts.StkContract;
 import lombok.*;
-import org.apache.log4j.LogManager;
-import org.apache.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
 
 @Getter
 @Setter
@@ -29,7 +32,7 @@ public class StockInfo {
     private int id = nextId++;
 
     private String symbol;
-    private String type;
+    private Types.SecType type;
     private double position;
     private double price;
     private TickType priceType;
@@ -39,6 +42,9 @@ public class StockInfo {
 
     @Builder.Default
     private double multiplier = 1.0;
+
+    @Builder.Default
+    Map<Integer, Double> priceInfo = new HashMap<>();
 
     private transient String headTimestamp;
     private transient double oldPrice;
@@ -83,7 +89,9 @@ public class StockInfo {
         } else {
             change = true;
         }
-        if (change) {
+        // TODO: assuming there is always a price
+        // was breaking as sequence of prices received was leading to a zero in the end
+        if (change && price != 0) {
             this.priceType = priceType;
             setPrice(price);
         }
@@ -124,22 +132,26 @@ public class StockInfo {
         order.orderType("MKT");
 
         // enforce orders execute while the information is fresh
-        if (type.equals("fund")) {
+        if (type == Types.SecType.FUND) {
             order.tif(Types.TimeInForce.GTD);
-            // TODO Test order on friday
+//            // TODO Test order on friday
             LocalDateTime date = LocalDateTime.from(portfolio.getProcessingDateTime().plusDays(2));
             order.goodTillDate(PortfolioUtils.dateTimeFormatter.format(date));
         } else {
             order.tif(Types.TimeInForce.DAY);
         }
         order.totalQuantity(Math.abs(quantity));
+        // TODO: Set limits on order values?
 
         return order;
     }
 
-    public void afterLoad() {
+    public void afterLoad() throws CannotCreateStockInfo {
         if (contract == null) {
             createContract();
+        }
+        if (priceInfo == null) {
+            priceInfo = new HashMap<>();
         }
     }
 
@@ -161,28 +173,37 @@ public class StockInfo {
     }
 
     public Contract getContract() {
-        if (contract == null) {
-            createContract();
-        }
         return contract;
     }
 
-    private void createContract() {
+    private void createContract() throws CannotCreateStockInfo {
+        if (type == null) {
+            throw new CannotCreateStockInfo("Unknown type: " + type);
+        }
         switch (type) {
-            case "stock" -> StockContract(symbol);
-            case "fund" -> MutualFund(symbol);
+            case STK -> StockContract(symbol);
+            case FUND -> MutualFund(symbol);
+            default -> {
+                throw new CannotCreateStockInfo("Unknown type: " + type);
+            }
         }
     }
 
     public StockInfo StockContract(String symbol) {
-        this.setContract(new StkContract(symbol));
+        Contract contract = new Contract();
+        contract.symbol(symbol);
+        contract.secType(Types.SecType.STK);
+        contract.currency("USD");
+        contract.exchange("SMART");
+        contract.primaryExch("ARCA");
+        this.setContract(contract);
         return this;
     }
 
     public StockInfo MutualFund(String symbol) {
         Contract contract = new Contract();
         contract.symbol(symbol);
-        contract.secType("FUND");
+        contract.secType(Types.SecType.FUND);
         contract.exchange("FUNDSERV");
         contract.currency("USD");
         this.setContract(contract);
@@ -226,5 +247,9 @@ public class StockInfo {
         if (multiplier != 1) {
             RunReport.log.info("multiplier=" + multiplier);
         }
+    }
+
+    public void addPriceInfo(int field, double price) {
+        priceInfo.put(field, price);
     }
 }

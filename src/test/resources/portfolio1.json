@@ -2,13 +2,13 @@
   "stocks" : [
     {
       "symbol": "SPXL",
-      "type": "stock",
+      "type": "STK",
       "targetShare": 0.40,
       "deviationTrigger": 0.10
     },
     {
       "symbol": "IAU",
-      "type": "stock",
+      "type": "STK",
       "targetShare": 0.10,
       "deviationTrigger": 0.05
     }
