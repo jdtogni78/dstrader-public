@@ -89,7 +89,8 @@ public class PortfolioHistoryChart extends JFrame {
             for (Portfolio portfolio : list) {
                 if (portfolio.hasTag(tag)) {
                     portfolio.printBasics(Level.DEBUG);
-                    dataset.addValue(portfolio.getTotalMarketValue(), series1, portfolio.getProcessingDateTimeString());
+                    dataset.addValue(portfolio.getTotalMarketValue(), series1,
+                            portfolio.getRunState().getProcessingDateTimeString());
                     //PortfolioUtils.dateFormatter.format(localDate)
                 }
             }

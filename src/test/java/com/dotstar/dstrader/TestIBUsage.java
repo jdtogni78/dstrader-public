@@ -235,4 +235,7 @@ public class TestIBUsage {
 //        portfolioManager.getPortfolio().delete(stockInfo);
     }
 
+    public void testCancelALl() {
+        SimpleWrapper.mainClient().reqGlobalCancel();
+    }
 }

@@ -52,7 +52,8 @@ public class MultiPortfolioHistoryChart extends JFrame {
                 for (Portfolio portfolio : entry.getValue()) {
                     if (portfolio.hasTag(tag)) {
                         portfolio.printBasics(Level.DEBUG);
-                        dataset.addValue(portfolio.getTotalMarketValue(), portfolioManager.getFileName(), portfolio.getProcessingDateTimeString());
+                        dataset.addValue(portfolio.getTotalMarketValue(), portfolioManager.getFileName(),
+                                portfolio.getRunState().getProcessingDateTimeString());
                     }
                 }
             }
@@ -74,7 +75,8 @@ public class MultiPortfolioHistoryChart extends JFrame {
                         if (first == 0) {
                             first = portfolio.getTotalMarketValue();
                         }
-                        dataset.addValue(portfolio.getTotalMarketValue()/first, portfolioManager.getFileName(), portfolio.getProcessingDateTimeString());
+                        dataset.addValue(portfolio.getTotalMarketValue()/first, portfolioManager.getFileName(),
+                                portfolio.getRunState().getProcessingDateTimeString());
                     }
                 }
             }

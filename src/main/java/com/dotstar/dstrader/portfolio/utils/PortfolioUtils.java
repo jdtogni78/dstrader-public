@@ -2,6 +2,7 @@ package com.dotstar.dstrader.portfolio.utils;
 
 import com.dotstar.dstrader.SimpleWrapper;
 import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
+import com.dotstar.dstrader.portfolio.model.RunState;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import org.apache.logging.log4j.LogManager;
@@ -73,9 +74,13 @@ public class PortfolioUtils {
     }
 
     public static void exportAsJSONToOut(String fileName, Object object) throws IOException, URISyntaxException {
-        System.out.println("exportAsJSONToOut(" + fileName + ")");
         String content = PortfolioUtils.jsonString(object);
         PortfolioUtils.writeToOut(fileName, content, true);
+    }
+
+    public static void exportAsJSONtoFile(String fileName, Object object) throws IOException {
+        String content = PortfolioUtils.jsonString(object);
+        PortfolioUtils.write(fileName, content, true);
     }
 
     public static String jsonString(Object object) {
@@ -105,15 +110,19 @@ public class PortfolioUtils {
         return object;
     }
 
-
-    public static void writeToOut(String fileName, String content, boolean overwrite) throws IOException, URISyntaxException {
-        Path newFile = outPath(fileName);
+    private static void write(String fileName, String content, boolean overwrite) throws IOException {
+        Path newFile = Path.of(fileName);
         if (Files.exists(newFile)) {
             if (!overwrite) {
                 throw new FileAlreadyExistsException("File exists " + newFile.toAbsolutePath());
             }
         }
         Files.write(newFile, Collections.singleton(content));
+    }
+
+    public static void writeToOut(String fileName, String content, boolean overwrite) throws IOException, URISyntaxException {
+        Path newFile = outPath(fileName);
+        write(newFile.toFile().getAbsolutePath(), content, overwrite);
     }
 
     public static String resourcePath(String filename) throws URISyntaxException {
@@ -124,11 +133,12 @@ public class PortfolioUtils {
     }
 
     public static Path outPath(String filename) throws IOException, URISyntaxException {
-        Path newFolder = new File(resourcePath("out")).toPath();
+        Path newFolder = new File("out/").toPath();
         if (!Files.exists(newFolder)) {
             Files.createDirectories(newFolder);
         }
         Path newFile = Paths.get(newFolder.toFile().getAbsolutePath(), filename);
         return newFile;
     }
+
 }

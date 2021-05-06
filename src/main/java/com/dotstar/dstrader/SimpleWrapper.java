@@ -6,21 +6,14 @@ package com.dotstar.dstrader;
 import com.dotstar.dstrader.portfolio.exceptions.ConnectionException;
 import com.dotstar.dstrader.portfolio.orders.IBOrderExecutor;
 import com.dotstar.dstrader.portfolio.orders.OrderStatusController;
-import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.ib.client.*;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import java.io.File;
-import java.io.IOException;
-import java.io.PrintStream;
 import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.Map.Entry;
-import java.util.Set;
 
 
 public class SimpleWrapper implements EWrapper {
@@ -37,9 +30,6 @@ public class SimpleWrapper implements EWrapper {
 
 	// utils
 	private long ts;
-	private PrintStream m_output;
-	private int m_outputCounter = 0;
-	private int m_messageCounter;
 
 	private static SimpleWrapper wrapper;
 	private static long patientConnectTimeout = 2*60*60*1000;
@@ -74,7 +64,6 @@ public class SimpleWrapper implements EWrapper {
 	protected EClientSocket client() { return m_client; }
 
 	protected SimpleWrapper() {
-		initNextOutput();
 		attachDisconnectHook(this);
 		wrapper = this;
 
@@ -117,27 +106,56 @@ public class SimpleWrapper implements EWrapper {
 	/* ***************************************************************
 	 * AnyWrapper
 	 *****************************************************************/
-
+// - ERR-EE Cannot invoke "java.io.DataInputStream.read(byte[], int, int)" because "this.m_dis" is null
+// - ERR-EE Connection reset
+// - ERR-EE Socket closed
 	public void error(Exception e) {
-		e.printStackTrace(m_output);
-		log.error(e);
-		log.trace(e.getMessage(), e);
+		switch (e.getMessage()) {
+			case "Cannot invoke \"java.io.DataInputStream.read(byte[], int, int)\" because \"this.m_dis\" is null":
+				break;
+			default: // extra log for unknown
+				log.error("ERR-EE " + e.getMessage());
+			case "Connection reset", "Socket closed":
+				RunReport.log.error(e);
+				log.error(e);
+				break;
+		}
 	}
 
 	public void error(String str) {
-		m_output.println(str);
-		log.error(str);
+		log.error("ERR-STR " + str);
+		RunReport.log.error(str);
 	}
 
+// - ERR-ID -1, 2104, Market data farm connection is OK:xxx
+// - ERR-ID -1, 2105, HMDS data farm connection is broken:xxx
+// - ERR-ID -1, 2106, HMDS data farm connection is OK:xxx
+// - ERR-ID -1, 2119, Market data farm is connecting:xxx
+// - ERR-ID -1, 2157, Sec-def data farm connection is broken:xxx
+// - ERR-ID -1, 2158, Sec-def data farm connection is OK:xxx
+// - ERR-ID -1, 502, Couldn't connect to TWS. Confirm that "Enable ActiveX and Socket Clients" is enabled and connection port is the same as "Socket Port" on the TWS "Edit->Global Configuration...->API->Settings" menu. Live Trading ports: TWS: 7496; IB Gateway: 4001. Simulated Trading ports for new installations of version 954.1 or newer: TWS: 7497; IB Gateway: 4002
+// - ERR-ID -1, 504, Not connected
+// - ERR-ID (order #), 399, Order Message:
+	// TODO Did not get message about FTBFX trading permissions error
 	public void error(int id, int errorCode, String errorMsg) {
-		logIn("Error id=" + id + " code=" + errorCode + " msg=" + errorMsg);
-		if (id != -1) {
-			PortfolioManager.mainPortfolioManager().error(id, errorCode, errorMsg);
+		switch (errorCode) {
+			case 502, 504:
+				// expected, connection related
+			case 399:
+				// order related
+			default:
+				log.error("ERR-ID " + id + ", " + errorCode + ", " + errorMsg);
+				RunReport.log.error("Error id=" + id + " code=" + errorCode + " msg=" + errorMsg);
+				PortfolioManager.mainPortfolioManager().error(id, errorCode, errorMsg);
+				break;
+			case 2104, 2105, 2106, 2119, 2157, 2158:
+				// ignore, market data
+				log.error("ERR-ID " + id + ", " + errorCode + ", " + errorMsg);
 		}
 	}
 
 	public void connectionClosed() {
-		m_output.println("--------------------- CLOSED ---------------------");
+		log.debug("--------------------- CLOSED ---------------------");
 	}	
 
 	/* ***************************************************************
@@ -146,7 +164,7 @@ public class SimpleWrapper implements EWrapper {
 
 	public void tickPrice(int tickerId, int field, double price, TickAttrib attribs) {
 		logIn("tickPrice");
-		m_output.println("tickerId = " + tickerId + ", field = " + field + ", price = " + price + ", attribs = " + attribs);
+		log.debug("tickerId = " + tickerId + ", field = " + field + ", price = " + price + ", attribs = " + attribs);
 		PortfolioManager.mainPortfolioManager().priceUpdateManager().tickPrice(tickerId, field, price);
 	}
 
@@ -369,13 +387,7 @@ public class SimpleWrapper implements EWrapper {
 	 * Helpers
 	 *****************************************************************/
 	protected void logIn(String method) {
-		m_messageCounter++;
-		if (m_messageCounter == MAX_MESSAGES) {
-			m_output.close();
-			initNextOutput();
-			m_messageCounter = 0;
-		}    	
-		m_output.println("[W] > " + method);
+		log.debug("[W] > " + method);
 		log.trace(method);
 	}
 
@@ -407,15 +419,7 @@ public class SimpleWrapper implements EWrapper {
 
 	protected void swStop() {
 		long dt = System.currentTimeMillis() - ts;
-		m_output.println("[API]" + " Time=" + dt);
-	}
-
-	private void initNextOutput() {
-		try {
-			m_output = new PrintStream(new File("sysout_" + (++m_outputCounter) + ".log"), "UTF-8");
-		} catch (IOException ioe) {
-			ioe.printStackTrace();
-		}
+		log.debug("[API]" + " Time=" + dt);
 	}
 
 	private static void attachDisconnectHook(final SimpleWrapper ut) {

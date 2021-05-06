@@ -53,7 +53,7 @@ public class HistoryManager {
             InvalidOrderQuantityException, OrderIdException, MarketIsClosedException, InvalidOrderActionException,
             HasOpenOrderException, InsufficientCashException {
         Portfolio portfolio = portfolioManager.getPortfolio();
-        int days = portfolio.getRebalancePeriod()*periods;
+        int days = portfolio.getRunState().getRebalancePeriod()*periods;
         simulate(start, days);
     }
 
@@ -62,8 +62,8 @@ public class HistoryManager {
             InvalidOrderActionException, InsufficientCashException {
         Portfolio portfolio = portfolioManager.getPortfolio();
         portfolioManager.startSimulation();
-        portfolio.setProcessingDateTime(start.atTime(10,0));
-        portfolio.setLastRebalance((String) null);
+        portfolio.getRunState().setProcessingDateTime(start.atTime(10,0));
+        portfolio.getRunState().setLastRebalance((String) null);
 
         fetchHistory(start, days);
 
@@ -71,7 +71,7 @@ public class HistoryManager {
         changeHistory.clear();
         for (int day = 0; day < days; day++) {
             LocalDate today = start.plusDays(day);
-            portfolio.setProcessingDateTime(today.atTime(10,0));
+            portfolio.getRunState().setProcessingDateTime(today.atTime(10,0));
             log.info("*** SIM DAY " + (day+1) + " " + PortfolioUtils.dateNumbersOnlyFormatter.format(today));
 
             if (today.getDayOfMonth() == 1 && portfolio.getMonthlyDeposit() != 0) {

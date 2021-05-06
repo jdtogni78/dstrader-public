@@ -1,16 +1,21 @@
 package com.dotstar.dstrader.portfolio;
 
+import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
 import com.dotstar.dstrader.portfolio.exceptions.ConfigurationException;
 import com.dotstar.dstrader.portfolio.exceptions.MissingSymbolException;
 import com.dotstar.dstrader.portfolio.history.HistoryManager;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
+import com.dotstar.dstrader.portfolio.model.RunState;
 import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
 import com.dotstar.dstrader.portfolio.orders.SimulatedOrderExecutor;
+import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.io.File;
 import java.io.IOException;
+import java.net.URISyntaxException;
 import java.util.*;
 
 import static java.lang.Thread.sleep;
@@ -59,13 +64,14 @@ public class PortfolioManager {
     }
 
 
-    public boolean hasError(int id) {
-        return errors.contains(id);
+    public synchronized int errorCount() {
+        return errors.size();
     }
 
-    public void error(int id, int errorCode, String errorMsg) {
+    public synchronized void error(int id, int errorCode, String errorMsg) {
         errors.add(id);
-        log.debug("id = " + id + ", errorCode = " + errorCode + ", errorMsg = " + errorMsg);
+        RunReport.log.error("id = " + id + ", errorCode = " + errorCode + ", errorMsg = " + errorMsg);
+        // TODO Test error showing
     }
 
     public PriceUpdateManager priceUpdateManager() {
@@ -97,4 +103,15 @@ public class PortfolioManager {
         return fileName;
     }
 
+    public void exportState(String stateFileName) throws IOException, URISyntaxException {
+        PortfolioUtils.exportAsJSONtoFile(stateFileName, getPortfolio().getRunState());
+    }
+
+    public void restoreState(String stateFileName) throws IOException, URISyntaxException {
+        RunState runState = PortfolioUtils.loadJsonFromFile(stateFileName, RunState.class);
+        if (runState != null) {
+            runState.calculateNextUpdate();
+            getPortfolio().setRunState(runState);
+        }
+    }
 }

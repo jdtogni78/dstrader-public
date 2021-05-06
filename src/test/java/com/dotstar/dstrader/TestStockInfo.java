@@ -1,6 +1,7 @@
 package com.dotstar.dstrader;
 
 import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
+import com.dotstar.dstrader.portfolio.orders.SimpleRebalancingStock;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.model.TickType;
@@ -74,7 +75,7 @@ public class TestStockInfo {
                 .position(marketValue/price)
                 .build();
 
-        Order order = stockInfo.rebalance(totalMarketValue);
+        Order order = SimpleRebalancingStock.rebalance(stockInfo, totalMarketValue);
         if (quantity == 0) {
             Assert.assertNull(order);
             return;

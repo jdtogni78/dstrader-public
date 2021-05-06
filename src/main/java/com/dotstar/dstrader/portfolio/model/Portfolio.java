@@ -4,6 +4,8 @@ import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
 import com.dotstar.dstrader.portfolio.exceptions.ConfigurationException;
 import com.dotstar.dstrader.portfolio.exceptions.MissingSymbolException;
+import com.dotstar.dstrader.portfolio.exceptions.NoPortfolioException;
+import com.dotstar.dstrader.portfolio.utils.PortfolioPrinter;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.google.gson.Gson;
 import org.apache.logging.log4j.Level;
@@ -11,28 +13,22 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
+import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import static java.time.temporal.ChronoUnit.DAYS;
-
 public class Portfolio extends PortfolioConfig {
     static Logger log = LogManager.getLogger("Portfolio");
 
-    protected String lastRebalance = "20000101";
+    private String name = "portfolio";
     protected List<StockInfo> stocks = new ArrayList<>();
     protected double totalMarketValue;
     protected double cashValue;
 
-    protected transient LocalDate nextUpdate;
-    private transient LocalDateTime processingDateTime;
-    private String processingDateTimeString;
-
     private double monthlyDeposit;
     private boolean isSimulation;
+    private double alertTargetDeviation = 0.1;
 
     public double getCashValue() {
         return cashValue;
@@ -47,14 +43,6 @@ public class Portfolio extends PortfolioConfig {
             stocks.add(stockInfo);
             stockInfo.setPortfolio(this);
         }
-    }
-
-    public synchronized void setNextUpdate(LocalDate nextUpdate) {
-        this.nextUpdate = nextUpdate;
-    }
-
-    public LocalDate getNextUpdate() {
-        return nextUpdate;
     }
 
     public final List<StockInfo> getStocks() {
@@ -88,41 +76,6 @@ public class Portfolio extends PortfolioConfig {
         return totalMarketValue * cashReserveTarget;
     }
 
-    public String getLastRebalance() {
-        return lastRebalance;
-    }
-
-    public void setLastRebalance(LocalDate date) {
-        if (date != null) {
-            setLastRebalance(PortfolioUtils.dateNumbersOnlyFormatter.format(date));
-        } else {
-            lastRebalance = null;
-        }
-        calculateNextUpdate();
-    }
-
-    public void setLastRebalance(String lastRebalance) {
-        this.lastRebalance = lastRebalance;
-        calculateNextUpdate();
-    }
-
-    public void setProcessingDateTime(LocalDateTime processingDateTime) {
-        this.processingDateTime = processingDateTime;
-        if (processingDateTime != null) {
-            processingDateTimeString = PortfolioUtils.dateDashFormatter.format(processingDateTime);
-        }
-    }
-
-    public LocalDateTime getProcessingDateTime() {
-        if (processingDateTime == null && processingDateTimeString != null) {
-            processingDateTime = LocalDateTime.parse(processingDateTimeString, PortfolioUtils.dateTimeDashFormatter);
-        }
-        return processingDateTime;
-    }
-    public String getProcessingDateTimeString() {
-        return processingDateTimeString;
-    }
-
     public double getTotalMarketValue() {
         return totalMarketValue;
     }
@@ -150,7 +103,7 @@ public class Portfolio extends PortfolioConfig {
     }
 
     public boolean needsUpdate() {
-        return isDueByDate() || needsRebalance();
+        return runState.isDueByDate() || needsRebalance();
     }
 
     public boolean needsRebalance() {
@@ -165,39 +118,29 @@ public class Portfolio extends PortfolioConfig {
         return ret;
     }
 
-    public long cycleDay() {
-        log.debug(getProcessingDateTime());
-        log.debug(getNextUpdate());
-        if (getProcessingDateTime() != null && getNextUpdate() != null) {
-            return DAYS.between(getProcessingDateTime().toLocalDate(), getNextUpdate());
-        }
-        return 0;
-    }
-
-    public boolean isDueByDate() {
-        boolean isDue = getProcessingDateTime().compareTo(getNextUpdate().atTime(10,0)) >= 0;
-        if (isDue) {
-            log.info("isDueByDate " + getNextUpdate() + " processingDate " + getProcessingDateTime() + " " + isDue);
-        }
-        RunReport.log.info("isDueByDate nextUpdate=" + getNextUpdate() + " processingDate=" + getProcessingDateTime() +
-                (isDue? " IS DUE": ""));
-        return isDue;
-    }
 
     public void printBasics(Level level) {
-        log.log(level, "BASICS cashValue=" + cashValue + " lastRebalance=" + lastRebalance + " nextUpdate=" + nextUpdate +
-                " totalMarketValue=" + totalMarketValue + " proc=" + processingDateTimeString);
+        log.log(level, "BASICS cashValue=" + cashValue  +
+                " totalMarketValue=" + totalMarketValue);
         log.log(level, jsonStocks());
+    }
+
+    public void exportAsCSVToOut(String fileName) throws IOException, URISyntaxException {
+        PortfolioPrinter printer = new PortfolioPrinter();
+        printer.createHeaders(this);
+        printer.createCsv(fileName);
+        printer.createRow(this);
+        printer.flush();
     }
 
     public void report() {
         RunReport.log.info("PORTFOLIO REPORT START");
         RunReport.log.info("cashValue=" + cashValue);
-        RunReport.log.info("lastRebalance=" + lastRebalance);
-        RunReport.log.info("nextUpdate=" + nextUpdate);
+//        RunReport.log.info("lastRebalance=" + lastRebalance);
         RunReport.log.info("totalMarketValue=" + totalMarketValue);
-        RunReport.log.info("processingDate=" + processingDateTimeString);
 
+        RunReport.log.info("** RunState");
+        runState.report();
         RunReport.log.info("** STOCKS");
         stocks.forEach(StockInfo::report);
         RunReport.log.info("PORTFOLIO REPORT END");
@@ -206,8 +149,7 @@ public class Portfolio extends PortfolioConfig {
     public Object clone() throws CloneNotSupportedException {
         Gson gson = new Gson();
         Portfolio portfolio = gson.fromJson(gson.toJson(this), Portfolio.class);
-        portfolio.nextUpdate = this.nextUpdate;
-        portfolio.processingDateTime = this.processingDateTime;
+        portfolio.runState.restoreClone(this.runState);
         portfolio.getStocks().forEach(stockInfo -> {
             stockInfo.setPortfolio(portfolio);
             stockInfo.setContract(this.getStockInfoBySymbol(stockInfo.getSymbol()).getContract());
@@ -230,7 +172,7 @@ public class Portfolio extends PortfolioConfig {
             }
         }
         validate(totalTarget);
-        calculateNextUpdate();
+        runState.calculateNextUpdate();
     }
 
     protected void validate(double totalTarget) throws ConfigurationException {
@@ -238,25 +180,6 @@ public class Portfolio extends PortfolioConfig {
         if (totalTarget != 1.0) {
             log.error("Target needs to add to 100%, found " + totalTarget);
             throw new ConfigurationException("Target needs to add to 100%, found " + totalTarget);
-        }
-    }
-
-    public void calculateNextUpdate() {
-        // TODO Test null lastRebalance
-        if (lastRebalance != null) {
-            LocalDate lastRebalance = LocalDate.parse(this.lastRebalance, PortfolioUtils.dateNumbersOnlyFormatter);
-            LocalDate newYear = LocalDate.ofYearDay(lastRebalance.getYear(), 1);
-
-            int doy = (int) DAYS.between(newYear, lastRebalance);
-            int rem = doy % getRebalancePeriod();
-            int left = getRebalancePeriod() - rem;
-            setNextUpdate(lastRebalance.plusDays(left));
-
-            if (getNextUpdate().getYear() > lastRebalance.getYear()) { // force jan 1st
-                setNextUpdate(LocalDate.ofYearDay(getNextUpdate().getYear(), 1));
-            }
-        } else {
-            setNextUpdate(processingDateTime.toLocalDate());
         }
     }
 
@@ -302,5 +225,55 @@ public class Portfolio extends PortfolioConfig {
 
     public void adjustMultipliers() {
         stocks.forEach(StockInfo::adjustMultiplier);
+    }
+
+    public RunState getRunState() {
+        return runState;
+    }
+
+    public boolean validateRebalance() {
+        // if there was a recent rebalance
+        boolean isRebalancedRecently = getRunState().isRebalancedRecently();
+        // if portfolio is % too far from expected
+        double dist = distanceToTarget();
+        boolean isPortfolioCloseEnough = dist < getAlertTargetDeviation();
+
+        // we will not stop, but should report!
+        // TODO Improve reporting of these error
+        boolean ret = !isRebalancedRecently || isPortfolioCloseEnough;
+        log.debug("validateRebalance dist=" + dist + " dev=" + getAlertTargetDeviation() + " recent=" + isRebalancedRecently +
+                 " && closeEnough=" + isPortfolioCloseEnough +
+                " >> " + ret);
+        return ret;
+    }
+
+    private double distanceToTarget() {
+        double diff = Math.abs(getCashTarget() - getCashCurrentShare());
+        for (StockInfo stockInfo : stocks) {
+            try {
+                diff += Math.abs(stockInfo.getCurrentShare() - stockInfo.getTargetShare());
+            } catch (NoPortfolioException e) {
+                e.printStackTrace();
+            }
+        }
+        return diff;
+    }
+
+    private double getCashCurrentShare() {
+        updateTotalMarketValue();
+        if (getTotalMarketValue() > 0) {
+            return getCashValue() / getTotalMarketValue();
+        } else {
+            RunReport.log.error("getCashCurrentShare: NO TOTAL MARKET VALUE");
+        }
+        return 0;
+    }
+
+    public double getAlertTargetDeviation() {
+        return alertTargetDeviation;
+    }
+
+    public void setAlertTargetDeviation(double alertTargetDeviation) {
+        this.alertTargetDeviation = alertTargetDeviation;
     }
 }

@@ -3,6 +3,7 @@ package com.dotstar.dstrader.portfolio.orders;
 import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
+import com.dotstar.dstrader.portfolio.model.RunState;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
 import com.dotstar.dstrader.portfolio.utils.TradingHours;
@@ -41,7 +42,7 @@ public class SimpleRebalanceStrategy {
         plan = new Plan();
         double totalMarketValue = portfolio.updateTotalMarketValue();
         for (StockInfo stockInfo : portfolio.getStocks()) {
-            Order order = stockInfo.rebalance(totalMarketValue);
+            Order order = SimpleRebalancingStock.rebalance(stockInfo, totalMarketValue);
             if (order != null) {
                 plan.add(new StockOrder(stockInfo, order));
             }
@@ -53,11 +54,11 @@ public class SimpleRebalanceStrategy {
     public Plan runStrategy() throws InvalidOrderQuantityException, RunnableException, OrderIdException,
             HasOpenOrderException, InvalidOrderActionException, InsufficientCashException, MarketIsClosedException {
         ordersPlacedCount = 0;
-        log.debug("Cycle day: " + portfolio.cycleDay());
-        RunReport.log.info("Cycle day: " + portfolio.cycleDay());
+        RunState runState = portfolio.getRunState();
+        RunReport.log.info("Cycle day: " + runState.cycleDay());
 
         if (portfolio.shouldValidateTradingHours()) {
-            TradingHours.validateTradingHours(portfolio.getProcessingDateTime());
+            TradingHours.validateTradingHours(runState.getProcessingDateTime());
         }
 
         if (portfolio.needsUpdate()) {
@@ -109,7 +110,7 @@ public class SimpleRebalanceStrategy {
             this.ordersPlacedCount++;
         }
         portfolio.updateTotalMarketValue();
-        portfolio.setLastRebalance(portfolio.getProcessingDateTime().toLocalDate());
+        portfolio.getRunState().rebalance();
         portfolio.printBasics(Level.DEBUG);
     }
 

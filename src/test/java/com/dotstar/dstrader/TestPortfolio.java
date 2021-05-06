@@ -5,6 +5,7 @@ import com.dotstar.dstrader.portfolio.exceptions.ConfigurationException;
 import com.dotstar.dstrader.portfolio.exceptions.MissingSymbolException;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
+import com.dotstar.dstrader.portfolio.model.RunState;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
 import org.testng.Assert;
@@ -46,7 +47,7 @@ public class TestPortfolio {
 
         Assert.assertEquals(p.getCashReserveTarget(), cashReserveTarget);
         Assert.assertEquals(p.getCashTarget(), cashTarget);
-        Assert.assertEquals(p.getRebalancePeriod(), rebalancePeriod);
+        Assert.assertEquals(p.getRunState().getRebalancePeriod(), rebalancePeriod);
 
         for (Object[] stock : stocks) {
             String symbol = (String) stock[0];
@@ -79,38 +80,6 @@ public class TestPortfolio {
         p.afterLoad();
     }
 
-    @DataProvider(name="dates")
-    public Object[][] dpDates() {
-        return new Object[][]{
-                //  {symb, tgt%, devi},  total, totcost
-                {15, "2021-01-02", "2021-01-16"},
-                {15, "2021-01-05", "2021-01-16"},
-                {15, "2021-01-16", "2021-01-31"},
-                {15, "2021-01-17", "2021-01-31"},
-                {15, "2021-01-31", "2021-02-15"},
-                {15, "2021-02-01", "2021-02-15"},
-                {180, "2020-12-29", "2021-01-01"},
-                {180, "2021-01-01", "2021-06-30"},
-                {180, "2021-01-02", "2021-06-30"},
-                {180, "2021-06-29", "2021-06-30"},
-                {180, "2021-06-30", "2021-12-27"},
-                {180, "2021-07-01", "2021-12-27"},
-                {180, "2021-12-26", "2021-12-27"},
-                {180, "2021-12-27", "2022-01-01"},
-                {180, "2021-12-28", "2022-01-01"},
-        };
-    }
-
-    @Test(dataProvider = "dates")
-    public void testNextRebalance(int rebalancePeriod, String lastRebalance, String expected) {
-        Portfolio p = new Portfolio();
-        p.setRebalancePeriod(rebalancePeriod);
-
-        p.setLastRebalance(LocalDate.parse(lastRebalance));
-        p.calculateNextUpdate();
-        Assert.assertEquals(PortfolioUtils.dateDashFormatter.format(p.getNextUpdate()), expected);
-    }
-
     public void testSave() throws Exception {
         String filename = "testSave.json";
         PortfolioUtils.writeToOut(filename, "{\"cashTarget\":0.6}", true);
@@ -128,16 +97,86 @@ public class TestPortfolio {
 
     }
 
-    public void testCycleDay() throws ConfigurationException, IOException, MissingSymbolException, URISyntaxException, CannotCreateStockInfo {
-        Portfolio portfolio = Portfolio.createPortfolio(PortfolioUtils.resourcePath("portfolio1.json"));
-        portfolio.cycleDay();
-        LocalDate date = LocalDate.of(2000,03, 31);
-        portfolio.setNextUpdate(date);
-        portfolio.cycleDay();
-        LocalDateTime datetime = LocalDate.of(2000,04, 2).atTime(10,0);
+    public void testStateFiles() throws Exception {
+        PortfolioManager portfolioManager1 = new PortfolioManager("portfolios/portfolio_growth_simple.json");
+        String fileName = "testStateFiles.state";
+        RunState runState = portfolioManager1.getPortfolio().getRunState();
 
-        // throwed exception
-        portfolio.setProcessingDateTime(datetime);
-        portfolio.cycleDay();
+        LocalDateTime nowDT = LocalDateTime.now();
+        LocalDate nowD = LocalDate.now();
+
+        runState.setRebalancePeriod(11);
+        runState.setLastRebalance(nowD.minusDays(2));
+        runState.setProcessingDateTime(nowDT);
+        runState.calculateNextUpdate();
+
+        portfolioManager1.exportState(fileName);
+
+        PortfolioManager portfolioManager2 = new PortfolioManager("portfolios/portfolio_growth_simple.json");
+        portfolioManager2.restoreState(fileName);
+        RunState runState2 = portfolioManager2.getPortfolio().getRunState();
+        runState2.calculateNextUpdate();
+        Assert.assertEquals(runState2.getLastRebalance(), runState.getLastRebalance());
+        Assert.assertEquals(runState2.getNextUpdate().format(PortfolioUtils.dateDashFormatter),
+                runState.getNextUpdate().format(PortfolioUtils.dateDashFormatter));
+        Assert.assertEquals(runState2.getProcessingDateTimeString(), runState.getProcessingDateTimeString());
+        Assert.assertEquals(runState2.getRebalancePeriod(), runState.getRebalancePeriod());
     }
+
+    public void testSomethigIsWrong() {
+        boolean ret;
+
+        Portfolio p = new Portfolio();
+        RunState runState = p.getRunState();
+
+        LocalDateTime nowDT = LocalDateTime.now();
+        LocalDate nowD = LocalDate.now();
+
+        int days=10;
+        runState.setRebalancePeriod(1); // doesnt matter
+        runState.setLastRebalance(nowD.minusDays(days));
+        runState.setProcessingDateTime(nowDT);
+        p.setAlertTargetDeviation(0.1);
+        p.setCashValue(1000);
+
+        p.setCashTarget(0.1);
+        ret = p.validateRebalance();
+        Assert.assertFalse(ret);
+
+        p.setCashTarget(1);
+        ret = p.validateRebalance();
+        Assert.assertTrue(ret);
+
+        p.setCashTarget(0.9);
+        ret = p.validateRebalance();
+        Assert.assertTrue(ret);
+
+        runState.setLastRebalance(nowD.minusDays(days+1));
+        p.setCashTarget(0.1);
+        ret = p.validateRebalance();
+        Assert.assertTrue(ret);
+
+        runState.setLastRebalance(nowD.minusDays(days));
+        p.setCashTarget(0.89);
+        ret = p.validateRebalance();
+        Assert.assertFalse(ret);
+
+        // lets reset
+        p.setCashTarget(0.9);
+        p.setCashValue(900);
+        StockInfo stockInfo = TestUtils.createStockInfo("IAU");
+        stockInfo.setPosition(10);
+        stockInfo.setPrice(10);
+        stockInfo.setTargetShare(0.1);
+        p.add(stockInfo);
+        ret = p.validateRebalance();
+        Assert.assertTrue(ret);
+
+        p.setCashValue(960);
+        stockInfo.setPosition(10);
+        stockInfo.setPrice(4);
+        ret = p.validateRebalance();
+        Assert.assertFalse(ret);
+    }
+
 }

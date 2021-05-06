@@ -7,19 +7,12 @@ import org.apache.logging.log4j.Logger;
 public class PortfolioConfig {
     protected double cashReserveTarget;
     protected double cashTarget;
-    private int rebalancePeriod;
-    private boolean validateTradingHours = true;
+    protected RunState runState = new RunState();
+
+    private transient boolean validateTradingHours = true;
 
     static final Logger log = LogManager.getLogger("PortfolioConfig");
     private String tag;
-
-    public int getRebalancePeriod() {
-        return rebalancePeriod;
-    }
-
-    public void setRebalancePeriod(int rebalancePeriod) {
-        this.rebalancePeriod = rebalancePeriod;
-    }
 
     public double getCashReserveTarget() {
         return cashReserveTarget;
@@ -36,11 +29,7 @@ public class PortfolioConfig {
             throw new ConfigurationException("Cash reserve (" + cashReserveTarget + ") must be smaller than cash target: " + cashTarget);
         }
 
-        if (rebalancePeriod > 185) {
-            log.error("Rebalance period must be less than 185 days: " + rebalancePeriod);
-            throw new ConfigurationException("Rebalance period must be less than 185 days: " + rebalancePeriod);
-        }
-
+        runState.validate();
     }
 
     public double getCashTarget() {
@@ -70,5 +59,10 @@ public class PortfolioConfig {
 
     public void setValidateTradingHours(boolean validateTradingHours) {
         this.validateTradingHours = validateTradingHours;
+    }
+
+    public void setRunState(RunState runState) {
+        this.runState = runState;
+        runState.calculateNextUpdate();
     }
 }

@@ -2,6 +2,7 @@ package com.dotstar.dstrader;
 
 import com.dotstar.dstrader.portfolio.*;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
+import com.dotstar.dstrader.portfolio.model.RunState;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.orders.*;
 import com.ib.client.Order;
@@ -22,18 +23,6 @@ public class TestSimpleRebalanceStrategy {
                 {    1, false},
                 {   -1, true},
         };
-    }
-
-    @Test(dataProvider = "isDue")
-    public void testIsDue(int days, boolean expected) {
-        LocalDateTime today = LocalDateTime.parse("2021-01-01 10:00:00");
-        LocalDate dt = today.toLocalDate().plusDays(days);
-        Portfolio p = new Portfolio();
-        p.setRebalancePeriod(10);
-        p.setLastRebalance(dt);
-        p.setProcessingDateTime(today);
-        p.calculateNextUpdate();
-        Assert.assertEquals(p.isDueByDate(), expected);
     }
 
     @DataProvider(name="needsUpdate")
@@ -63,12 +52,13 @@ public class TestSimpleRebalanceStrategy {
                 .price(marketValue)
                 .build();
         p.add(si);
-        p.setRebalancePeriod(10);
-        p.setLastRebalance(dt);
-        p.setProcessingDateTime(today);
-        p.calculateNextUpdate();
+        RunState runState = p.getRunState();
+        runState.setRebalancePeriod(10);
+        runState.setLastRebalance(dt);
+        runState.setProcessingDateTime(today);
+        runState.calculateNextUpdate();
         Assert.assertEquals(si.getMarketValue(), marketValue);
-        Assert.assertEquals(p.isDueByDate(), isDue);
+        Assert.assertEquals(runState.isDueByDate(), isDue);
         Assert.assertEquals(si.needsRebalance(), rebalance);
         Assert.assertEquals(p.needsUpdate(), expected);
     }
@@ -93,8 +83,8 @@ public class TestSimpleRebalanceStrategy {
         LocalDate dt = LocalDate.now().plusDays(-1);
         PortfolioManager pm = new PortfolioManager();
         Portfolio p = pm.getPortfolio();
-        p.setRebalancePeriod(10);
-        p.setLastRebalance(dt);
+        p.getRunState().setRebalancePeriod(10);
+        p.getRunState().setLastRebalance(dt);
         double allMktValue = createStocks(stocks, p);
 
         p.setCashValue(totalMarketValue-allMktValue);
@@ -234,12 +224,14 @@ public class TestSimpleRebalanceStrategy {
 
         PortfolioManager portfolioManager = new PortfolioManager();
         Portfolio portfolio = portfolioManager.getPortfolio();
-        portfolio.setProcessingDateTime(dt);
-        portfolio.setRebalancePeriod(10);
+
+        portfolio.getRunState().setProcessingDateTime(dt);
+        portfolio.getRunState().setLastRebalance(dt.toLocalDate());
+        portfolio.getRunState().setRebalancePeriod(10);
+
         portfolio.setCashValue(totalCash);
         portfolio.setCashTarget(cashReserveTarget);
         portfolio.setCashReserveTarget(cashReserveTarget);
-        portfolio.setLastRebalance(dt.toLocalDate());
         Plan plan = createPlan(stocks, portfolio);
 
         SimpleRebalanceStrategy am = portfolioManager.getAdjustmentManager();

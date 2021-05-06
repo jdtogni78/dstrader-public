@@ -22,26 +22,26 @@ import java.util.Map;
 @NoArgsConstructor
 @AllArgsConstructor
 public class StockInfo {
-    static final Logger log = LogManager.getLogger("StockInfo");
+    protected static final Logger log = LogManager.getLogger("StockInfo");
 
     private transient Contract contract;
-    private transient Portfolio portfolio;
+    protected transient Portfolio portfolio;
 
     private static int nextId = 100;
     @Builder.Default
     private int id = nextId++;
 
     private String symbol;
-    private Types.SecType type;
+    protected Types.SecType type;
     private double position;
-    private double price;
+    protected double price;
     private TickType priceType;
 
-    private double targetShare;
+    protected double targetShare;
     private double deviationTrigger;
 
     @Builder.Default
-    private double multiplier = 1.0;
+    protected double multiplier = 1.0;
 
     @Builder.Default
     Map<Integer, Double> priceInfo = new HashMap<>();
@@ -110,40 +110,12 @@ public class StockInfo {
         log.debug(PortfolioUtils.jsonString(this));
         if (isHigh || isLow) {
             log.info("needsRebalance "+symbol+
-                    (portfolio != null?" cycleDay=" +portfolio.cycleDay():"") +
+                    (portfolio != null?" cycleDay=" +portfolio.getRunState().cycleDay():"") +
                     " cur="+curShare+" low="+low+" isLow="+isLow+" high="+high+" isHigh="+ isHigh);
         }
         RunReport.log.info(symbol + " value=" + getMarketValue() + " currentShare="+curShare+" (low="+low+", high="+high+")"
                 + (isHigh || isLow? " NEEDS REBALANCE":""));
         return isLow || isHigh;
-    }
-
-    public Order rebalance(double totalMarketValue) {
-        double targetValue = targetShare * totalMarketValue;
-        double change = targetValue - getMarketValue();
-        int quantity = (int) Math.round(change/price);
-        log.debug("rebalance mktVal="+getMarketValue()+" tgtVal="+targetValue+" change="+change+" price="+price+
-                " multiplier="+multiplier+" qty="+quantity);
-
-        if (quantity == 0) { return null; }
-
-        Order order = new Order();
-        order.action(change > 0 ? Types.Action.BUY : Types.Action.SELL);
-        order.orderType("MKT");
-
-        // enforce orders execute while the information is fresh
-        if (type == Types.SecType.FUND) {
-            order.tif(Types.TimeInForce.GTD);
-//            // TODO Test order on friday
-            LocalDateTime date = LocalDateTime.from(portfolio.getProcessingDateTime().plusDays(2));
-            order.goodTillDate(PortfolioUtils.dateTimeFormatter.format(date));
-        } else {
-            order.tif(Types.TimeInForce.DAY);
-        }
-        order.totalQuantity(Math.abs(quantity));
-        // TODO: Set limits on order values?
-
-        return order;
     }
 
     public void afterLoad() throws CannotCreateStockInfo {

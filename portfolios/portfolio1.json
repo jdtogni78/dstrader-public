@@ -5,5 +5,7 @@
   ],
   "cashTarget":  0.50,
   "cashReserveTarget": 0.02,
-  "rebalancePeriod": 185
+  "runState": {
+    "rebalancePeriod": 185
+  }
 }

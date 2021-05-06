@@ -1,19 +1,11 @@
 {
   "stocks" : [
-    {
-      "symbol": "SPXL",
-      "type": "STK",
-      "targetShare": 0.40,
-      "deviationTrigger": 0.10
-    },
-    {
-      "symbol": "IAU",
-      "type": "STK",
-      "targetShare": 0.10,
-      "deviationTrigger": 0.05
-    }
+    { "symbol": "SPXL", "type": "STK", "targetShare": 0.40, "deviationTrigger": 0.10 },
+    { "symbol": "IAU", "type": "STK", "targetShare": 0.10, "deviationTrigger": 0.05 }
   ],
   "cashTarget":  0.50,
   "cashReserveTarget": 0.02,
-  "rebalancePeriod": 30
+  "runState": {
+    "rebalancePeriod": 30
+  }
 }

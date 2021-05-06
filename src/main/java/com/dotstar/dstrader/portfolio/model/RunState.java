@@ -1,0 +1,153 @@
+package com.dotstar.dstrader.portfolio.model;
+
+import com.dotstar.dstrader.RunReport;
+import com.dotstar.dstrader.portfolio.exceptions.ConfigurationException;
+import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
+import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+import static java.time.temporal.ChronoUnit.DAYS;
+
+public class RunState {
+    static Logger log = LogManager.getLogger("RunState");
+
+    protected String lastRebalance = "2000-01-01";
+    protected transient LocalDate nextUpdate;
+    private transient LocalDateTime processingDateTime;
+    private String processingDateTimeString;
+
+    private int rebalancePeriod;
+    private final int recencyThreshold = 10;
+
+    public int getRebalancePeriod() {
+        return rebalancePeriod;
+    }
+
+    public void setRebalancePeriod(int rebalancePeriod) {
+        this.rebalancePeriod = rebalancePeriod;
+    }
+
+    public String getLastRebalance() {
+        return lastRebalance;
+    }
+    public LocalDate getLastRebalanceAsDate() {
+        return LocalDate.parse(this.lastRebalance, PortfolioUtils.dateDashFormatter);
+    }
+
+    public void setLastRebalance(LocalDate date) {
+        if (date != null) {
+            setLastRebalance(PortfolioUtils.dateDashFormatter.format(date));
+        } else {
+            lastRebalance = null;
+        }
+        calculateNextUpdate();
+    }
+
+    public void setLastRebalance(String lastRebalance) {
+        this.lastRebalance = lastRebalance;
+        calculateNextUpdate();
+    }
+
+
+    public void setProcessingDateTime(LocalDateTime processingDateTime) {
+        this.processingDateTime = processingDateTime;
+        if (processingDateTime != null) {
+            processingDateTimeString = PortfolioUtils.dateDashFormatter.format(processingDateTime);
+        }
+    }
+
+    public LocalDateTime getProcessingDateTime() {
+        if (processingDateTime == null && processingDateTimeString != null) {
+            processingDateTime = LocalDateTime.parse(processingDateTimeString, PortfolioUtils.dateTimeDashFormatter);
+        }
+        return processingDateTime;
+    }
+
+    public String getProcessingDateTimeString() {
+        return processingDateTimeString;
+    }
+
+    public synchronized void setNextUpdate(LocalDate nextUpdate) {
+        this.nextUpdate = nextUpdate;
+    }
+
+    public LocalDate getNextUpdate() {
+        return nextUpdate;
+    }
+
+
+    public void calculateNextUpdate() {
+        // TODO Test null lastRebalance
+        if (lastRebalance != null) {
+            LocalDate lastRebalance = getLastRebalanceAsDate();
+            LocalDate newYear = LocalDate.ofYearDay(lastRebalance.getYear(), 1);
+
+            int doy = (int) DAYS.between(newYear, lastRebalance);
+            int rem = doy % rebalancePeriod;
+            int left = rebalancePeriod - rem;
+            setNextUpdate(lastRebalance.plusDays(left));
+
+            if (getNextUpdate().getYear() > lastRebalance.getYear()) { // force jan 1st
+                setNextUpdate(LocalDate.ofYearDay(getNextUpdate().getYear(), 1));
+            }
+        } else {
+            setNextUpdate(processingDateTime.toLocalDate());
+        }
+    }
+
+    public long cycleDay() {
+        log.debug(getProcessingDateTime());
+        log.debug(getNextUpdate());
+        if (getProcessingDateTime() != null && getNextUpdate() != null) {
+            return DAYS.between(getProcessingDateTime().toLocalDate(), getNextUpdate());
+        }
+        return 0;
+    }
+
+    public boolean isDueByDate() {
+        boolean isDue = getProcessingDateTime().toLocalDate().compareTo(getNextUpdate()) >= 0;
+        if (isDue) {
+            log.info("isDueByDate " + getNextUpdate() + " processingDate " + getProcessingDateTime() + " " + isDue);
+        }
+        RunReport.log.info("isDueByDate nextUpdate=" + getNextUpdate() + " processingDate=" + getProcessingDateTime() +
+                (isDue? " IS DUE": " NOT YET"));
+        return isDue;
+    }
+
+    public void printBasics(Level level) {
+        log.log(level, " nextUpdate=" + nextUpdate + " proc=" + processingDateTimeString);
+    }
+
+    public void report() {
+        RunReport.log.info("nextUpdate=" + nextUpdate);
+        RunReport.log.info("processingDate=" + processingDateTimeString);
+        RunReport.log.info("lastRebalance=" + lastRebalance);
+    }
+
+    public void restoreClone(RunState runState) {
+        runState.nextUpdate = this.nextUpdate;
+        runState.processingDateTime = this.processingDateTime;
+    }
+
+    public void rebalance() {
+        setLastRebalance(getProcessingDateTime().toLocalDate());
+    }
+
+    public void validate() throws ConfigurationException {
+        if (rebalancePeriod > 185) {
+            log.error("Rebalance period must be less than 185 days: " + rebalancePeriod);
+            throw new ConfigurationException("Rebalance period must be less than 185 days: " + rebalancePeriod);
+        }
+    }
+
+    public boolean isRebalancedRecently() {
+        long diff = DAYS.between(getLastRebalanceAsDate(), getProcessingDateTime().toLocalDate());
+        boolean ret = diff <= recencyThreshold;
+        log.debug("isRebalancedRecently diff=" + diff + " >> " + ret);
+        return ret;
+    }
+}
