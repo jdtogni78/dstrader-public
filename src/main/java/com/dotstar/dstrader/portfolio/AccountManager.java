@@ -27,18 +27,18 @@ public class AccountManager {
     }
 
     public void updateCurrentAccount() throws RunnableException, IncompleteAccountException {
-        RunReport.log.info("updateCurrentAccount");
+        RunReport.log.info("updateCurrentAccount start");
         accountComplete = false;
         BooleanSupplier cond = () -> (isAccountComplete());
         RunnableWithException start = () -> {startUpdateCurrentAccount();};
         PortfolioUtils.waitAndRetry(cond, start);
 
         if (!isAccountComplete()) {
-            RunReport.log.error("updateCurrentAccount");
+            RunReport.log.error("updateCurrentAccount incomplete");
             log.debug(portfolio.jsonStocks());
             throw new IncompleteAccountException("updateCurrentAccount");
         } else {
-            RunReport.log.info("updateCurrentAccount ok");
+            RunReport.log.info("updateCurrentAccount end");
         }
     }
 
@@ -120,8 +120,14 @@ public class AccountManager {
     }
 
     public void accountDownloadEnd(String accountName) {
-        log.debug("Account download finished: "+accountName+"\n");
+        log.debug("Account download finished: "+accountName);
         accountComplete = true;
+    }
+
+    public void updateAccountTime(String timeStamp) {
+        log.debug("Account time: "+timeStamp);
+        accountComplete = true;
+        stopUpdateCurrentAccount();
     }
 
     public synchronized void managedAccounts(String accountsList) {

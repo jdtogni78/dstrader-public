@@ -127,6 +127,8 @@ public class SimpleWrapper implements EWrapper {
 		RunReport.log.error(str);
 	}
 
+	// grep ERR tws.log | sed -e 's/.*ERROR/ERROR/' -e 's/\(.*connection is \S+:\).*/\1/'| sort -u
+// - ERR-ID -1, 2107, HMDS data farm connection is inactive but should be available upon demand.ushmds
 // - ERR-ID -1, 2104, Market data farm connection is OK:xxx
 // - ERR-ID -1, 2105, HMDS data farm connection is broken:xxx
 // - ERR-ID -1, 2106, HMDS data farm connection is OK:xxx
@@ -135,22 +137,24 @@ public class SimpleWrapper implements EWrapper {
 // - ERR-ID -1, 2158, Sec-def data farm connection is OK:xxx
 // - ERR-ID -1, 502, Couldn't connect to TWS. Confirm that "Enable ActiveX and Socket Clients" is enabled and connection port is the same as "Socket Port" on the TWS "Edit->Global Configuration...->API->Settings" menu. Live Trading ports: TWS: 7496; IB Gateway: 4001. Simulated Trading ports for new installations of version 954.1 or newer: TWS: 7497; IB Gateway: 4002
 // - ERR-ID -1, 504, Not connected
-// - ERR-ID (order #), 399, Order Message:
+// - ERR-ID XX, 201, Order rejected - reason:The account does not have trading permissions for this product.  Please visit the Trading Access section of Account Management to review or request trading permissions.
+// - ERR-ID XX, 399, Order Message:
 	// TODO Did not get message about FTBFX trading permissions error
 	public void error(int id, int errorCode, String errorMsg) {
 		switch (errorCode) {
 			case 502, 504:
-				// expected, connection related
-			case 399:
+				// connection related
+			case 2104, 2105, 2106, 2119, 2157, 2158:
+				// market data related
+				log.error("ERR-ID " + id + ", " + errorCode + ", " + errorMsg);
+				break;
+			case 399, 201:
 				// order related
 			default:
 				log.error("ERR-ID " + id + ", " + errorCode + ", " + errorMsg);
 				RunReport.log.error("Error id=" + id + " code=" + errorCode + " msg=" + errorMsg);
 				PortfolioManager.mainPortfolioManager().error(id, errorCode, errorMsg);
 				break;
-			case 2104, 2105, 2106, 2119, 2157, 2158:
-				// ignore, market data
-				log.error("ERR-ID " + id + ", " + errorCode + ", " + errorMsg);
 		}
 	}
 
@@ -229,6 +233,7 @@ public class SimpleWrapper implements EWrapper {
 
 	public void updateAccountTime(String timeStamp) {
 		logIn("updateAccountTime");
+		PortfolioManager.mainPortfolioManager().accountManager().updateAccountTime(timeStamp);
 	}
 
 	public void accountDownloadEnd(String accountName) {

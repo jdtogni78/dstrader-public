@@ -2,7 +2,6 @@ package com.dotstar.dstrader;
 
 import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.exceptions.*;
-import com.dotstar.dstrader.portfolio.model.RunState;
 import com.dotstar.dstrader.portfolio.orders.OrderStatusController;
 import com.dotstar.dstrader.portfolio.orders.Plan;
 import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
@@ -13,6 +12,7 @@ import org.apache.logging.log4j.Logger;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 public class DailyRun {
@@ -30,7 +30,11 @@ public class DailyRun {
             String base = PortfolioUtils.outPath(nameOnly).toString();
 
             String stateFileName = base + ".state";
-            String beforeFileName = nameOnly.toString() + ".before";
+            String datedName = nameOnly + LocalDate.now().format(PortfolioUtils.dateDashFormatter) + ".";
+            String beforeCSVFileName = datedName + ".before.csv";
+            String beforeJsonFileName = datedName + ".before.json";
+            String afterCSVFileName = datedName + ".after.csv";
+            String afterJsonFileName = datedName + ".after.json";
 
             if (args.length > 1) {
                 int port = Integer.parseInt(args[1]);
@@ -41,7 +45,9 @@ public class DailyRun {
                 validateHours = Boolean.parseBoolean(args[2]);
             }
 
-            runDailyLoop(fileName, stateFileName, beforeFileName, validateHours);
+            runDailyLoop(fileName, stateFileName,
+                    beforeCSVFileName, beforeJsonFileName,
+                    afterCSVFileName, afterJsonFileName, validateHours);
         } catch (Exception e) {
             e.printStackTrace();
             RunReport.log.error(e.getMessage(), e);
@@ -51,7 +57,9 @@ public class DailyRun {
         RunReport.log.info("End of daily run");
     }
 
-    private static void runDailyLoop(String fileName, String stateFileName, String beforeFileName, boolean validateHours)
+    private static void runDailyLoop(String fileName, String stateFileName,
+                                     String beforeCSVFileName, String beforeJsonFileName,
+                                     String afterCSVFileName, String afterJsonFileName, boolean validateHours)
             throws ConfigurationException, IOException, MissingSymbolException, CannotCreateStockInfo, RunnableException,
             NoAccountException, IncompleteAccountException, NoPriceException, URISyntaxException,
             InvalidOrderQuantityException, OrderIdException, HasOpenOrderException, InvalidOrderActionException,
@@ -76,15 +84,22 @@ public class DailyRun {
         portfolioManager.priceUpdateManager().updateMissingPrices();
 
         portfolioManager.getPortfolio().report();
-        portfolioManager.getPortfolio().exportAsCSVToOut(beforeFileName);
+        portfolioManager.getPortfolio().exportAsCSVToOut(beforeCSVFileName);
+        portfolioManager.getPortfolio().exportAsJsonToOut(beforeJsonFileName);
 
-        portfolioManager.getPortfolio().validateRebalance();
+        if (!portfolioManager.getPortfolio().validateRebalance()) {
+            RunReport.log.error("PORTFOLIO IS TOO DISTANT FROM TARGET TOO SOON");
+        }
 
         SimpleRebalanceStrategy am = portfolioManager.getAdjustmentManager();
         Plan plan = am.runStrategy();
 
         portfolioManager.exportState(stateFileName);
         OrderStatusController.getMain().report(plan);
+
+        portfolioManager.accountManager().updateCurrentAccount();
+        portfolioManager.getPortfolio().exportAsCSVToOut(afterCSVFileName);
+        portfolioManager.getPortfolio().exportAsJsonToOut(afterJsonFileName);
 
         if (portfolioManager.errorCount() > 0) {
             RunReport.log.error("Finished with " + portfolioManager.errorCount() + " errors.");

@@ -276,4 +276,8 @@ public class Portfolio extends PortfolioConfig {
     public void setAlertTargetDeviation(double alertTargetDeviation) {
         this.alertTargetDeviation = alertTargetDeviation;
     }
+
+    public void exportAsJsonToOut(String afterJsonFileName) throws IOException, URISyntaxException {
+        PortfolioUtils.exportAsJSONToOut(afterJsonFileName, this);
+    }
 }
