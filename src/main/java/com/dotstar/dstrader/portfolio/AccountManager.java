@@ -5,13 +5,14 @@ import com.dotstar.dstrader.SimpleWrapper;
 import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
+import com.dotstar.dstrader.portfolio.model.TickType;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.utils.RunnableWithException;
 import com.ib.client.Contract;
-import com.ib.client.Types;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.time.*;
 import java.util.function.BooleanSupplier;
 
 public class AccountManager {
@@ -21,25 +22,30 @@ public class AccountManager {
     private String account;
     private Portfolio portfolio;
     private boolean accountComplete;
+    private transient String accountUpdateTime;
+    private int accountTimeUpdates;
+    private final int maxAccountTimeUpdates = 3;
 
     public AccountManager(Portfolio portfolio) {
         this.portfolio = portfolio;
     }
 
     public void updateCurrentAccount() throws RunnableException, IncompleteAccountException {
-        RunReport.log.info("updateCurrentAccount start");
+        log.info("Requesting account update");
         accountComplete = false;
         BooleanSupplier cond = () -> (isAccountComplete());
         RunnableWithException start = () -> {startUpdateCurrentAccount();};
         PortfolioUtils.waitAndRetry(cond, start);
 
         if (!isAccountComplete()) {
-            RunReport.log.error("updateCurrentAccount incomplete");
+            RunReport.log.error("Account update incomplete");
             log.debug(portfolio.jsonStocks());
-            throw new IncompleteAccountException("updateCurrentAccount");
+            throw new IncompleteAccountException("Account update incomplete");
         } else {
-            RunReport.log.info("updateCurrentAccount end");
+            RunReport.log.info("Account updated");
         }
+        portfolio.updateTotalMarketValue();
+        portfolio.validateCompleteness();
     }
 
     public String getAccount() {
@@ -60,10 +66,13 @@ public class AccountManager {
         if (currency != null && currency.equals("USD")) {
             if (accountName.equals(accountName)) {
                 switch (key) {
-                    case "CashBalance": //TODO VALIDATE THIS IS THE FIELD THAT REPRESENTS MONEY AVAILABLE (SETTLED)
+                    //TODO VALIDATE THIS IS THE FIELD THAT REPRESENTS MONEY AVAILABLE (SETTLED)
+                    case "CashBalance" -> {
                         portfolio.setCashValue(Double.parseDouble(value));
                         log.debug("Cash is " + portfolio.getCashValue());
-                        break;
+                    }
+                    case "NetLiquidation" -> portfolio.setNetLiquidation(Double.parseDouble(value));
+                    case "GrossPositionValue" -> portfolio.setGrossPositionValue(Double.parseDouble(value));
                 }
             }
         }
@@ -83,12 +92,14 @@ public class AccountManager {
             // TODO: Do not update contract as removes exchange...
             stockInfo.setPosition(position);
             stockInfo.setPrice(marketPrice);
+            stockInfo.setPriceType(TickType.LAST_PRICE);
         } else  {
             portfolio.add(stockInfo = StockInfo.builder()
                     .symbol(contract.symbol())
                     .type(contract.secType())
                     .position(position)
                     .price(marketPrice)
+                    .priceType(TickType.LAST_PRICE)
                     .build());
             try {
                 stockInfo.afterLoad();
@@ -113,6 +124,8 @@ public class AccountManager {
         }
         SimpleWrapper.mainClient().reqAccountUpdates(true, account);
         accountComplete = false;
+        accountUpdateTime = null;
+        accountTimeUpdates = maxAccountTimeUpdates;
     }
 
     public void stopUpdateCurrentAccount() {
@@ -120,14 +133,22 @@ public class AccountManager {
     }
 
     public void accountDownloadEnd(String accountName) {
-        log.debug("Account download finished: "+accountName);
+        log.debug("Account download finished: " + accountName + " (" + accountUpdateTime + ")");
         accountComplete = true;
     }
 
     public void updateAccountTime(String timeStamp) {
-        log.debug("Account time: "+timeStamp);
-        accountComplete = true;
-        stopUpdateCurrentAccount();
+        log.debug("Account time: " + timeStamp);
+        // TODO Test accountUpdateFirst
+        // Download end message is unreliable, so lets give up in after a few timeStamps
+        if (accountUpdateTime == null || !accountUpdateTime.equals(timeStamp)) {
+            accountTimeUpdates--;
+        }
+        accountUpdateTime = timeStamp;
+        if (accountTimeUpdates == 0) {
+            accountComplete = true;
+            stopUpdateCurrentAccount();
+        }
     }
 
     public synchronized void managedAccounts(String accountsList) {
@@ -152,4 +173,30 @@ public class AccountManager {
         }
     }
 
+    // Test
+    public void updateCurrentAccountAt(LocalTime when) throws RunnableException {
+        RunnableWithException func = () -> {updateCurrentAccount();};
+        runFuncAt(when, func);
+    }
+
+    public void runFuncAt(LocalTime when, RunnableWithException func) throws RunnableException {
+        log.debug("Sleep until " + when.format(PortfolioUtils.timeFormatter)+ " to get updated account info");
+
+        ZoneId zone = ZoneId.of("America/New_York");
+        ZoneId here = ZoneId.systemDefault();
+
+        ZonedDateTime end = LocalDateTime.of(LocalDate.now(), when).atZone(here);
+        log.debug("updateCurrentAccountAt when " + end.format(PortfolioUtils.dateTimeDashFormatter));
+        ZonedDateTime snapshotTime = null;
+
+        while (snapshotTime == null || end.isAfter(snapshotTime)) {
+            log.debug("updateCurrentAccountAt retry");
+            func.runEx();
+            log.debug("updateCurrentAccountAt " + accountUpdateTime);
+            snapshotTime = LocalDateTime.of(LocalDate.now(),
+                    LocalTime.from(PortfolioUtils.timeFormatter.parse(accountUpdateTime)))
+                    .atZone(zone).withZoneSameInstant(here);
+            log.debug("updateCurrentAccountAt now " + snapshotTime.format(PortfolioUtils.dateTimeDashFormatter));
+        }
+    }
 }

@@ -6,20 +6,26 @@ import com.dotstar.dstrader.portfolio.orders.OrderStatusController;
 import com.dotstar.dstrader.portfolio.orders.Plan;
 import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
+import com.dotstar.dstrader.portfolio.utils.SendMail;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import javax.mail.MessagingException;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 public class DailyRun {
     static Logger log = LogManager.getLogger("DailyRun");
 
     public static void main(String[] args) {
         RunReport.log.info("Starting daily run");
+        String status = "Failed";
+
+        String[] files = null;
         try {
             if (args.length == 0) {
                 log.error("Usage: <portfolio json> <tws port> <opt: validate trading hours (true|false)>");
@@ -30,7 +36,7 @@ public class DailyRun {
             String base = PortfolioUtils.outPath(nameOnly).toString();
 
             String stateFileName = base + ".state";
-            String datedName = nameOnly + LocalDate.now().format(PortfolioUtils.dateDashFormatter) + ".";
+            String datedName = nameOnly + "." + LocalDate.now().format(PortfolioUtils.dateDashFormatter);
             String beforeCSVFileName = datedName + ".before.csv";
             String beforeJsonFileName = datedName + ".before.json";
             String afterCSVFileName = datedName + ".after.csv";
@@ -48,11 +54,24 @@ public class DailyRun {
             runDailyLoop(fileName, stateFileName,
                     beforeCSVFileName, beforeJsonFileName,
                     afterCSVFileName, afterJsonFileName, validateHours);
+
+            status = "Success";
         } catch (Exception e) {
             e.printStackTrace();
             RunReport.log.error(e.getMessage(), e);
+            files = new String[] {"logs/dstrader.log", "logs/tws.log"};
         } finally {
             SimpleWrapper.mainWrapper().disconnect();
+        }
+
+        try {
+            String body = PortfolioUtils.loadFromFile("out/run_report.log");
+            SendMail.sendMail(new String[]{"redacted2@users.noreply"},
+                    "[DSTrader] Daily Run - " + status + " - " +
+                    PortfolioUtils.dateTimeDashFormatter.format(LocalDateTime.now()),
+                    body, files);
+        } catch (MessagingException | IOException e) {
+            e.printStackTrace();
         }
         RunReport.log.info("End of daily run");
     }
@@ -94,10 +113,11 @@ public class DailyRun {
         SimpleRebalanceStrategy am = portfolioManager.getAdjustmentManager();
         Plan plan = am.runStrategy();
 
+        portfolioManager.accountManager().updateCurrentAccountAt(LocalTime.now().plusMinutes(1));
+
         portfolioManager.exportState(stateFileName);
         OrderStatusController.getMain().report(plan);
 
-        portfolioManager.accountManager().updateCurrentAccount();
         portfolioManager.getPortfolio().exportAsCSVToOut(afterCSVFileName);
         portfolioManager.getPortfolio().exportAsJsonToOut(afterJsonFileName);
 

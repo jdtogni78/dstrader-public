@@ -11,6 +11,8 @@ import org.apache.logging.log4j.Logger;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.dotstar.dstrader.portfolio.utils.PortfolioUtils.currenyFormat;
+
 public class StockOrder {
     static final Logger log = LogManager.getLogger("StockOrder");
 
@@ -29,15 +31,15 @@ public class StockOrder {
 
     public void report() {
         StockOrder so = this;
-        RunReport.log.info(
-                "order: " + so.order.orderId() + " " +
-                        "symbol:" + so.stockInfo.getSymbol() + " " +
-                        "action:" + so.order.action() + " " +
-                        "orderType:" + so.order.orderType() + " " +
-                        "quantity:" + so.order.totalQuantity() + " " +
-                        "estimated price:" + so.stockInfo.getPrice() + " " +
-                        (so.stockInfo.getMultiplier()!=1? "multiplier:" + so.stockInfo.getMultiplier() + " ":"") +
-                        "estimated total:" + so.stockInfo.getPriceOf(so.order.totalQuantity()));
+        RunReport.log.info(" " + (so.order.orderId()==0?"":so.order.orderId() + " ") +
+                    so.stockInfo.getSymbol() + " " +
+                    so.order.action() + " " +
+                    so.order.orderType() + " " +
+                    currenyFormat.format(so.order.totalQuantity()) + " " +
+                    "est price: " + currenyFormat.format(so.stockInfo.getPrice()) + " " +
+                    (so.stockInfo.getMultiplier()!=1? "mult:" + so.stockInfo.getMultiplier() + "x ":"") +
+                    "est total: " + currenyFormat.format(so.stockInfo.getPriceOf(so.order.totalQuantity()))
+        );
     }
 
     public void addUpdate(OrderUpdate update) {

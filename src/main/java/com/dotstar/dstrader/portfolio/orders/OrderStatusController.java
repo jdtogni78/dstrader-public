@@ -108,7 +108,6 @@ public class OrderStatusController {
     public void openOrder(int orderId, Contract contract, Order order, OrderState orderState) {
         System.out.println(EWrapperMsgGenerator.openOrder(orderId, contract, order, orderState));
 
-
         OrderUpdate orderUpdate = new OrderUpdate();
         orderUpdate.setOrderId(orderId);
         orderUpdate.setStatus(orderState.status());
@@ -160,7 +159,7 @@ public class OrderStatusController {
             PortfolioUtils.waitResponse(end, orderExecutionTimeout);
         }
         if (!end.getAsBoolean()) {
-            logOrderUpdates(stockOrder.order.orderId());
+            log.debug(logOrderUpdates(stockOrder.order.orderId()));
             return false;
         }
         return true;
@@ -188,23 +187,21 @@ public class OrderStatusController {
     }
 
     public void report(Plan plan) {
-        RunReport.log.info("ORDER STATUS REPORT");
+        RunReport.log.info("### Order Status Report");
         for (StockOrder stockOrder : plan.getOrders()) {
             int orderId = stockOrder.order.orderId();
             String statuses = getAllStatuses(orderId)
                     .map(String::valueOf)
                     .collect(Collectors.joining(","));
-            RunReport.log.info(stockOrder.stockInfo.getSymbol() + " STATUSES: " + statuses);
-            logOrderUpdates(orderId);
+            RunReport.log.info(stockOrder.stockInfo.getSymbol() + " Statuses: " + statuses);
+            RunReport.log.info(logOrderUpdates(orderId));
         }
     }
 
-    private void logOrderUpdates(int orderId) {
-        log.debug(
-                getAllUpdates(orderId)
+    private String logOrderUpdates(int orderId) {
+        return getAllUpdates(orderId)
                 .map(PortfolioUtils::jsonString)
-                .collect(Collectors.joining(System.lineSeparator()))
-        );
+                .collect(Collectors.joining(System.lineSeparator()));
     }
 
     private Stream<OrderStatus> getAllStatuses(int orderId) {

@@ -12,10 +12,11 @@ public class Plan {
     private List<StockOrder> orders = new ArrayList<>();
 
     public void reportPlan() {
-        RunReport.log.info("PLAN REPORT");
+        RunReport.log.info("### Plan Report Start");
         orders.forEach(so -> {
             so.report();
         });
+        RunReport.log.info("### Plan Report End");
     }
 
     public void add(StockOrder stockOrder) {

@@ -7,8 +7,7 @@ import org.testng.Assert;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
+import java.time.*;
 import java.time.format.DateTimeFormatter;
 
 @Test
@@ -102,5 +101,14 @@ public class TestTradingHours {
         TradingHours.validateTradingHours(LocalDateTime.of(2023,12,31,10,0));
         // exception here
         TradingHours.validateTradingHours(LocalDateTime.of(2024,1,1,10,0));
+    }
+
+    public void testTime() {
+        ZoneId zone = ZoneId.of("America/New_York");
+        ZoneId here = ZoneId.systemDefault();
+
+        LocalTime time = LocalTime.parse("10:44");
+        ZonedDateTime nTime = LocalDate.now().atTime(time).atZone(zone).withZoneSameInstant(here);
+        Assert.assertEquals(nTime.getHour(), 7);
     }
 }

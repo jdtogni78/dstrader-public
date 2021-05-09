@@ -5,16 +5,16 @@ import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
 import com.dotstar.dstrader.portfolio.exceptions.NoPortfolioException;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.ib.client.Contract;
-import com.ib.client.Order;
 import com.ib.client.Types;
-import com.ib.contracts.StkContract;
 import lombok.*;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
+
+import static com.dotstar.dstrader.portfolio.utils.PortfolioUtils.currenyFormat;
+import static com.dotstar.dstrader.portfolio.utils.PortfolioUtils.percentFormat;
 
 @Getter
 @Setter
@@ -108,14 +108,21 @@ public class StockInfo {
         boolean isLow  = curShare < low - err;
         boolean isHigh = curShare > high + err;
         log.debug(PortfolioUtils.jsonString(this));
-        if (isHigh || isLow) {
+        boolean ret = isHigh || isLow;
+        if (ret) {
             log.info("needsRebalance "+symbol+
-                    (portfolio != null?" cycleDay=" +portfolio.getRunState().cycleDay():"") +
-                    " cur="+curShare+" low="+low+" isLow="+isLow+" high="+high+" isHigh="+ isHigh);
+                    (portfolio != null?" cycleDay=" + portfolio.getRunState().cycleDay():"") +
+                    " cur=" + percentFormat.format(curShare) +
+                    " low=" + percentFormat.format(low) + " isLow? " + isLow +
+                    " high=" + percentFormat.format(high) + " isHigh? " + isHigh);
         }
-        RunReport.log.info(symbol + " value=" + getMarketValue() + " currentShare="+curShare+" (low="+low+", high="+high+")"
-                + (isHigh || isLow? " NEEDS REBALANCE":""));
-        return isLow || isHigh;
+        RunReport.log.info(symbol +
+                " Value=" + currenyFormat.format(getMarketValue()) +
+                " Share=" + percentFormat.format(curShare) +
+                " (L=" + percentFormat.format(low) +
+                ", H=" + percentFormat.format(high) + ")"
+                + (ret? " Needs re-balance!":""));
+        return ret;
     }
 
     public void afterLoad() throws CannotCreateStockInfo {
@@ -206,19 +213,25 @@ public class StockInfo {
     }
 
     public void report() {
-        RunReport.log.info("symbol=" + symbol + " position=" + position + " price=" + price + " marketValue=" + getMarketValue());
+        StringBuilder stringBuilder = new StringBuilder(symbol +
+                " Pos=" + position +
+                " Price=" + currenyFormat.format(price) +
+                " Market Value=" + currenyFormat.format(getMarketValue()));
         try {
-            RunReport.log.info("currentShare=" + getCurrentShare() + " targetShare=" + targetShare + " deviationTrigger=" + deviationTrigger);
+            stringBuilder.append(" Share=" + percentFormat.format(getCurrentShare()) +
+                    " Target=" + percentFormat.format(targetShare) +
+                    " Dev=" + percentFormat.format(deviationTrigger));
         } catch (Exception e) {
             e.printStackTrace();
         }
 
         if (priceType != TickType.LAST_PRICE) {
-            RunReport.log.info("priceType=" + priceType);
+            stringBuilder.append(" Price Type=" + priceType);
         }
         if (multiplier != 1) {
-            RunReport.log.info("multiplier=" + multiplier);
+            stringBuilder.append(" Mult=" + multiplier + "x");
         }
+        RunReport.log.info(stringBuilder);
     }
 
     public void addPriceInfo(int field, double price) {

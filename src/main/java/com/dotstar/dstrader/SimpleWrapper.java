@@ -168,7 +168,10 @@ public class SimpleWrapper implements EWrapper {
 
 	public void tickPrice(int tickerId, int field, double price, TickAttrib attribs) {
 		logIn("tickPrice");
-		log.debug("tickerId = " + tickerId + ", field = " + field + ", price = " + price + ", attribs = " + attribs);
+		log.debug("tickPrice tickerId = " + tickerId +
+				", field = " + field +
+				", price = " + price +
+				", attribs = " + attribs);
 		PortfolioManager.mainPortfolioManager().priceUpdateManager().tickPrice(tickerId, field, price);
 	}
 
@@ -205,12 +208,27 @@ public class SimpleWrapper implements EWrapper {
 			double avgFillPrice, int permId, int parentId, double lastFillPrice,
 			int clientId, String whyHeld, double mktCapPrice) {
 		logIn("orderStatus");
+		log.debug("orderStatus orderId = " + orderId +
+				", status = " + status +
+				", filled = " + filled +
+				", remaining = " + remaining +
+				", avgFillPrice = " + avgFillPrice +
+				", permId = " + permId +
+				", parentId = " + parentId +
+				", lastFillPrice = " + lastFillPrice +
+				", clientId = " + clientId +
+				", whyHeld = " + whyHeld +
+				", mktCapPrice = " + mktCapPrice);
 		OrderStatusController.getMain().orderStatus(orderId,status,filled,remaining,avgFillPrice,permId,parentId,
 				lastFillPrice,clientId,whyHeld,mktCapPrice);
 	}
 
 	public void openOrder(int orderId, Contract contract, Order order, OrderState orderState) {
 		logIn("openOrder");
+		log.debug("openOrder orderId = " + orderId +
+				", contract = " + contract +
+				", order = " + order +
+				", orderState = " + orderState);
 		OrderStatusController.getMain().openOrder(orderId, contract, order, orderState);
 	}
 
@@ -221,28 +239,43 @@ public class SimpleWrapper implements EWrapper {
 
 	public void updateAccountValue(String key, String value, String currency, String accountName) {
 		logIn("updateAccountValue");
+		log.debug("updateAccountValue key = " + key +
+				", value = " + value +
+				", currency = " + currency +
+				", accountName = " + accountName);
 		PortfolioManager.mainPortfolioManager().accountManager().updateAccountValue(key, value, currency, accountName);
 	}
 
 	public void updatePortfolio(Contract contract, double position, double marketPrice, double marketValue,
 			double averageCost, double unrealizedPNL, double realizedPNL, String accountName) {
 		logIn("updatePortfolio");
+		log.debug("updatePortfolio contract = " + contract +
+				", position = " + position +
+				", marketPrice = " + marketPrice +
+				", marketValue = " + marketValue +
+				", averageCost = " + averageCost +
+				", unrealizedPNL = " + unrealizedPNL +
+				", realizedPNL = " + realizedPNL +
+				", accountName = " + accountName);
 		PortfolioManager.mainPortfolioManager().accountManager().updatePortfolio(contract, position, marketPrice, marketValue, averageCost,
 				unrealizedPNL, realizedPNL, accountName);
 	}
 
 	public void updateAccountTime(String timeStamp) {
 		logIn("updateAccountTime");
+		log.debug("updateAccountTime " + "timeStamp = " + timeStamp);
 		PortfolioManager.mainPortfolioManager().accountManager().updateAccountTime(timeStamp);
 	}
 
 	public void accountDownloadEnd(String accountName) {
 		logIn("accountDownloadEnd");
+		log.debug("accountDownloadEnd " + "accountName = " + accountName);
 		PortfolioManager.mainPortfolioManager().accountManager().accountDownloadEnd(accountName);
 	}
 
 	public void nextValidId(int orderId) {
 		logIn("nextValidId");
+		log.debug("nextValidId " + "orderId = " + orderId);
 		IBOrderExecutor.nextValidId(orderId);
 	}
 
@@ -392,7 +425,6 @@ public class SimpleWrapper implements EWrapper {
 	 * Helpers
 	 *****************************************************************/
 	protected void logIn(String method) {
-		log.debug("[W] > " + method);
 		log.trace(method);
 	}
 

@@ -15,8 +15,10 @@ import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.text.NumberFormat;
 import java.time.format.DateTimeFormatter;
 import java.util.Collections;
+import java.util.Locale;
 import java.util.function.BooleanSupplier;
 
 import static java.lang.Thread.sleep;
@@ -24,10 +26,15 @@ import static java.lang.Thread.sleep;
 public class PortfolioUtils {
     static Logger log = LogManager.getLogger(PortfolioUtils.class.getName());
 
-    public static final DateTimeFormatter dateNumbersOnlyFormatter = DateTimeFormatter.ofPattern("yyyyMMdd");
-    public static final DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd  HH:mm:ss");
-    public static final DateTimeFormatter dateDashFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-    public static final DateTimeFormatter dateTimeDashFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    public static final DateTimeFormatter dateNumbersOnlyFormatter  = DateTimeFormatter.ofPattern("yyyyMMdd");
+    public static final DateTimeFormatter dateTimeFormatter         = DateTimeFormatter.ofPattern("yyyyMMdd  HH:mm:ss");
+    public static final DateTimeFormatter dateDashFormatter         = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+    public static final DateTimeFormatter dateTimeDashFormatter     = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    public static final DateTimeFormatter timeFormatter             = DateTimeFormatter.ofPattern("HH:mm");
+
+    //    private static DecimalFormat df2 = new DecimalFormat("#.##");
+    public static NumberFormat currenyFormat = NumberFormat.getCurrencyInstance(new Locale("en", "US"));
+    public static NumberFormat percentFormat = NumberFormat.getPercentInstance();
 
     private static int timeout = 30*1000;
     private static int retries = 3;
@@ -108,6 +115,15 @@ public class PortfolioUtils {
         T object = gson.fromJson(reader, myClass);
         reader.close();
         return object;
+    }
+
+    public static String loadFromFile(String fileName) throws IOException {
+        File file = new File(fileName);
+        if (!file.exists()) {
+            throw new FileNotFoundException("file not found: " + file.getAbsolutePath());
+        } else {
+            return Files.readString(file.toPath());
+        }
     }
 
     private static void write(String fileName, String content, boolean overwrite) throws IOException {

@@ -179,4 +179,7 @@ public class TestPortfolio {
         Assert.assertFalse(ret);
     }
 
+    public void testCompleteness() {
+        Assert.assertFalse(true);
+    }
 }

@@ -26,10 +26,12 @@ public class PriceUpdateManager {
     public void startUpdateMissingPrices() {
         portfolio.getStocks().forEach(stockInfo -> {
             if (stockInfo.getPrice() == 0) {
-                RunReport.log.info("startUpdateMissingPrices " + stockInfo.getSymbol());
+                RunReport.log.info("Requesting prices for " + stockInfo.getSymbol());
                 SimpleWrapper.mainClient().reqMktData(stockInfo.getId(), stockInfo.getContract(), "", true,
                         false, null);
                 snapshotComplete.remove(stockInfo.getId());
+            } else {
+                log.info("Already have prices for " + stockInfo.getSymbol());
             }
         });
     }
@@ -45,6 +47,7 @@ public class PriceUpdateManager {
             }
         }
 
+        portfolio.updateTotalMarketValue();
         log.debug(portfolio.jsonStocks());
         throw new NoPriceException("updateMissingPrices failed to update prices");
     }

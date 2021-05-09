@@ -100,8 +100,7 @@ public class RunState {
     }
 
     public long cycleDay() {
-        log.debug(getProcessingDateTime());
-        log.debug(getNextUpdate());
+        // TODO Test cycle day more
         if (getProcessingDateTime() != null && getNextUpdate() != null) {
             return DAYS.between(getProcessingDateTime().toLocalDate(), getNextUpdate());
         }
@@ -123,9 +122,9 @@ public class RunState {
     }
 
     public void report() {
-        RunReport.log.info("nextUpdate=" + nextUpdate);
-        RunReport.log.info("processingDate=" + processingDateTimeString);
-        RunReport.log.info("lastRebalance=" + lastRebalance);
+        RunReport.log.info("Next Update=" + nextUpdate);
+        RunReport.log.info("Processing Date=" + processingDateTimeString);
+        RunReport.log.info("Last Rebalance=" + lastRebalance);
     }
 
     public void restoreClone(RunState runState) {

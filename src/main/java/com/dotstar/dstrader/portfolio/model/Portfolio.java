@@ -1,10 +1,7 @@
 package com.dotstar.dstrader.portfolio.model;
 
 import com.dotstar.dstrader.RunReport;
-import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
-import com.dotstar.dstrader.portfolio.exceptions.ConfigurationException;
-import com.dotstar.dstrader.portfolio.exceptions.MissingSymbolException;
-import com.dotstar.dstrader.portfolio.exceptions.NoPortfolioException;
+import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.utils.PortfolioPrinter;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.google.gson.Gson;
@@ -18,6 +15,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import static com.dotstar.dstrader.portfolio.utils.PortfolioUtils.currenyFormat;
+
 public class Portfolio extends PortfolioConfig {
     static Logger log = LogManager.getLogger("Portfolio");
 
@@ -29,6 +28,8 @@ public class Portfolio extends PortfolioConfig {
     private double monthlyDeposit;
     private boolean isSimulation;
     private double alertTargetDeviation = 0.1;
+    private double grossPositionValue;
+    private double netLiquidation;
 
     public double getCashValue() {
         return cashValue;
@@ -119,33 +120,6 @@ public class Portfolio extends PortfolioConfig {
     }
 
 
-    public void printBasics(Level level) {
-        log.log(level, "BASICS cashValue=" + cashValue  +
-                " totalMarketValue=" + totalMarketValue);
-        log.log(level, jsonStocks());
-    }
-
-    public void exportAsCSVToOut(String fileName) throws IOException, URISyntaxException {
-        PortfolioPrinter printer = new PortfolioPrinter();
-        printer.createHeaders(this);
-        printer.createCsv(fileName);
-        printer.createRow(this);
-        printer.flush();
-    }
-
-    public void report() {
-        RunReport.log.info("PORTFOLIO REPORT START");
-        RunReport.log.info("cashValue=" + cashValue);
-//        RunReport.log.info("lastRebalance=" + lastRebalance);
-        RunReport.log.info("totalMarketValue=" + totalMarketValue);
-
-        RunReport.log.info("** RunState");
-        runState.report();
-        RunReport.log.info("** STOCKS");
-        stocks.forEach(StockInfo::report);
-        RunReport.log.info("PORTFOLIO REPORT END");
-    }
-
     public Object clone() throws CloneNotSupportedException {
         Gson gson = new Gson();
         Portfolio portfolio = gson.fromJson(gson.toJson(this), Portfolio.class);
@@ -185,8 +159,13 @@ public class Portfolio extends PortfolioConfig {
 
     public static Portfolio createPortfolio(String fileName) throws MissingSymbolException, ConfigurationException, IOException, CannotCreateStockInfo {
         Portfolio portfolio = PortfolioUtils.loadJsonFromFile(fileName, Portfolio.class);
+        portfolio.setName(fileName);
         portfolio.afterLoad();
         return portfolio;
+    }
+
+    private void setName(String name) {
+        this.name = name;
     }
 
     public String jsonContracts() {
@@ -277,7 +256,69 @@ public class Portfolio extends PortfolioConfig {
         this.alertTargetDeviation = alertTargetDeviation;
     }
 
-    public void exportAsJsonToOut(String afterJsonFileName) throws IOException, URISyntaxException {
-        PortfolioUtils.exportAsJSONToOut(afterJsonFileName, this);
+    public void exportAsJsonToOut(String fileName) throws IOException, URISyntaxException {
+        log.debug("exportAsJsonToOut " + fileName);
+        PortfolioUtils.exportAsJSONToOut(fileName, this);
+    }
+
+    public void printBasics(Level level) {
+        log.log(level, "BASICS cashValue=" + cashValue  +
+                " totalMarketValue=" + totalMarketValue);
+        log.log(level, jsonStocks());
+    }
+
+    public void exportAsCSVToOut(String fileName) throws IOException, URISyntaxException {
+        log.debug("exportAsCSVToOut " + fileName);
+        PortfolioPrinter printer = new PortfolioPrinter();
+        printer.createHeaders(this);
+        printer.createCsv(fileName);
+        printer.createRow(this);
+        printer.flush();
+    }
+
+    public void report() {
+        RunReport.log.info("### Report Portfolio " + name);
+        RunReport.log.info("* Cash Value=" + cashValue);
+        RunReport.log.info("* Total Market Value=" + totalMarketValue);
+
+        RunReport.log.info("## RunState");
+        runState.report();
+        RunReport.log.info("## Positions");
+        stocks.forEach(StockInfo::report);
+        RunReport.log.info("### Report Finished");
+    }
+
+    public void setGrossPositionValue(double value) {
+        this.grossPositionValue = value;
+    }
+
+    public void setNetLiquidation(double netLiquidation) {
+        this.netLiquidation = netLiquidation;
+    }
+
+    public double getNetLiquidation() {
+        return netLiquidation;
+    }
+
+    public void validateCompleteness() throws IncompleteAccountException {
+        double posValue = 0;
+        for (StockInfo stockInfo : stocks) {
+            posValue += stockInfo.getMarketValue();
+        }
+        double err = 0.01;
+        if (Math.abs(posValue - grossPositionValue) > err) {
+            throw new IncompleteAccountException("Calculated positions value (" + currenyFormat.format(posValue) +
+                    ") does not match gross positions value from tws: " + currenyFormat.format(grossPositionValue));
+        } else {
+            log.debug("Calculated positions value (" + currenyFormat.format(posValue) +
+                    ") matches gross positions value from tws: " + currenyFormat.format(grossPositionValue));
+        }
+        if (Math.abs(cashValue + grossPositionValue - netLiquidation) > err) {
+            throw new IncompleteAccountException("Aggregate positions value + cash (" + currenyFormat.format(cashValue + grossPositionValue)+
+                    ") does not match net liquidation: " + currenyFormat.format(netLiquidation));
+        } else {
+            log.debug("Aggregate positions value + cash (" + currenyFormat.format(cashValue + grossPositionValue)+
+                    ") matches net liquidation: " + currenyFormat.format(netLiquidation));
+        }
     }
 }
