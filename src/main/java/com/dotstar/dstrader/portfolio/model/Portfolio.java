@@ -168,6 +168,10 @@ public class Portfolio extends PortfolioConfig {
         this.name = name;
     }
 
+    public String getName() {
+        return name;
+    }
+
     public String jsonContracts() {
         List<String> obj = stocks.stream().map(stockInfo ->
                 stockInfo.getContract().symbol() + " " +

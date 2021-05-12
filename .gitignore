@@ -2,3 +2,4 @@ target/
 out/
 logs/
 sysout*.log
+mail.properties

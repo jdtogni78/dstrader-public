@@ -4,11 +4,13 @@ import com.dotstar.dstrader.RunReport;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.io.FileInputStream;
 import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.Properties;
 
 import javax.activation.DataHandler;
-import javax.activation.DataSource;
 import javax.activation.FileDataSource;
 import javax.mail.BodyPart;
 import javax.mail.Message;
@@ -21,18 +23,21 @@ import javax.mail.internet.*;
 public class SendMail {
     static Logger log = LogManager.getLogger("SendMail");
 
-    private static final String USER_NAME = "redacted1@users.noreply";  // GMail user name (just the part before "@gmail.com")
-    private final String PASSWORD = "6@cJ8#5OqshP29@w"; // GMail password
-
     private final Session session;
     private final MimeMessage message;
+    private final Properties properties;
 
-    public SendMail() {
+    public SendMail() throws IOException, MessagingException {
+        properties = new Properties();
+        InputStream in = new FileInputStream("mail.properties");
+        properties.load(in);
+
         session = getGMailSession();
         message = new MimeMessage(session);
+        message.setFrom(new InternetAddress(properties.getProperty("mail.from")));
     }
 
-    public static void sendMail(String[] to, String subject, String body, String[] filenames) throws MessagingException, FileNotFoundException {
+    public static void sendMail(String[] to, String subject, String body, String[] filenames) throws MessagingException, IOException {
         RunReport.log.info("Sending email: " + subject);
 
         SendMail sendMail = new SendMail();
@@ -42,7 +47,6 @@ public class SendMail {
         addMultipleFiles(multipart, filenames);
 
         Message message = sendMail.getMessage();
-        message.setFrom(new InternetAddress(USER_NAME));
         sendMail.setTo(to);
         message.setSubject(subject);
         message.setContent(multipart);
@@ -50,13 +54,12 @@ public class SendMail {
         sendMail.send(message);
     }
 
-    public static void sendMail(String[] to, String subject, String body) throws MessagingException {
+
+    public static void sendMail(String[] to, String subject, String body) throws MessagingException, IOException {
         RunReport.log.info("Sending email: " + subject);
         SendMail sendMail = new SendMail();
 
-        String from = USER_NAME;
         Message message = sendMail.getMessage();
-        message.setFrom(new InternetAddress(from));
         sendMail.setTo(to);
         message.setSubject(subject);
         message.setText(body);
@@ -96,8 +99,8 @@ public class SendMail {
         Properties props = System.getProperties();
         props.put("mail.smtp.starttls.enable", "true");
         props.put("mail.smtp.host", host);
-        props.put("mail.smtp.user", USER_NAME);
-        props.put("mail.smtp.password", PASSWORD);
+        props.put("mail.smtp.user", properties.getProperty("mail.smtp.user"));
+        props.put("mail.smtp.password", properties.getProperty("mail.smtp.password"));
         props.put("mail.smtp.port", "587");
         props.put("mail.smtp.auth", "true");
         // NOTE: Need to authorize google to use less secure apps
@@ -153,7 +156,7 @@ public class SendMail {
 
             System.out.println("Sent message successfully....");
 
-        } catch (MessagingException | FileNotFoundException e) {
+        } catch (MessagingException | IOException e) {
             throw new RuntimeException(e);
         }
     }

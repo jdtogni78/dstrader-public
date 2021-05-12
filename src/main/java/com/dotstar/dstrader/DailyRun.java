@@ -65,10 +65,11 @@ public class DailyRun {
         }
 
         try {
-            String body = PortfolioUtils.loadFromFile("out/run_report.log");
+            String body = PortfolioUtils.loadFromFile("logs/run_report.log");
             SendMail.sendMail(new String[]{"redacted2@users.noreply"},
                     "[DSTrader] Daily Run - " + status + " - " +
-                    PortfolioUtils.dateTimeDashFormatter.format(LocalDateTime.now()),
+                            PortfolioManager.mainPortfolioManager().getPortfolio().getName() + " - " +
+                            PortfolioUtils.dateTimeDashFormatter.format(LocalDateTime.now()),
                     body, files);
         } catch (MessagingException | IOException e) {
             e.printStackTrace();
