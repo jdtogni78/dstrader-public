@@ -42,7 +42,7 @@ public class AccountManager {
             log.debug(portfolio.jsonStocks());
             throw new IncompleteAccountException("Account update incomplete");
         } else {
-            RunReport.log.info("Account updated");
+            RunReport.log.info("Account " + getAccount() +  " updated");
         }
         portfolio.updateTotalMarketValue();
         portfolio.validateCompleteness();
@@ -163,13 +163,12 @@ public class AccountManager {
             return;
         }
         account=null;
-        RunReport.log.info("updateAccountList");
         PortfolioUtils.waitAndRetry(() -> (getAccount() != null), () -> {SimpleWrapper.mainClient().reqManagedAccts();});
         if (getAccount()==null) {
-            RunReport.log.error("updateAccountList No accounts found");
+            RunReport.log.error("No accounts found");
             throw new NoAccountException("updateAccountList");
         } else {
-            RunReport.log.info("updateAccountList ok");
+            RunReport.log.info("Account list updated");
         }
     }
 

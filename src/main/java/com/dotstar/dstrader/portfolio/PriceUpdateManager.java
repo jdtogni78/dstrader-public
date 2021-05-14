@@ -12,7 +12,10 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public class PriceUpdateManager {
     private Portfolio portfolio;
@@ -41,30 +44,41 @@ public class PriceUpdateManager {
         for (int datatype = 1; datatype < 4; datatype++) {
             SimpleWrapper.mainClient().reqMarketDataType(datatype);
 
-            PortfolioUtils.waitAndRetry(() -> (!haveMissingPrices(false)), () -> {startUpdateMissingPrices();});
-            if (!haveMissingPrices(true)) {
+            PortfolioUtils.waitAndRetry(() -> (!haveMissingPrices()), () -> {startUpdateMissingPrices();});
+
+            reportFoundPrices();
+            portfolio.updateTotalMarketValue();
+            log.debug(portfolio.jsonStocks());
+
+            if (!haveMissingPrices()) {
                 return;
             }
         }
 
-        portfolio.updateTotalMarketValue();
-        log.debug(portfolio.jsonStocks());
         throw new NoPriceException("updateMissingPrices failed to update prices");
     }
 
-    private boolean haveMissingPrices(boolean report) {
-        boolean missing = false;
-        for (StockInfo stockInfo : portfolio.getStocks()) {
-            missing |= (stockInfo.getPrice() == 0);
-            if (report) {
-                if (missing) {
-                    RunReport.log.error("No prices found for " + stockInfo.getSymbol());
-                } else {
-                    RunReport.log.info("Found prices for " + stockInfo.getSymbol());
-                }
-            }
+    private boolean haveMissingPrices() {
+        Stream<String> missing = portfolio.getStocks().stream()
+                .filter(stockInfo -> stockInfo.getPrice() == 0)
+                .map(StockInfo::getSymbol);
+        return missing.count() > 0;
+    }
+
+    private void reportFoundPrices() {
+        Stream<String> missing = portfolio.getStocks().stream()
+                .filter(stockInfo -> stockInfo.getPrice() == 0)
+                .map(StockInfo::getSymbol);
+        if (missing.count() > 0) {
+            RunReport.log.error("Missing prices for " + missing.collect(Collectors.joining(",")));
         }
-        return missing;
+
+        Stream<String> having = portfolio.getStocks().stream()
+                .filter(stockInfo -> stockInfo.getPrice() == 0)
+                .map(StockInfo::getSymbol);
+        if (having.count() > 0) {
+            RunReport.log.error("Have prices for " + having.collect(Collectors.joining(",")));
+        }
     }
 
     public synchronized void tickPrice(int tickerId, int field, double price) {

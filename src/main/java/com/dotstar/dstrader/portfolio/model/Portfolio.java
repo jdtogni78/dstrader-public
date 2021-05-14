@@ -282,8 +282,8 @@ public class Portfolio extends PortfolioConfig {
 
     public void report() {
         RunReport.log.info("### Report Portfolio " + name);
-        RunReport.log.info("* Cash Value=" + cashValue);
-        RunReport.log.info("* Total Market Value=" + totalMarketValue);
+        RunReport.log.info("* Cash Value=" + currenyFormat.format(cashValue));
+        RunReport.log.info("* Total Market Value=" + currenyFormat.format(totalMarketValue));
 
         RunReport.log.info("## RunState");
         runState.report();

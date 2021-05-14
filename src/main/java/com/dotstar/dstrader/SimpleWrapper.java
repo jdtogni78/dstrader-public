@@ -668,7 +668,7 @@ public class SimpleWrapper implements EWrapper {
 			RunReport.log.error("connect: Failed to connect");
 			throw new ConnectionException("Cannot connect");
 		} else {
-			RunReport.log.info("connected");
+			RunReport.log.info("Connected to TWS");
 		}
 	}
 }
