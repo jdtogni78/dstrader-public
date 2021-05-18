@@ -7,9 +7,11 @@ import com.dotstar.dstrader.portfolio.history.HistoryManager;
 import com.dotstar.dstrader.portfolio.history.PortfolioHistory;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.testng.Assert;
 import org.testng.annotations.Test;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Test
 public class TestHistoryManager {
@@ -17,23 +19,23 @@ public class TestHistoryManager {
 
     public void testSimpleHistory() throws Exception {
         PortfolioHistory ph = TestUtils.createSampleHistory();
-        String filename = "testSimpleHistory.json";
+        String filename = "testSimpleHistory.json" ;
         PortfolioUtils.exportAsJSONToOut(filename, ph);
         TestUtils.compareResourceToOutFile(filename);
     }
 
     public void testHistoricalRun() throws Exception {
-        PortfolioManager portfolioManager = new PortfolioManager("portfolio1.json");
+        PortfolioManager portfolioManager = new PortfolioManager(
+                PortfolioUtils.resourcePath("portfolio1.json"));
         Portfolio portfolio = portfolioManager.getPortfolio();
         portfolio.setCashValue(1000.0);
         portfolio.getStockInfoBySymbol("SPXL").setDeviationTrigger(0.04);
-//        portfolio.getStockInfoBySymbol("IAU").setDeviationTrigger(0.006);
+        portfolio.getRunState().setRebalancePeriod(3);
         portfolioManager.startSimulation();
-        LocalDate start = LocalDate.parse("2015-10-01");
+        LocalDateTime start = LocalDate.parse("2015-10-01").atTime(10,0);
         new SimpleWrapper().connect();
         HistoryManager hm = portfolioManager.getHistoryManager();
         hm.simulateRebalancePeriod(start, 2);
-//        hm.getHistory().createChart();
         PortfolioUtils.exportAsJSONToOut("history_test1.json", hm.getHistory());
     }
 
@@ -42,5 +44,11 @@ public class TestHistoryManager {
         String filename = "testSimpleHistory.csv";
         ph.exportAsCSVToOut(filename);
         TestUtils.compareResourceToOutFile(filename);
+    }
+
+    public void tesTimeConversions() {
+        Assert.assertNotNull(HistoryManager.convertBarTime("20150904"));
+        Assert.assertNotNull(HistoryManager.convertHistoricalTime("20151001  16:00:00"));
+        Assert.assertNotNull(HistoryManager.convertHistoricalTime("20151130  16:00:00"));
     }
 }

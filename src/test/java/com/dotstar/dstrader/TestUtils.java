@@ -1,7 +1,9 @@
 package com.dotstar.dstrader;
 
+import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
+import com.dotstar.dstrader.portfolio.model.TickType;
 import com.dotstar.dstrader.portfolio.orders.StockOrder;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
@@ -17,39 +19,47 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 public class TestUtils {
     public static PortfolioHistory createSampleHistory() throws Exception {
         PortfolioHistory history = new PortfolioHistory();
-        LocalDate dt = LocalDate.parse("2021-01-01");
+        LocalDateTime dt = LocalDate.parse("2021-01-01").atTime(10,0);
 
-        Portfolio portfolio = Portfolio.createPortfolio("portfolio1.json");
+        Portfolio portfolio = Portfolio.createPortfolio(PortfolioUtils.resourcePath("portfolio1.json"));
         portfolio.setCashValue(100);
 
         StockInfo spxl = portfolio.getStockInfoBySymbol("SPXL");
-        StockInfo iau = portfolio.getStockInfoBySymbol("IAU");
         spxl.setPosition(1);
-        iau.setPosition(1);
-
         spxl.setPrice(100.0);
+        spxl.setId(100);
+
+        StockInfo iau = portfolio.getStockInfoBySymbol("IAU");
+        iau.setPosition(1);
         iau.setPrice(50.0);
+        iau.setId(101);
+
         portfolio.updateTotalMarketValue();
         portfolio.printBasics(Level.DEBUG);
+        portfolio.getRunState().setProcessingDateTime(dt);
         history.put(dt, portfolio, null);
 
         dt = dt.plusDays(1);
         spxl.setPrice(120.0);
         iau.setPrice(45.0);
+        portfolio.getRunState().setProcessingDateTime(dt);
         portfolio.updateTotalMarketValue();
         portfolio.printBasics(Level.DEBUG);
         history.put(dt, portfolio, null);
         return history;
     }
 
-    static StockInfo createStockInfo(String symbol) {
+    static StockInfo createStockInfo(String symbol, String type) throws CannotCreateStockInfo {
         StockInfo si = StockInfo.builder()
                 .symbol(symbol)
-                .build().StockContract(symbol);
+                .type(Types.SecType.valueOf(type))
+                .build();
+        si.afterLoad();
         if (PortfolioManager.mainPortfolioManager()!=null) {
             PortfolioManager.mainPortfolioManager().getPortfolio().add(si);
         }
@@ -68,8 +78,8 @@ public class TestUtils {
         // TODO FIX COMPARE STRINGS
     }
 
-    public static StockOrder createStockOrder(String symbol, int quantity) {
-        StockInfo stockInfo = createStockInfo(symbol);
+    public static StockOrder createStockOrder(String symbol, int quantity) throws CannotCreateStockInfo {
+        StockInfo stockInfo = createStockInfo(symbol, "STK");
         Order order = createOrder(quantity);
         return new StockOrder(stockInfo, order);
     }

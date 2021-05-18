@@ -1,6 +1,7 @@
 package com.dotstar.dstrader;
 
 //import ibcalpha.ibc.IbcGateway;
+import com.dotstar.dstrader.portfolio.exceptions.ConnectionException;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.core.appender.FileAppender;
 import org.apache.logging.log4j.core.appender.WriterAppender;
@@ -18,43 +19,38 @@ public class TestIBC {
     @Test(expectedExceptions = Exception.class)
     public void testFailConnecting() throws Exception {
         SimpleWrapper.setPatientConnectTimeout(1*1000);
+        SimpleWrapper.port = 10101;
         SimpleWrapper.mainWrapper().patientlyConnect();
     }
 
     public void testFailConnectingTimeout() {
-        SimpleWrapper.setPatientConnectTimeout(10*1000);
+        SimpleWrapper.port = 10101;
+
+        SimpleWrapper.setPatientConnectTimeout(1*1000);
+        connectAndCheck();
+
+        SimpleWrapper.setPatientConnectTimeout(2*1000);
+        connectAndCheck();
+    }
+
+    private void connectAndCheck() {
         long now = System.currentTimeMillis();
         try {
             SimpleWrapper.mainWrapper().patientlyConnect();
         } catch (Exception e) {
             e.printStackTrace();
         }
-        assertTrue(System.currentTimeMillis() >= now + SimpleWrapper.getPatientConnectTimeout());
-
-        SimpleWrapper.setPatientConnectTimeout(20*1000);
-        now = System.currentTimeMillis();
-        try {
-            SimpleWrapper.mainWrapper().patientlyConnect();
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        System.out.println("now  " + System.currentTimeMillis());
+        System.out.println("wait " + (now + SimpleWrapper.getPatientConnectTimeout()));
+        System.out.println("diff " + (System.currentTimeMillis() - (now + SimpleWrapper.getPatientConnectTimeout())));
         assertTrue(System.currentTimeMillis() >= now + SimpleWrapper.getPatientConnectTimeout());
     }
 
-    public void testNotReady() {
-        StringWriter writer = new StringWriter();
-
-        WriterAppender appender;
-        Assert.fail("REVIEW CODE");
-//        RunReport.log.addAppender(appender = new WriterAppender(new PatternLayout("%p, %m%n"),writer));
-//        SimpleWrapper.setPatientConnectTimeout(1);
-//        DailyRun.main(null);
-//        FileAppender logger = (FileAppender) RunReport.log.getAllAppenders().nextElement();
-//        System.out.println("logger.getFile() = " + logger.getFile());
-//        System.out.println("writer = " + writer.toString());
-//        Assert.assertEquals(writer.toString(),"ERROR, Failed to connect" + System.lineSeparator());
-//
-//        RunReport.log.removeAppender(appender);
+    @Test(expectedExceptions = ConnectionException.class)
+    public void testNotReady() throws ConnectionException {
+        SimpleWrapper.port = 10101;
+        SimpleWrapper.setPatientConnectTimeout(1);
+        SimpleWrapper.mainWrapper().patientlyConnect();
     }
 
     public void testReady() throws Exception {

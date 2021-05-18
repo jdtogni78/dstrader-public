@@ -177,14 +177,23 @@ public class SimpleWrapper implements EWrapper {
 
 	public void tickSize(int tickerId, int field, int size) {
 		logIn("tickSize");
+		log.debug("tickSize tickerId = " + tickerId +
+				", field = " + field +
+				", size = " + size);
 	}
 
 	public void tickGeneric(int tickerId, int tickType, double value) {
 		logIn("tickGeneric");
+		log.debug("tickGeneric tickerId = " + tickerId +
+				", tickType = " + tickType +
+				", value = " + value);
 	}
 
 	public void tickString(int tickerId, int tickType, String value) {
 		logIn("tickString");
+		log.debug("tickString tickerId = " + tickerId +
+				", tickType = " + tickType +
+				", value = " + value);
 	}	
 
 	public void tickSnapshotEnd(int tickerId) {
@@ -323,6 +332,9 @@ public class SimpleWrapper implements EWrapper {
 
 	public void historicalData(int reqId, Bar bar) {
 		logIn("historicalData");
+		log.debug("historicalData " +
+				"reqId = " + reqId +
+				", bar = " + bar);
 		PortfolioManager.mainPortfolioManager().getHistoryManager().historicalData(reqId, bar);
 	}
 
@@ -499,7 +511,10 @@ public class SimpleWrapper implements EWrapper {
     }
 	@Override
 	public void historicalDataEnd(int reqId, String startDateStr, String endDateStr) {
-		// TODO Auto-generated method stub
+		log.debug("historicalDataEnd " +
+				"reqId = " + reqId +
+				", startDateStr = " + startDateStr +
+				", endDateStr = " + endDateStr);
 		PortfolioManager.mainPortfolioManager().getHistoryManager().historicalDataEnd(reqId, startDateStr, endDateStr);
 	}
 
@@ -566,7 +581,9 @@ public class SimpleWrapper implements EWrapper {
 
     @Override
     public void historicalDataUpdate(int reqId, Bar bar) {
-        // TODO Auto-generated method stub
+		log.debug("historicalDataUpdate " +
+				"reqId = " + reqId +
+				", bar = " + bar);
         PortfolioManager.mainPortfolioManager().getHistoryManager().historicalDataUpdate(reqId, bar);
     }
 
@@ -603,20 +620,20 @@ public class SimpleWrapper implements EWrapper {
     @Override
     public void historicalTicks(int reqId, List<HistoricalTick> ticks, boolean last) {
         // TODO Auto-generated method stub
-        
+		log.debug("historicalTicks " + "reqId = " + reqId + ", ticks = " + ticks + ", last = " + last);
     }
 
     @Override
     public void historicalTicksBidAsk(int reqId, List<HistoricalTickBidAsk> ticks, boolean done) {
         // TODO Auto-generated method stub
-        
+		log.debug("historicalTicksBidAsk " + "reqId = " + reqId + ", ticks = " + ticks + ", done = " + done);
     }
 
 
     @Override
     public void historicalTicksLast(int reqId, List<HistoricalTickLast> ticks, boolean done) {
         // TODO Auto-generated method stub
-        
+		log.debug("historicalTicksLast " + "reqId = " + reqId + ", ticks = " + ticks + ", done = " + done);
     }
 
     @Override
@@ -669,6 +686,12 @@ public class SimpleWrapper implements EWrapper {
 			throw new ConnectionException("Cannot connect");
 		} else {
 			RunReport.log.info("Connected to TWS");
+		}
+	}
+
+	public void reconnect() {
+		if (!mainClient().isConnected()) {
+			connect();
 		}
 	}
 }

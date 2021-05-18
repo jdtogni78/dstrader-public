@@ -56,12 +56,13 @@ public class RunState {
     public void setProcessingDateTime(LocalDateTime processingDateTime) {
         this.processingDateTime = processingDateTime;
         if (processingDateTime != null) {
-            processingDateTimeString = PortfolioUtils.dateDashFormatter.format(processingDateTime);
+            processingDateTimeString = PortfolioUtils.dateTimeDashFormatter.format(processingDateTime);
         }
     }
 
     public LocalDateTime getProcessingDateTime() {
         if (processingDateTime == null && processingDateTimeString != null) {
+            log.debug(processingDateTimeString);
             processingDateTime = LocalDateTime.parse(processingDateTimeString, PortfolioUtils.dateTimeDashFormatter);
         }
         return processingDateTime;
@@ -128,8 +129,8 @@ public class RunState {
     }
 
     public void restoreClone(RunState runState) {
-        runState.nextUpdate = this.nextUpdate;
-        runState.processingDateTime = this.processingDateTime;
+        this.nextUpdate = runState.nextUpdate;
+        this.processingDateTime = runState.processingDateTime;
     }
 
     public void rebalance() {

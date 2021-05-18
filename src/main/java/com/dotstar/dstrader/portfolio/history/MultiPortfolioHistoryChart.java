@@ -12,6 +12,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.io.Serial;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -48,7 +49,7 @@ public class MultiPortfolioHistoryChart extends JFrame {
 
         for (PortfolioManager portfolioManager : portfolioManagers) {
             HistoryManager history = portfolioManager.getHistoryManager();
-            for (Map.Entry<LocalDate, List<Portfolio>> entry : history.getHistory().getData().entrySet()) {
+            for (Map.Entry<LocalDateTime, List<Portfolio>> entry : history.getHistory().getData().entrySet()) {
                 for (Portfolio portfolio : entry.getValue()) {
                     if (portfolio.hasTag(tag)) {
                         portfolio.printBasics(Level.DEBUG);
@@ -68,7 +69,7 @@ public class MultiPortfolioHistoryChart extends JFrame {
         for (PortfolioManager portfolioManager : portfolioManagers) {
             HistoryManager history = portfolioManager.getHistoryManager();
             double first = 0;
-            for (Map.Entry<LocalDate, List<Portfolio>> entry : history.getHistory().getData().entrySet()) {
+            for (Map.Entry<LocalDateTime, List<Portfolio>> entry : history.getHistory().getData().entrySet()) {
                 for (Portfolio portfolio : entry.getValue()) {
                     if (portfolio.hasTag(tag)) {
                         portfolio.printBasics(Level.DEBUG);

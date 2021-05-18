@@ -6,6 +6,7 @@ import org.testng.Assert;
 import org.testng.annotations.Test;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Test
 public class TestPriceCache {
@@ -14,7 +15,7 @@ public class TestPriceCache {
         PriceCache main = PriceCache.mainCache();
         String symbol = "SPXL";
         Bar bar = new Bar(symbol, 1.0,2.0,3.0,4.0,5,6, 7.0);
-        LocalDate date = LocalDate.of(2010,11,12);
+        LocalDateTime date = LocalDate.of(2010,11,12).atTime(10,0);
 
         Assert.assertEquals(main.hasCachedPrices(symbol,date,date),false);
         Assert.assertEquals(main.get(date, symbol), null);

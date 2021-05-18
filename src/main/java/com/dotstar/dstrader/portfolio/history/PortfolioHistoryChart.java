@@ -17,6 +17,7 @@ import org.jfree.data.category.DefaultCategoryDataset;
 import java.awt.*;
 import java.io.Serial;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -66,8 +67,8 @@ public class PortfolioHistoryChart extends JFrame {
         String series1 = "Market Value";
         DefaultCategoryDataset dataset = new DefaultCategoryDataset();
 
-        for (Map.Entry<LocalDate, List<Portfolio>> entry : history.getData().entrySet()) {
-            LocalDate localDate = entry.getKey();
+        for (Map.Entry<LocalDateTime, List<Portfolio>> entry : history.getData().entrySet()) {
+            LocalDateTime localDate = entry.getKey();
             for (Portfolio portfolio : entry.getValue()) {
                 if (portfolio.hasTag(tag)) {
                     for (StockInfo stockInfo : portfolio.getStocks()) {
@@ -102,8 +103,8 @@ public class PortfolioHistoryChart extends JFrame {
     private DefaultCategoryDataset createTargetDataset(String tag) throws NoPortfolioException {
         DefaultCategoryDataset dataset = new DefaultCategoryDataset();
 
-        for (Map.Entry<LocalDate, List<Portfolio>> entry : history.getData().entrySet()) {
-            LocalDate localDate = entry.getKey();
+        for (Map.Entry<LocalDateTime, List<Portfolio>> entry : history.getData().entrySet()) {
+            LocalDateTime localDate = entry.getKey();
             for (Portfolio portfolio : entry.getValue()) {
                 if (portfolio.hasTag(tag)) {
                     for (StockInfo stockInfo : portfolio.getStocks()) {

@@ -24,7 +24,8 @@ public class AccountManager {
     private boolean accountComplete;
     private transient String accountUpdateTime;
     private int accountTimeUpdates;
-    private final int maxAccountTimeUpdates = 3;
+    private final int maxAccountTimeUpdates = 2;
+    private int accountUpdateTimeout = 6*60*1000;
 
     public AccountManager(Portfolio portfolio) {
         this.portfolio = portfolio;
@@ -35,7 +36,7 @@ public class AccountManager {
         accountComplete = false;
         BooleanSupplier cond = () -> (isAccountComplete());
         RunnableWithException start = () -> {startUpdateCurrentAccount();};
-        PortfolioUtils.waitAndRetry(cond, start);
+        PortfolioUtils.waitAndRetry(cond, start, accountUpdateTimeout);
 
         if (!isAccountComplete()) {
             RunReport.log.error("Account update incomplete");
@@ -122,6 +123,7 @@ public class AccountManager {
             log.debug("startUpdateCurrentAccount Missing account");
             return;
         }
+        SimpleWrapper.mainClient().reqAccountUpdates(false, account); // stop previous
         SimpleWrapper.mainClient().reqAccountUpdates(true, account);
         accountComplete = false;
         accountUpdateTime = null;

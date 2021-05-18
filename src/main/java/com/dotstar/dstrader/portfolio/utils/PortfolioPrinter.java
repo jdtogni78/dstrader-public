@@ -26,25 +26,30 @@ public class PortfolioPrinter {
     public Stream<Object> createRow(Portfolio portfolio) throws IOException {
         List<StockInfo> stocks = portfolio.getStocks();
 
-        Stream<String> dateString = Stream.of(portfolio.getRunState().getProcessingDateTime().toLocalDate()
-                .format(PortfolioUtils.dateDashFormatter));
+        Stream<String> dateString = Stream.of(portfolio.getRunState().getProcessingDateTimeString());
         Stream<String> tag = Stream.of(portfolio.getTag());
-        Stream<Double> totalMarketValue = Stream.of(portfolio.getTotalMarketValue());
-        Stream<Double> cashValue = Stream.of(portfolio.getCashValue());
+        Stream<String> totalMarketValue = Stream.of(
+                PortfolioUtils.currencyFormat.format(portfolio.getTotalMarketValue()));
+        Stream<String> cashValue = Stream.of(
+                PortfolioUtils.currencyFormat.format(portfolio.getCashValue()));
 
         data = Stream.concat(dateString, tag);
         data = Stream.concat(data, totalMarketValue);
         data = Stream.concat(data, cashValue);
 
         if (stocks.size() > 0) {
-            Stream<Double> prices = stocks.stream().map(StockInfo::getPrice);
+            Stream<String> prices = stocks.stream().map(stockInfo ->
+                    PortfolioUtils.currencyFormat.format(stockInfo.getPrice()));
             Stream<Double> positions = stocks.stream().map(StockInfo::getPosition);
-            Stream<Double> marketValue = stocks.stream().map(StockInfo::getMarketValue);
-            Stream<Double> minShare = stocks.stream().map(stockInfo1 -> stockInfo1.getTargetShare() - stockInfo1.getDeviationTrigger());
-            Stream<Double> maxShare = stocks.stream().map(stockInfo1 -> stockInfo1.getTargetShare() + stockInfo1.getDeviationTrigger());
-            Stream<Double> currentShares = stocks.stream().map(stockInfo -> {
+            Stream<String> marketValue = stocks.stream().map(stockInfo ->
+                    PortfolioUtils.currencyFormat.format(stockInfo.getMarketValue()));
+            Stream<String> minShare = stocks.stream().map(stockInfo1 ->
+                    PortfolioUtils.percentFormat.format(stockInfo1.getTargetShare() - stockInfo1.getDeviationTrigger()));
+            Stream<String> maxShare = stocks.stream().map(stockInfo1 ->
+                    PortfolioUtils.percentFormat.format(stockInfo1.getTargetShare() + stockInfo1.getDeviationTrigger()));
+            Stream<String> currentShares = stocks.stream().map(stockInfo -> {
                 try {
-                    return stockInfo.getCurrentShare();
+                    return PortfolioUtils.percentFormat.format(stockInfo.getCurrentShare());
                 } catch (Exception e) {
                     e.printStackTrace();
                 }

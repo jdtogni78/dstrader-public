@@ -13,7 +13,7 @@ import org.apache.logging.log4j.Logger;
 import java.util.HashMap;
 import java.util.Map;
 
-import static com.dotstar.dstrader.portfolio.utils.PortfolioUtils.currenyFormat;
+import static com.dotstar.dstrader.portfolio.utils.PortfolioUtils.currencyFormat;
 import static com.dotstar.dstrader.portfolio.utils.PortfolioUtils.percentFormat;
 
 @Getter
@@ -117,7 +117,7 @@ public class StockInfo {
                     " high=" + percentFormat.format(high) + " isHigh? " + isHigh);
         }
         RunReport.log.info(symbol +
-                " Value=" + currenyFormat.format(getMarketValue()) +
+                " Value=" + currencyFormat.format(getMarketValue()) +
                 " Share=" + percentFormat.format(curShare) +
                 " (L=" + percentFormat.format(low) +
                 ", H=" + percentFormat.format(high) + ")"
@@ -215,8 +215,8 @@ public class StockInfo {
     public void report() {
         StringBuilder stringBuilder = new StringBuilder(symbol +
                 " Pos=" + position +
-                " Price=" + currenyFormat.format(price) +
-                " Market Value=" + currenyFormat.format(getMarketValue()));
+                " Price=" + currencyFormat.format(price) +
+                " Market Value=" + currencyFormat.format(getMarketValue()));
         try {
             stringBuilder.append(" Share=" + percentFormat.format(getCurrentShare()) +
                     " Target=" + percentFormat.format(targetShare) +

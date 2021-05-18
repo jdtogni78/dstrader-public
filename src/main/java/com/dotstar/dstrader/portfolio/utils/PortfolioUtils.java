@@ -2,7 +2,6 @@ package com.dotstar.dstrader.portfolio.utils;
 
 import com.dotstar.dstrader.SimpleWrapper;
 import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
-import com.dotstar.dstrader.portfolio.model.RunState;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import org.apache.logging.log4j.LogManager;
@@ -16,6 +15,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.text.NumberFormat;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.Locale;
@@ -33,8 +34,12 @@ public class PortfolioUtils {
     public static final DateTimeFormatter timeFormatter             = DateTimeFormatter.ofPattern("HH:mm");
 
     //    private static DecimalFormat df2 = new DecimalFormat("#.##");
-    public static NumberFormat currenyFormat = NumberFormat.getCurrencyInstance(new Locale("en", "US"));
+    public static NumberFormat currencyFormat = NumberFormat.getCurrencyInstance(new Locale("en", "US"));
     public static NumberFormat percentFormat = NumberFormat.getPercentInstance();
+
+    static {
+        percentFormat.setMinimumFractionDigits(1);
+    }
 
     private static int timeout = 30*1000;
     private static int retries = 3;
@@ -47,13 +52,33 @@ public class PortfolioUtils {
         PortfolioUtils.retries = retries;
     }
 
-    public static void waitAndRetry(BooleanSupplier cond, RunnableWithException start) throws RunnableException {
+    public static void waitAndRetry(BooleanSupplier cond, RunnableWithException start, int timeout, int retries) throws RunnableException {
         int r = retries;
+        if (timeout == 0) {
+            timeout = PortfolioUtils.timeout;
+        }
         while (r > 0 && !cond.getAsBoolean()) {
-            start.runEx();
+            try {
+                start.runEx();
+            } catch (RunnableException e) {
+                if (r == 1) {
+                    throw e;
+                }
+                log.warn(e);
+                log.warn("Will retry despite exception");
+                SimpleWrapper.mainWrapper().reconnect();
+            }
             waitResponse(() -> {return cond.getAsBoolean();}, timeout);
             r--;
         }
+    }
+
+    public static void waitAndRetry(BooleanSupplier cond, RunnableWithException start, int timeout) throws RunnableException {
+        waitAndRetry(cond,start,timeout,retries);
+    }
+
+    public static void waitAndRetry(BooleanSupplier cond, RunnableWithException start) throws RunnableException {
+        waitAndRetry(cond, start, 0);
     }
 
     public static void waitResponse(BooleanSupplier cond, int timeout) {
@@ -91,7 +116,11 @@ public class PortfolioUtils {
     }
 
     public static String jsonString(Object object) {
-        Gson gson = new GsonBuilder().serializeNulls().create();
+        Gson gson = new GsonBuilder()
+                .serializeNulls()
+                .registerTypeAdapter(LocalDate.class, new LocalDateAdapter())
+                .registerTypeAdapter(LocalDateTime.class, new LocalDateTimeAdapter())
+                .create();
         return gson.toJson(object);
     }
 

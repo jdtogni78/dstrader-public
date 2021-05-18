@@ -15,16 +15,6 @@ import java.time.LocalDateTime;
 
 @Test
 public class TestSimpleRebalanceStrategy {
-    @DataProvider(name="isDue")
-    public Object[][] dpIsDue() {
-        return new Object[][]{
-                //days, isDue
-                {    0, false},
-                {    1, false},
-                {   -1, true},
-        };
-    }
-
     @DataProvider(name="needsUpdate")
     public Object[][] dpNeedsUpdate() {
         return new Object[][]{
@@ -40,7 +30,7 @@ public class TestSimpleRebalanceStrategy {
             double totalMarketValue, boolean rebalance,
             int days, boolean isDue, boolean expected) {
 
-        LocalDateTime today = LocalDateTime.parse("2021-01-01 10:00:00");
+        LocalDateTime today = LocalDateTime.parse("2021-01-01T10:00:00");
         LocalDate dt = today.toLocalDate().plusDays(days);
         Portfolio p = new Portfolio();
         p.setCashValue(totalMarketValue-marketValue);
@@ -52,11 +42,14 @@ public class TestSimpleRebalanceStrategy {
                 .price(marketValue)
                 .build();
         p.add(si);
+        p.updateTotalMarketValue();
+
         RunState runState = p.getRunState();
         runState.setRebalancePeriod(10);
         runState.setLastRebalance(dt);
         runState.setProcessingDateTime(today);
         runState.calculateNextUpdate();
+
         Assert.assertEquals(si.getMarketValue(), marketValue);
         Assert.assertEquals(runState.isDueByDate(), isDue);
         Assert.assertEquals(si.needsRebalance(), rebalance);
@@ -219,15 +212,15 @@ public class TestSimpleRebalanceStrategy {
                                   double cashRequired, double cashReserve, double cashLeft)
             throws Exception {
 
-        LocalDateTime today = LocalDateTime.parse("2021-01-01 10:00:00");
+        LocalDateTime today = LocalDateTime.parse("2021-01-01T10:00:00");
         LocalDateTime dt = today.plusDays(-1);
 
         PortfolioManager portfolioManager = new PortfolioManager();
         Portfolio portfolio = portfolioManager.getPortfolio();
 
         portfolio.getRunState().setProcessingDateTime(dt);
-        portfolio.getRunState().setLastRebalance(dt.toLocalDate());
         portfolio.getRunState().setRebalancePeriod(10);
+        portfolio.getRunState().setLastRebalance(dt.toLocalDate());
 
         portfolio.setCashValue(totalCash);
         portfolio.setCashTarget(cashReserveTarget);
@@ -289,4 +282,5 @@ public class TestSimpleRebalanceStrategy {
     }
 
     // TODO Add tests for multiplier
+
 }

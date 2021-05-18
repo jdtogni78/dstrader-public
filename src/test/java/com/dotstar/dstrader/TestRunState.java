@@ -41,7 +41,7 @@ public class TestRunState {
     @Test(dataProvider = "dates")
     public void testNextRebalance(int rebalancePeriod, String lastRebalance, String expected) {
         RunState runState = new RunState();
-
+        runState.setRebalancePeriod(rebalancePeriod);
         runState.setLastRebalance(LocalDate.parse(lastRebalance));
         runState.calculateNextUpdate();
         Assert.assertEquals(PortfolioUtils.dateDashFormatter.format(runState.getNextUpdate()), expected);
@@ -60,9 +60,19 @@ public class TestRunState {
         runState.cycleDay();
     }
 
+    @DataProvider(name="isDue")
+    public Object[][] dpIsDue() {
+        return new Object[][]{
+                //days, isDue
+                {    0, false},
+                {    1, false},
+                {   -1, true},
+        };
+    }
+
     @Test(dataProvider = "isDue")
     public void testIsDueByDate(int days, boolean expected) {
-        LocalDateTime today = LocalDateTime.parse("2021-01-01 10:00:00");
+        LocalDateTime today = LocalDateTime.parse("2021-01-01T10:00:00");
         LocalDate dt = today.toLocalDate().plusDays(days);
         RunState runState = new RunState();
         runState.setRebalancePeriod(10);

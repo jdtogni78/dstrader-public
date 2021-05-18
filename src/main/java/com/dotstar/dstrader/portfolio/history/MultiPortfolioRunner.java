@@ -7,6 +7,7 @@ import javax.swing.*;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -17,7 +18,7 @@ public class MultiPortfolioRunner {
         portfolioManagers.add(new PortfolioManager(fileName));
     }
 
-    public void simulatePeriod(LocalDate startDate, LocalDate endDate) throws InvalidOrderQuantityException,
+    public void simulatePeriod(LocalDateTime startDate, LocalDate endDate) throws InvalidOrderQuantityException,
             RunnableException, OrderIdException, MarketIsClosedException, InvalidOrderActionException,
             NoPriceException, HasOpenOrderException, InsufficientCashException {
         for (PortfolioManager portfolioManager : portfolioManagers) {

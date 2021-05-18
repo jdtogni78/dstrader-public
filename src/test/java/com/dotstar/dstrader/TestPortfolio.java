@@ -1,8 +1,6 @@
 package com.dotstar.dstrader;
 
 import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
-import com.dotstar.dstrader.portfolio.exceptions.ConfigurationException;
-import com.dotstar.dstrader.portfolio.exceptions.MissingSymbolException;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.model.RunState;
@@ -12,8 +10,6 @@ import org.testng.Assert;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
-import java.io.IOException;
-import java.net.URISyntaxException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -38,7 +34,7 @@ public class TestPortfolio {
     public void testPortfolio(String fileName, Object[][] stocks, double cashTarget, double cashReserveTarget, int rebalancePeriod) throws CannotCreateStockInfo {
         Portfolio p = null;
         try {
-            p = Portfolio.createPortfolio(fileName);
+            p = Portfolio.createPortfolio(PortfolioUtils.resourcePath(fileName));
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -88,8 +84,8 @@ public class TestPortfolio {
     }
 
     public void testGrowthPortfolio() throws Exception {
-        SimpleWrapper.mainWrapper().connect();
         PortfolioManager portfolioManager = new PortfolioManager("portfolios/portfolio_growth_simple.json");
+        SimpleWrapper.mainWrapper().reconnect();
         portfolioManager.getHistoryManager().findEarliestTrade();
         portfolioManager.getPortfolio().getStocks().forEach(stockInfo -> {
             Assert.assertNotNull(stockInfo.getHeadTimestamp(), "no head timestamp for " + stockInfo.getSymbol());
@@ -123,7 +119,7 @@ public class TestPortfolio {
         Assert.assertEquals(runState2.getRebalancePeriod(), runState.getRebalancePeriod());
     }
 
-    public void testSomethigIsWrong() {
+    public void testSomethigIsWrong() throws CannotCreateStockInfo {
         boolean ret;
 
         Portfolio p = new Portfolio();
@@ -164,7 +160,7 @@ public class TestPortfolio {
         // lets reset
         p.setCashTarget(0.9);
         p.setCashValue(900);
-        StockInfo stockInfo = TestUtils.createStockInfo("IAU");
+        StockInfo stockInfo = TestUtils.createStockInfo("IAU", "STK");
         stockInfo.setPosition(10);
         stockInfo.setPrice(10);
         stockInfo.setTargetShare(0.1);
@@ -179,7 +175,5 @@ public class TestPortfolio {
         Assert.assertFalse(ret);
     }
 
-    public void testCompleteness() {
-        Assert.assertFalse(true);
-    }
+    // TODO Test things that should change total market value of portfolio
 }

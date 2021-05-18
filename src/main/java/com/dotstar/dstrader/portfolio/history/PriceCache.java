@@ -9,7 +9,7 @@ import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
 import java.net.URISyntaxException;
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.*;
 
 public class PriceCache {
@@ -30,19 +30,19 @@ public class PriceCache {
         priceCache = new TreeMap<>();
     }
 
-    public synchronized boolean hasCachedPrices(String symbol, LocalDate start, LocalDate end) {
+    public synchronized boolean hasCachedPrices(String symbol, LocalDateTime start, LocalDateTime end) {
         String key = getCacheKey(symbol, start, end);
         log.debug("Has cache " + key + " " + priceCacheFetched.contains(key));
         return priceCacheFetched.contains(key);
     }
 
-    public synchronized void setCachedPrices(String symbol, LocalDate start, LocalDate end) {
+    public synchronized void setCachedPrices(String symbol, LocalDateTime start, LocalDateTime end) {
         String key = getCacheKey(symbol, start, end);
         log.debug("Add cache " + key);
         priceCacheFetched.add(key);
     }
 
-    public void unsetCachedPrices(String symbol, LocalDate start, LocalDate end) {
+    public void unsetCachedPrices(String symbol, LocalDateTime start, LocalDateTime end) {
         String key = getCacheKey(symbol, start, end);
         log.debug("unset cache " + key);
         priceCacheFetched.remove(key);
@@ -55,25 +55,25 @@ public class PriceCache {
         });
     }
 
-    public String getCacheKey(String symbol, LocalDate start, LocalDate end) {
+    public String getCacheKey(String symbol, LocalDateTime start, LocalDateTime end) {
         return symbol +
                 "|start=" + start.format(PortfolioUtils.dateNumbersOnlyFormatter) +
                 "|end=" + end.format(PortfolioUtils.dateNumbersOnlyFormatter);
     }
 
-    private String dateKey(LocalDate date) {
-        return date.format(PortfolioUtils.dateDashFormatter);
+    private String dateKey(LocalDateTime date) {
+        return date.format(PortfolioUtils.dateTimeDashFormatter);
     }
-    private LocalDate toDate(String dateKey) {
-        return LocalDate.parse(dateKey, PortfolioUtils.dateDashFormatter);
+    private LocalDateTime toDate(String dateKey) {
+        return LocalDateTime.parse(dateKey, PortfolioUtils.dateTimeDashFormatter);
     }
 
-    public void put(String symbol, LocalDate date, Bar bar) {
+    public void put(String symbol, LocalDateTime date, Bar bar) {
         Map<String, Double> prices = priceCache.computeIfAbsent(dateKey(date), k -> new HashMap<>());
         prices.put(symbol, bar.close());
     }
 
-    public Double get(LocalDate date, String symbol) {
+    public Double get(LocalDateTime date, String symbol) {
         Map<String, Double> prices = priceCache.get(dateKey(date));
         Double price = null;
         if (prices != null) {
@@ -82,15 +82,15 @@ public class PriceCache {
         return price;
     }
 
-    public boolean hasDataFor(LocalDate today) {
+    public boolean hasDataFor(LocalDateTime today) {
         return priceCache.containsKey(dateKey(today));
     }
 
-    public int hasDataFor(String symbol, LocalDate start, int days) {
+    public int hasDataFor(String symbol, LocalDateTime start, int days) {
         int errors = 0;
         int noPriceFor = 0;
-        LocalDate date = null;
-        LocalDate foundDate = null;
+        LocalDateTime date = null;
+        LocalDateTime foundDate = null;
         for (Map.Entry<String, Map<String, Double>> entry : priceCache.entrySet()) {
             date = toDate(entry.getKey());
             Map<String, Double> prices = entry.getValue();
@@ -147,10 +147,10 @@ public class PriceCache {
         priceCacheFetched.clear();
     }
 
-    public int getHistorySize(String symbol, LocalDate startDate, LocalDate endDate) {
+    public int getHistorySize(String symbol, LocalDateTime startDate, LocalDateTime endDate) {
         int count = 0;
         for (Map.Entry<String, Map<String, Double>> entry : priceCache.entrySet()) {
-            LocalDate localDate = toDate(entry.getKey());
+            LocalDateTime localDate = toDate(entry.getKey());
             Map<String, Double> symbolPrice = entry.getValue();
             if (!localDate.isBefore(startDate) && !localDate.isAfter(endDate) && symbolPrice.get(symbol) != null) {
                 count++;

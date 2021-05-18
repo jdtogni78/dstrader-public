@@ -1,3 +1,3 @@
-date,total market value,cash value,SPXL price,IAU price,SPXL position,IAU position,SPXL market value,IAU market value,SPXL current share,IAU current share,SPXL deviation trigger,IAU deviation trigger,SPXL target share,IAU target share
-2021-01-01,250.0,100.0,100.0,50.0,1.0,1.0,100.0,50.0,0.4,0.2,0.1,0.05,0.4,0.1
-2021-01-02,265.0,100.0,120.0,45.0,1.0,1.0,120.0,45.0,0.4528301886792453,0.16981132075471697,0.1,0.05,0.4,0.1
+date,tag,total market value,cash value,SPXL price,IAU price,SPXL position,IAU position,SPXL market value,IAU market value,SPXL current share,IAU current share,SPXL min share,IAU min share,SPXL max share,IAU max share,SPXL needs rebalance,IAU needs rebalance
+2021-01-01 10:00:00,,$250.00,$100.00,$100.00,$50.00,1.0,1.0,$100.00,$50.00,40.0%,20.0%,30.0%,5.0%,50.0%,15.0%,false,true
+2021-01-02 10:00:00,,$265.00,$100.00,$120.00,$45.00,1.0,1.0,$120.00,$45.00,45.3%,17.0%,30.0%,5.0%,50.0%,15.0%,false,true

@@ -11,7 +11,7 @@ import org.apache.logging.log4j.Logger;
 import java.util.ArrayList;
 import java.util.List;
 
-import static com.dotstar.dstrader.portfolio.utils.PortfolioUtils.currenyFormat;
+import static com.dotstar.dstrader.portfolio.utils.PortfolioUtils.currencyFormat;
 
 public class StockOrder {
     static final Logger log = LogManager.getLogger("StockOrder");
@@ -35,10 +35,10 @@ public class StockOrder {
                     so.stockInfo.getSymbol() + " " +
                     so.order.action() + " " +
                     so.order.orderType() + " " +
-                    currenyFormat.format(so.order.totalQuantity()) + " " +
-                    "est price: " + currenyFormat.format(so.stockInfo.getPrice()) + " " +
+                    currencyFormat.format(so.order.totalQuantity()) + " " +
+                    "est price: " + currencyFormat.format(so.stockInfo.getPrice()) + " " +
                     (so.stockInfo.getMultiplier()!=1? "mult:" + so.stockInfo.getMultiplier() + "x ":"") +
-                    "est total: " + currenyFormat.format(so.stockInfo.getPriceOf(so.order.totalQuantity()))
+                    "est total: " + currencyFormat.format(so.stockInfo.getPriceOf(so.order.totalQuantity()))
         );
     }
 

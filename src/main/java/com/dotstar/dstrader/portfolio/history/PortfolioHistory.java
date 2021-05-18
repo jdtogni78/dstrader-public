@@ -7,13 +7,13 @@ import javax.swing.*;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.*;
-import java.util.stream.Stream;
 
 public class PortfolioHistory {
-    private final Map<LocalDate, List<Portfolio>> history = new TreeMap<>();
+    private final Map<LocalDateTime, List<Portfolio>> history = new TreeMap<>();
 
-    public void put(LocalDate date, Portfolio portfolio, String tag) {
+    public void put(LocalDateTime date, Portfolio portfolio, String tag) {
         try {
             List<Portfolio> list = history.get(date);
             if (!history.containsKey(date)) {
@@ -46,7 +46,7 @@ public class PortfolioHistory {
         });
     }
 
-    public Map<LocalDate, List<Portfolio>> getData() {
+    public Map<LocalDateTime, List<Portfolio>> getData() {
         return history;
     }
 
@@ -55,7 +55,7 @@ public class PortfolioHistory {
 
         PortfolioPrinter printer = new PortfolioPrinter();
 
-        Iterator<Map.Entry<LocalDate, List<Portfolio>>> iterator = history.entrySet().iterator();
+        Iterator<Map.Entry<LocalDateTime, List<Portfolio>>> iterator = history.entrySet().iterator();
         if (iterator.hasNext()) {
             Portfolio portfolio = iterator.next().getValue().iterator().next();
             printer.createHeaders(portfolio);
@@ -65,8 +65,7 @@ public class PortfolioHistory {
 
         printer.createCsv(fileName);
 
-        for (Map.Entry<LocalDate, List<Portfolio>> list : history.entrySet()) {
-            LocalDate date = list.getKey();
+        for (Map.Entry<LocalDateTime, List<Portfolio>> list : history.entrySet()) {
             for (Portfolio portfolio : list.getValue()) {
                 printer.createRow(portfolio);
             }

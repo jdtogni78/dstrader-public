@@ -10,6 +10,7 @@ import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.ib.client.Bar;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -31,25 +32,35 @@ public class HistoryManager {
 
     private boolean historyUpdated = false;
 //    String historyType = "MIDPOINT";
-    String historyType = "TRADES";
+    private String historyType = "TRADES";
+    private int timeout = 1000;
+    private int retries = 20;
 
     public HistoryManager(PortfolioManager portfolioManager) {
         this.portfolioManager = portfolioManager;
 //        log.setLevel(Level.DEBUG);
     }
 
+    public void setTimeout(int timeout) {
+        this.timeout = timeout;
+    }
+
+    public void setRetries(int retries) {
+        this.retries = retries;
+    }
+
     public void setHistoryType(String historyType) {
         this.historyType = historyType;
     }
 
-    public void simulatePeriod(LocalDate start, LocalDate end) throws RunnableException, NoPriceException,
+    public void simulatePeriod(LocalDateTime start, LocalDate end) throws RunnableException, NoPriceException,
             InvalidOrderQuantityException, OrderIdException, MarketIsClosedException, InvalidOrderActionException,
             HasOpenOrderException, InsufficientCashException {
         int days = (int) DAYS.between(start, end);
         simulate(start, days);
     }
 
-    public void simulateRebalancePeriod(LocalDate start, int periods) throws RunnableException, NoPriceException,
+    public void simulateRebalancePeriod(LocalDateTime start, int periods) throws RunnableException, NoPriceException,
             InvalidOrderQuantityException, OrderIdException, MarketIsClosedException, InvalidOrderActionException,
             HasOpenOrderException, InsufficientCashException {
         Portfolio portfolio = portfolioManager.getPortfolio();
@@ -57,12 +68,12 @@ public class HistoryManager {
         simulate(start, days);
     }
 
-    private void simulate(LocalDate start, int days) throws RunnableException, NoPriceException,
+    private void simulate(LocalDateTime start, int days) throws RunnableException, NoPriceException,
             MarketIsClosedException, InvalidOrderQuantityException, OrderIdException, HasOpenOrderException,
             InvalidOrderActionException, InsufficientCashException {
         Portfolio portfolio = portfolioManager.getPortfolio();
         portfolioManager.startSimulation();
-        portfolio.getRunState().setProcessingDateTime(start.atTime(10,0));
+        portfolio.getRunState().setProcessingDateTime(start);
         portfolio.getRunState().setLastRebalance((String) null);
 
         fetchHistory(start, days);
@@ -70,8 +81,8 @@ public class HistoryManager {
         history.clear();
         changeHistory.clear();
         for (int day = 0; day < days; day++) {
-            LocalDate today = start.plusDays(day);
-            portfolio.getRunState().setProcessingDateTime(today.atTime(10,0));
+            LocalDateTime today = start.plusDays(day);
+            portfolio.getRunState().setProcessingDateTime(today);
             log.info("*** SIM DAY " + (day+1) + " " + PortfolioUtils.dateNumbersOnlyFormatter.format(today));
 
             if (today.getDayOfMonth() == 1 && portfolio.getMonthlyDeposit() != 0) {
@@ -100,12 +111,12 @@ public class HistoryManager {
         }
     }
 
-    private boolean isMarketOpen(LocalDate today) {
+    private boolean isMarketOpen(LocalDateTime today) {
         // TODO Implement and test market calendar
         return true;
     }
 
-    private boolean setHistoricalData(LocalDate today) throws NoPriceException {
+    private boolean setHistoricalData(LocalDateTime today) throws NoPriceException {
         if (priceCache.hasDataFor(today)) {
             for (StockInfo stockInfo : portfolioManager.getPortfolio().getStocks()) {
                 String symbol = stockInfo.getSymbol();
@@ -130,28 +141,30 @@ public class HistoryManager {
         return false;
     }
 
-    public void fetchHistory(LocalDate start, int days) throws RunnableException, NoPriceException {
+    public void fetchHistory(LocalDateTime start, int days) throws RunnableException, NoPriceException {
         log.info("fetchHistory(" + start + ", "+ days +")");
 
         int d=days;
-        LocalDate tmpDate = start;
+        LocalDateTime tmpDate = start;
         while (d > 365) {
             d -= 365;
-            LocalDate finalStart = tmpDate;
+            LocalDateTime finalStart = tmpDate;
             historyUpdated = false;
-            PortfolioUtils.waitAndRetry(() -> (historyUpdated), () -> requestPriceHistory(finalStart, 365));
+            PortfolioUtils.waitAndRetry(() -> (historyUpdated), () -> requestPriceHistory(finalStart, 365),
+                    timeout, retries);
             validatePrices(finalStart, 365);
             tmpDate = tmpDate.plusDays(365);
         }
         int finalD = d;
-        LocalDate finalStart1 = start;
+        LocalDateTime finalStart1 = start;
         historyUpdated = false;
-        PortfolioUtils.waitAndRetry(() -> (historyUpdated), () -> requestPriceHistory(finalStart1, finalD));
+        PortfolioUtils.waitAndRetry(() -> (historyUpdated), () -> requestPriceHistory(finalStart1, finalD),
+                timeout, retries);
 
         validatePrices(start, days);
     }
 
-    private void validatePrices(LocalDate start, int days) throws NoPriceException {
+    private void validatePrices(LocalDateTime start, int days) throws NoPriceException {
         int errors = 0;
 
         for (StockInfo stockInfo : portfolioManager.getPortfolio().getStocks()) {
@@ -163,14 +176,16 @@ public class HistoryManager {
         }
     }
 
-    private void requestPriceHistory(LocalDate start, int days) throws ConnectionException {
+    private void requestPriceHistory(LocalDateTime start, int days) throws ConnectionException {
 //        String queryTime = PortfolioUtils.dateTimeFormatter.format(start);
         String stocks = portfolioManager.getPortfolio().getStocks().stream().map(StockInfo::getSymbol).collect(Collectors.joining(","));
         log.info("requestPriceHistory (" + start.format(PortfolioUtils.dateDashFormatter) + ", " + days + ", " + historyType + ") - " + stocks);
 
         boolean needsFetch = false;
+        log.debug("** Stocks: " + portfolioManager.getPortfolio().getStocks()
+                .stream().map(StockInfo::getSymbol).collect(Collectors.joining(",")));
         for (StockInfo stockInfo : portfolioManager.getPortfolio().getStocks()) {//            stockInfo.nextId();
-            LocalDate tmpDate = start.plusDays(days);
+            LocalDateTime tmpDate = start.plusDays(days);
             String queryTime = PortfolioUtils.dateNumbersOnlyFormatter.format(tmpDate) + " 16:00:00";
             if (!priceCache.hasCachedPrices(stockInfo.getSymbol(), start, tmpDate)) {
                 if (!SimpleWrapper.mainClient().isConnected()) {
@@ -179,7 +194,9 @@ public class HistoryManager {
                 needsFetch = true;
                 completed.put(stockInfo.getId(), false);
                 // TODO Improve handling of reqIds, multiple
-                log.info("requestHistory " + stockInfo.getId() + " " + stockInfo.getSymbol() + " " + queryTime + " " + days);
+                log.info("requestHistory " + stockInfo.getId() + " " + stockInfo.getSymbol() + " " + queryTime + " " +
+                        days + " " + historyType);
+                SimpleWrapper.mainClient().cancelHistoricalData(stockInfo.getId()); // stop prev request
                 SimpleWrapper.mainClient().reqHistoricalData(stockInfo.getId(), stockInfo.getContract(), queryTime,
                         days + " D", "1 day", historyType, 1, 1,
                         false, null);
@@ -196,21 +213,38 @@ public class HistoryManager {
             log.debug("** historicalData reqId = " + reqId + ", symbol = " + stockInfo.getSymbol() +
                     ", bar = `" + bar.time() + "` " + bar.close());
 
-            LocalDate date = LocalDate.parse(bar.time(), PortfolioUtils.dateNumbersOnlyFormatter);
+            LocalDateTime date = convertBarTime(bar.time()).atTime(10,0);
             priceCache.put(stockInfo.getSymbol(), date, bar);
             completed.put(reqId, true);
         } else {
             log.error("historicalData cannot find symbol for reqid " + reqId);
+            log.debug("** historicalData reqId = " + reqId + ", symbol = ??? " +
+                    ", bar = `" + bar.time() + "` " + bar.close());
         }
     }
 
+    public static LocalDate convertBarTime(String time) {
+        return LocalDate.parse(time, PortfolioUtils.dateNumbersOnlyFormatter);
+    }
+
+    public static LocalDateTime convertHistoricalTime(String dateTime) {
+        return LocalDateTime.parse(dateTime, PortfolioUtils.dateTimeFormatter);
+    }
+
     public synchronized void historicalDataEnd(int reqId, String startDateStr, String endDateStr) {
+        log.debug("historicalDataEnd");
+        if (completed.get(reqId) == null) {
+            log.error("Request id not being processed " + reqId);
+            return;
+        }
         if (completed.get(reqId)) {
+            SimpleWrapper.mainClient().cancelHistoricalData(reqId);
             completed.remove(reqId);
             log.info("** historicalDataEnd reqId = " + reqId + ", startDateStr = " + startDateStr + ", endDateStr = " + endDateStr);
+            // TODO Test here
             priceCache.setCachedPrices(portfolioManager.getPortfolio().getStockInfoById(reqId).getSymbol(),
-                    LocalDate.parse(startDateStr, PortfolioUtils.dateTimeFormatter),
-                    LocalDate.parse(endDateStr,   PortfolioUtils.dateTimeFormatter));
+                    convertHistoricalTime(startDateStr),
+                    convertHistoricalTime(endDateStr));
         }
         if (completed.isEmpty()) {
             historyUpdated = true;
@@ -221,7 +255,6 @@ public class HistoryManager {
                     portfolioManager.getPortfolio().getStockInfoById(rId).getSymbol() + " complete " + complete));
         }
     }
-
 
     public synchronized void historicalDataUpdate(int reqId, Bar bar) {
         log.warn("historicalDataUpdate reqId = " + reqId + ", bar = " + bar);

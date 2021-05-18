@@ -14,11 +14,12 @@ import java.util.concurrent.atomic.AtomicReference;
 public class TestAccountManager {
     public void testRunAt() throws RunnableException {
         AccountManager accountManager = new AccountManager(null);
-        LocalTime twsTime = LocalTime.now().plusHours(3);
+        LocalTime now = LocalTime.of(10,0);
+        LocalTime twsTime = now.plusHours(3);
         accountManager.updateAccountTime(twsTime.minusMinutes(1).format(PortfolioUtils.timeFormatter));
 
         // emulates zone & hour
-        LocalTime when = LocalTime.now().plusMinutes(10);
+        LocalTime when = now.plusMinutes(10);
         AtomicReference<LocalTime> time = new AtomicReference<>(twsTime);
         Assert.assertTrue(when.isAfter(time.get().minusHours(3)));
 

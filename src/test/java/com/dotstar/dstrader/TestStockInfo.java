@@ -1,6 +1,7 @@
 package com.dotstar.dstrader;
 
 import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
+import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.orders.SimpleRebalancingStock;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
@@ -33,6 +34,8 @@ public class TestStockInfo {
     @Test(dataProvider = "needsRebalance")
     public void testNeedsRebalance(String symbol, double price, double position, double targetShare, double deviation,
                                    double totalMarketValue, boolean expected) {
+        Portfolio p = new Portfolio();
+        p.setCashValue(totalMarketValue - (position*price));
         StockInfo stockInfo = StockInfo.builder()
                 .symbol(symbol)
                 .targetShare(targetShare)
@@ -40,8 +43,10 @@ public class TestStockInfo {
                 .price(price)
                 .position(position)
                 .build();
+        p.add(stockInfo);
+        p.updateTotalMarketValue();
         boolean actual = stockInfo.needsRebalance();
-                Assert.assertEquals(actual, expected, PortfolioUtils.jsonString(stockInfo) + " with total " + totalMarketValue);
+        Assert.assertEquals(actual, expected, PortfolioUtils.jsonString(stockInfo) + " with total " + totalMarketValue);
     }
 
     @DataProvider(name="rebalancePlan")
@@ -125,12 +130,19 @@ public class TestStockInfo {
     public void testMultiplier() {
         StockInfo stockInfo = StockInfo.builder()
                 .symbol("IAU")
-                .price(1)
-                .position(1)
+                .price(10)
+                .position(100)
                 .build();
-        Assert.assertEquals(stockInfo.getMarketValue(), 1);
+        Assert.assertEquals(stockInfo.getMarketValue(), 1000);
+
+        Portfolio portfolio = new Portfolio();
+        portfolio.add(stockInfo);
+        portfolio.startSimulation();
         stockInfo.setMultiplier(3);
-        Assert.assertEquals(stockInfo.getMarketValue(), 3);
+        stockInfo.resetPrice();
+        stockInfo.setPrice(11);
+        stockInfo.adjustMultiplier();
+        Assert.assertEquals(stockInfo.getPosition(), 1300.0/11.0);
     }
 
     @Test(expectedExceptions = CannotCreateStockInfo.class)

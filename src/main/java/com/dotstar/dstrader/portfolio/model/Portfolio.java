@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import static com.dotstar.dstrader.portfolio.utils.PortfolioUtils.currenyFormat;
+import static com.dotstar.dstrader.portfolio.utils.PortfolioUtils.currencyFormat;
 
 public class Portfolio extends PortfolioConfig {
     static Logger log = LogManager.getLogger("Portfolio");
@@ -282,8 +282,8 @@ public class Portfolio extends PortfolioConfig {
 
     public void report() {
         RunReport.log.info("### Report Portfolio " + name);
-        RunReport.log.info("* Cash Value=" + currenyFormat.format(cashValue));
-        RunReport.log.info("* Total Market Value=" + currenyFormat.format(totalMarketValue));
+        RunReport.log.info("* Cash Value=" + currencyFormat.format(cashValue));
+        RunReport.log.info("* Total Market Value=" + currencyFormat.format(totalMarketValue));
 
         RunReport.log.info("## RunState");
         runState.report();
@@ -311,18 +311,18 @@ public class Portfolio extends PortfolioConfig {
         }
         double err = 0.01;
         if (Math.abs(posValue - grossPositionValue) > err) {
-            throw new IncompleteAccountException("Calculated positions value (" + currenyFormat.format(posValue) +
-                    ") does not match gross positions value from tws: " + currenyFormat.format(grossPositionValue));
+            throw new IncompleteAccountException("Calculated positions value (" + currencyFormat.format(posValue) +
+                    ") does not match gross positions value from tws: " + currencyFormat.format(grossPositionValue));
         } else {
-            log.debug("Calculated positions value (" + currenyFormat.format(posValue) +
-                    ") matches gross positions value from tws: " + currenyFormat.format(grossPositionValue));
+            log.debug("Calculated positions value (" + currencyFormat.format(posValue) +
+                    ") matches gross positions value from tws: " + currencyFormat.format(grossPositionValue));
         }
         if (Math.abs(cashValue + grossPositionValue - netLiquidation) > err) {
-            throw new IncompleteAccountException("Aggregate positions value + cash (" + currenyFormat.format(cashValue + grossPositionValue)+
-                    ") does not match net liquidation: " + currenyFormat.format(netLiquidation));
+            throw new IncompleteAccountException("Aggregate positions value + cash (" + currencyFormat.format(cashValue + grossPositionValue)+
+                    ") does not match net liquidation: " + currencyFormat.format(netLiquidation));
         } else {
-            log.debug("Aggregate positions value + cash (" + currenyFormat.format(cashValue + grossPositionValue)+
-                    ") matches net liquidation: " + currenyFormat.format(netLiquidation));
+            log.debug("Aggregate positions value + cash (" + currencyFormat.format(cashValue + grossPositionValue)+
+                    ") matches net liquidation: " + currencyFormat.format(netLiquidation));
         }
     }
 }
