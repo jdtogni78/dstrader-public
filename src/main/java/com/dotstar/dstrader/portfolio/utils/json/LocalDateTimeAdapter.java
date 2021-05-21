@@ -1,13 +1,13 @@
-package com.dotstar.dstrader.portfolio.utils;
+package com.dotstar.dstrader.portfolio.utils.json;
 
-import com.google.gson.*;
+import com.google.gson.TypeAdapter;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
 import com.google.gson.stream.JsonWriter;
 
 import java.io.IOException;
-import java.lang.reflect.Type;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 //class LocalDateAdapter implements JsonSerializer<LocalDate> {
@@ -15,23 +15,23 @@ import java.time.format.DateTimeFormatter;
 //        return new JsonPrimitive(date.format(DateTimeFormatter.ISO_LOCAL_DATE)); // "yyyy-mm-dd"
 //    }
 //}
-class LocalDateAdapter extends TypeAdapter<LocalDate> {
+public class LocalDateTimeAdapter extends TypeAdapter<LocalDateTime> {
     @Override
-    public void write(final JsonWriter jsonWriter, final LocalDate localDate) throws IOException {
+    public void write(final JsonWriter jsonWriter, final LocalDateTime localDate) throws IOException {
         if (localDate == null) {
             jsonWriter.nullValue();
         } else {
-            jsonWriter.value(localDate.format(DateTimeFormatter.ISO_LOCAL_DATE));
+            jsonWriter.value(localDate.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME));
         }
     }
 
     @Override
-    public LocalDate read(final JsonReader jsonReader) throws IOException {
+    public LocalDateTime read(final JsonReader jsonReader) throws IOException {
         if (jsonReader.peek() == JsonToken.NULL) {
             jsonReader.nextNull();
             return null;
         } else {
-            return LocalDate.parse(jsonReader.nextString());
+            return LocalDateTime.parse(jsonReader.nextString());
         }
     }
 }

@@ -5,6 +5,7 @@
   ],
   "cashTarget":  0.50,
   "cashReserveTarget": 0.02,
+  "maxSingleOrder" : 0.25,
   "runState": {
     "rebalancePeriod": 30
   }

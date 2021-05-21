@@ -1,0 +1,13 @@
+package com.dotstar.dstrader;
+
+import org.testng.annotations.Test;
+
+@Test
+public class TestIBWrapper {
+    public void testUnsubscribed() {
+        IBWrapper.mainWrapper().error(-1, 2100, "API client has been unsubscribed from account data.");
+        //Error id=-1 code=2100 msg=API client has been unsubscribed from account data.
+
+        // should only log on IBWrapper
+    }
+}

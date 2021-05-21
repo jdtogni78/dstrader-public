@@ -1,9 +1,8 @@
 package com.dotstar.dstrader;
 
 import com.dotstar.dstrader.portfolio.*;
-import com.dotstar.dstrader.portfolio.model.Portfolio;
-import com.dotstar.dstrader.portfolio.model.RunState;
-import com.dotstar.dstrader.portfolio.model.StockInfo;
+import com.dotstar.dstrader.portfolio.exceptions.*;
+import com.dotstar.dstrader.portfolio.model.*;
 import com.dotstar.dstrader.portfolio.orders.*;
 import com.ib.client.Order;
 import org.testng.Assert;
@@ -151,13 +150,12 @@ public class TestSimpleRebalanceStrategy {
 
     @Test(dataProvider = "closedStatuses")
     public void testPlanExecutionNoOpenOrders(String status) {
-        PortfolioManager portfolioManager = new PortfolioManager();
-        OrderStatusController.getMain().orderStatus(1,status, 1,1,1,1,1,1,1,
-                null, 1);
+        new OrderStatusController().orderStatus(1, status,
+                1,1,1,1,1,1,1,null, 1);
         Assert.assertFalse(OrderStatusController.getMain().hasOpenOrders());
     }
 
-    @Test(expectedExceptions = Exception.class, dataProvider = "openStatuses")
+    @Test(expectedExceptions = HasOpenOrderException.class, dataProvider = "openStatuses")
     public void testPlanExecutionHasOpenOrders(String status) throws Exception {
         PortfolioManager portfolioManager = new PortfolioManager();
         OrderStatusController.getMain().orderStatus(1,status, 1,1,1,1,1,1,1,
@@ -165,53 +163,68 @@ public class TestSimpleRebalanceStrategy {
         Assert.assertTrue(OrderStatusController.getMain().hasOpenOrders());
 
         SimpleRebalanceStrategy simpleRebalanceStrategy = portfolioManager.getAdjustmentManager();
-        simpleRebalanceStrategy.executePlan(null);
+        simpleRebalanceStrategy.executePlan(new Plan());
     }
 
     @DataProvider(name="execPlan")
     public Object[][] dpExecPlan() {
         return new Object[][]{
-                //       {symb, mktval, price, pos, action, qty, executed},
-                //       totalCash, reserveTarget, cashRequired, reserve, left
+                //       {symb, mktval, price, pos, action, qty, executed, new pos},
+                //       maxSingleOrder, totalCash, reserveTarget, cashRequired, reserve, left
                 {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "BUY",  2, true,  4.0}},
-                        100.0, 0.00, 100.0,   0.0,   0.0},
+                        0.5,   100.0, 0.00, 100.0,   0.0,   0.0},
                 {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "BUY",  2, false, 2.0}},
-                        122.0, 0.10, 100.0,  22.2, 122.0},
+                        0.45,  122.0, 0.10, 100.0,  22.2, 122.0},
                 {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "BUY",  2, true,  4.0}},
-                        123.0, 0.10, 100.0,  22.3,  23.0},
+                        0.449, 123.0, 0.10, 100.0,  22.3,  23.0},
                 {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "SELL", 2, true,  0.0}},
-                        122.0, 0.10,   0.0,  22.2, 222.0},
+                        0.45,  122.0, 0.10,   0.0,  22.2, 222.0},
                 {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "SELL", 2, true,  0.0}},
-                        0.0, 1.00,   0.0, 100.0, 100.0},
+                        1.0,     0.0, 1.00,   0.0, 100.0, 100.0},
         };
     }
 
     @DataProvider(name="execPlanFail")
     public Object[][] dpExecPlanFail() {
         return new Object[][]{
-                //       {symb, mktval, price, pos, action, qty, executed},
-                //       totalCash, reserveTarget, cashRequired, reserve, left
+                // {symb, mktval, price, pos, action, qty, executed, new pos},
+                //  maxSingleOrder, totalCash, reserveTarget, cashRequired, reserve, left
                 {new Object[][]{{"SOXL", 100.0,100.0, 1.0, "SELL", 2, false, 2.0}},
-                        122.0, 0.10,   0.0,  22.2, 122.0},
-                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "SELL2", 2, true,  0.0}},
-                        0.0, 1.00,   0.0, 100.0, 100.0},
+                        0.9,    122.0, 0.10,   0.0,  22.2, 122.0},
+                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0,"SELL2", 2, true,  0.0}},
+                        0.1,      0.0, 1.00,   0.0, 100.0, 100.0},
+                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "BUY",  2, true,  4.0}},
+                        0.49,   100.0, 0.00, 100.0,   0.0,   0.0},
+                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "BUY",  2, true,  4.0}},
+                        1.0,      0.0, 0.00, 100.0,   0.0,   0.0},
         };
     }
 
-    @Test(dataProvider = "execPlanFail", expectedExceptions = Exception.class)
+    @Test(dataProvider = "execPlanFail", expectedExceptions = {
+            InvalidOrderSizeException.class,
+            InvalidOrderQuantityException.class,
+            InvalidOrderActionException.class,
+            InsufficientCashException.class
+    })
     public void testPlanExecutionFail(Object[][] stocks,
-                                  double totalCash, double cashReserveTarget,
+                                  double maxSingleOrder, double totalCash, double cashReserveTarget,
                                   double cashRequired, double cashReserve, double cashLeft)
             throws Exception {
-        testPlanExecution(stocks, totalCash, cashReserveTarget, cashRequired, cashReserve, cashLeft);
+        planExecution(stocks, maxSingleOrder, totalCash, cashReserveTarget, cashRequired, cashReserve, cashLeft, false);
     }
 
-        @Test(dataProvider = "execPlan")
+    @Test(dataProvider = "execPlan")
     public void testPlanExecution(Object[][] stocks,
-                                  double totalCash, double cashReserveTarget,
+                                  double maxSingleOrder, double totalCash, double cashReserveTarget,
                                   double cashRequired, double cashReserve, double cashLeft)
             throws Exception {
+        planExecution(stocks, maxSingleOrder, totalCash, cashReserveTarget, cashRequired, cashReserve, cashLeft, true);
+    }
 
+    private void planExecution(Object[][] stocks,
+                               double maxSingleOrder, double totalCash, double cashReserveTarget,
+                               double cashRequired, double cashReserve, double cashLeft, boolean allowSellOnly)
+            throws Exception {
         LocalDateTime today = LocalDateTime.parse("2021-01-01T10:00:00");
         LocalDateTime dt = today.plusDays(-1);
 
@@ -222,21 +235,23 @@ public class TestSimpleRebalanceStrategy {
         portfolio.getRunState().setRebalancePeriod(10);
         portfolio.getRunState().setLastRebalance(dt.toLocalDate());
 
+        portfolio.setMaxSingleOrder(maxSingleOrder);
         portfolio.setCashValue(totalCash);
         portfolio.setCashTarget(cashReserveTarget);
         portfolio.setCashReserveTarget(cashReserveTarget);
         Plan plan = createPlan(stocks, portfolio);
 
         SimpleRebalanceStrategy am = portfolioManager.getAdjustmentManager();
+        am.setAllowSellOnly(allowSellOnly);
         SimulatedOrderExecutor executor = new SimulatedOrderExecutor(portfolio);
         am.setExecutor(executor);
 
         System.out.println(plan.json());
-        Assert.assertEquals(plan.calculateCashRequired(), cashRequired);
-        Assert.assertEquals(Math.round((portfolio.getCashReserve() - cashReserve) * 100.0), 0);
 
         am.executePlan(plan);
         Assert.assertEquals(portfolio.getCashValue(), cashLeft);
+        Assert.assertEquals(plan.calculateCashRequired(), cashRequired);
+        Assert.assertEquals(Math.round((portfolio.getCashReserve() - cashReserve) * 100.0), 0);
 
         for (StockOrder stockOrder : plan.getOrders()) {
             for (Object[] stock : stocks) {

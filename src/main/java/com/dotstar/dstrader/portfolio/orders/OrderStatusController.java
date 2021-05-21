@@ -1,8 +1,12 @@
 package com.dotstar.dstrader.portfolio.orders;
 
+import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.RunReport;
-import com.dotstar.dstrader.SimpleWrapper;
 import com.dotstar.dstrader.portfolio.exceptions.HasOpenOrderException;
+import com.dotstar.dstrader.portfolio.exceptions.OrderException;
+import com.dotstar.dstrader.portfolio.model.OrderUpdate;
+import com.dotstar.dstrader.portfolio.model.Plan;
+import com.dotstar.dstrader.portfolio.model.StockOrder;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
 import com.ib.client.*;
@@ -10,7 +14,6 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
@@ -33,7 +36,7 @@ public class OrderStatusController {
         return main;
     }
 
-    private OrderStatusController() {
+    public OrderStatusController() {
         main = this;
     }
 
@@ -44,13 +47,9 @@ public class OrderStatusController {
     public void orderStatus(int orderId, String status, double filled, double remaining,
                             double avgFillPrice, int permId, int parentId, double lastFillPrice,
                             int clientId, String whyHeld, double mktCapPrice) {
-        System.out.println("OrderStatus. Id: "+orderId+", Status: "+status+", Filled"+filled+", Remaining: "+remaining
+        log.debug("OrderStatus. Id: "+orderId+", Status: "+status+", Filled"+filled+", Remaining: "+remaining
                 +", AvgFillPrice: "+avgFillPrice+", PermId: "+permId+", ParentId: "+parentId+", LastFillPrice: "+lastFillPrice+
                 ", ClientId: "+clientId+", WhyHeld: "+whyHeld+", MktCapPrice: "+mktCapPrice);
-
-        String[] closedStatuses = {"ApiCancelled", "Cancelled", "Filled"};
-        List<String> statuses = Arrays.asList(closedStatuses);
-        m_haveOpenOrders |= !statuses.contains(status);
 
         OrderUpdate orderUpdate = new OrderUpdate();
         orderUpdate.setOrderId(orderId);
@@ -65,7 +64,28 @@ public class OrderStatusController {
         orderUpdate.setLastFillPrice(lastFillPrice);
         orderUpdate.setWhyHeld(whyHeld);
         orderUpdate.setMktCapPrice(mktCapPrice);
-        orderUpdates.add(orderUpdate);
+        addOrderUpdate(orderUpdate);
+
+        m_haveOpenOrders |= orderUpdate.isOpen();
+
+    }
+
+    public void addOrderUpdate(OrderUpdate orderUpdate) {
+        OrderUpdate match = null;
+        for (OrderUpdate ou : orderUpdates) {
+            if (ou.getOrderId() == orderUpdate.getOrderId()) {
+                String a = PortfolioUtils.jsonString(ou);
+                String b = PortfolioUtils.jsonString(orderUpdate);
+                if (a.equals(b)) {
+                    match = ou;
+                    break;
+                }
+            }
+        }
+        // if new, not matched or last is not match
+        if (match == null) {
+            orderUpdates.add(orderUpdate);
+        }
     }
 
     public List<OrderUpdate> getOrderUpdates() {
@@ -79,9 +99,10 @@ public class OrderStatusController {
     public void updateOpenOrders() throws HasOpenOrderException, RunnableException {
         RunReport.log.info("updateOpenOrders");
         openOrdersEnded = false;
+        m_haveOpenOrders = false;
         orderUpdates.clear();
         PortfolioUtils.waitAndRetry(() -> (openOrdersEnded), () -> {
-            SimpleWrapper.mainClient().reqAllOpenOrders();});
+            IBWrapper.mainClient().reqAllOpenOrders();});
 
         if (openOrdersEnded) {
             RunReport.log.info("updateOpenOrders ended");
@@ -106,7 +127,7 @@ public class OrderStatusController {
     }
 
     public void openOrder(int orderId, Contract contract, Order order, OrderState orderState) {
-        System.out.println(EWrapperMsgGenerator.openOrder(orderId, contract, order, orderState));
+        log.debug(EWrapperMsgGenerator.openOrder(orderId, contract, order, orderState));
 
         OrderUpdate orderUpdate = new OrderUpdate();
         orderUpdate.setOrderId(orderId);
@@ -114,19 +135,9 @@ public class OrderStatusController {
         orderUpdate.setParentId(order.parentId());
         orderUpdate.setClientId(order.clientId());
 
-        m_haveOpenOrders |= orderUpdate.isOpen();
+        addOrderUpdate(orderUpdate);
 
-//        if (orderState.status() == OrderStatus.PreSubmitted) {
-//
-//        } else {
-//        orderUpdate.setFilled(filled);
-//        orderUpdate.setRemaining(remaining);
-//        orderUpdate.setPermId(permId);
-//        orderUpdate.setAvgFillPrice(avgFillPrice);
-//        orderUpdate.setLastFillPrice(lastFillPrice);
-//        orderUpdate.setWhyHeld(whyHeld);
-//        orderUpdate.setMktCapPrice(mktCapPrice);
-        orderUpdates.add(orderUpdate);
+        m_haveOpenOrders |= orderUpdate.isOpen();
     }
 //    [Thread-3] DEBUG SimpleWrapper  - orderStatus
 //    OrderStatus. Id: 4, Status: PreSubmitted, Filled0.0, Remaining: 1.0, AvgFillPrice: 0.0, PermId: 799559793, ParentId: 0, LastFillPrice: 0.0, ClientId: 1, WhyHeld: null, MktCapPrice: 0.0
@@ -200,6 +211,12 @@ public class OrderStatusController {
 
     private String logOrderUpdates(int orderId) {
         return getAllUpdates(orderId)
+                .map(PortfolioUtils::jsonString)
+                .collect(Collectors.joining(System.lineSeparator()));
+    }
+
+    public String logAllOrderUpdates() {
+        return orderUpdates.stream()
                 .map(PortfolioUtils::jsonString)
                 .collect(Collectors.joining(System.lineSeparator()));
     }

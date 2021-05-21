@@ -20,7 +20,7 @@ public class MultiPortfolioRunner {
 
     public void simulatePeriod(LocalDateTime startDate, LocalDate endDate) throws InvalidOrderQuantityException,
             RunnableException, OrderIdException, MarketIsClosedException, InvalidOrderActionException,
-            NoPriceException, HasOpenOrderException, InsufficientCashException {
+            NoPriceException, HasOpenOrderException, InsufficientCashException, InvalidOrderSizeException {
         for (PortfolioManager portfolioManager : portfolioManagers) {
             portfolioManager.makeMain();
             portfolioManager.getHistoryManager().simulatePeriod(startDate, endDate);

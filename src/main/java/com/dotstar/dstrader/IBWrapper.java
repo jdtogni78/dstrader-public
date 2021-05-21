@@ -16,10 +16,11 @@ import java.util.*;
 import java.util.Map.Entry;
 
 
-public class SimpleWrapper implements EWrapper {
+public class IBWrapper implements EWrapper {
 	public static int port = 4002;
+	public static final int standard_port = 4002;
 //	public static int port = 7497;
-    static Logger log = LogManager.getLogger("SimpleWrapper");
+    static Logger log = LogManager.getLogger("IBWrapper");
 
 	private static final int MAX_MESSAGES = 1000000;
 	private final static SimpleDateFormat m_df = new SimpleDateFormat("HH:mm:ss"); 
@@ -31,7 +32,7 @@ public class SimpleWrapper implements EWrapper {
 	// utils
 	private long ts;
 
-	private static SimpleWrapper wrapper;
+	private static IBWrapper wrapper;
 	private static long patientConnectTimeout = 2*60*60*1000;
 	private static int patienceStep = 1000;
 
@@ -39,9 +40,9 @@ public class SimpleWrapper implements EWrapper {
 	public static EClient mainClient() {
 		return mainWrapper().client();
 	}
-	public static SimpleWrapper mainWrapper() {
+	public static IBWrapper mainWrapper() {
 		if (wrapper == null) {
-			wrapper = new SimpleWrapper();
+			wrapper = new IBWrapper();
 			wrapper.connect();
 		}
 		return wrapper;
@@ -54,7 +55,7 @@ public class SimpleWrapper implements EWrapper {
 	}
 
 	public static void setPatientConnectTimeout(long patientConnectTimeout) {
-		SimpleWrapper.patientConnectTimeout = patientConnectTimeout;
+		IBWrapper.patientConnectTimeout = patientConnectTimeout;
 	}
 
 	public static long getPatientConnectTimeout() {
@@ -63,7 +64,7 @@ public class SimpleWrapper implements EWrapper {
 
 	protected EClientSocket client() { return m_client; }
 
-	protected SimpleWrapper() {
+	protected IBWrapper() {
 		attachDisconnectHook(this);
 		wrapper = this;
 
@@ -73,7 +74,7 @@ public class SimpleWrapper implements EWrapper {
 	}
 
 	public void connect() {
-		connect(1);	
+		connect(1);
 	}
 
 	public void connect(int clientId) {
@@ -144,6 +145,7 @@ public class SimpleWrapper implements EWrapper {
 		switch (errorCode) {
 			case 502, 504:
 				// connection related
+			case 2100: // API client has been unsubscribed from account data.
 			case 2104, 2105, 2106, 2119, 2157, 2158:
 				// market data related
 				log.error("ERR-ID " + id + ", " + errorCode + ", " + errorMsg);
@@ -471,7 +473,7 @@ public class SimpleWrapper implements EWrapper {
 		log.debug("[API]" + " Time=" + dt);
 	}
 
-	private static void attachDisconnectHook(final SimpleWrapper ut) {
+	private static void attachDisconnectHook(final IBWrapper ut) {
 		Runtime.getRuntime().addShutdownHook(new Thread(ut::disconnect));
 	}
 	

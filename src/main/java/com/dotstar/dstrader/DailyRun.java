@@ -3,7 +3,7 @@ package com.dotstar.dstrader;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.orders.OrderStatusController;
-import com.dotstar.dstrader.portfolio.orders.Plan;
+import com.dotstar.dstrader.portfolio.model.Plan;
 import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.utils.SendMail;
@@ -25,7 +25,6 @@ public class DailyRun {
         RunReport.log.info("Starting daily run");
         String status = "Failed";
 
-        String[] files = null;
         try {
             if (args.length == 0) {
                 log.error("Usage: <portfolio json> <tws port> <opt: validate trading hours (true|false)>");
@@ -44,7 +43,7 @@ public class DailyRun {
 
             if (args.length > 1) {
                 int port = Integer.parseInt(args[1]);
-                SimpleWrapper.port = port;
+                IBWrapper.port = port;
             }
             boolean validateHours = true;
             if (args.length > 2) {
@@ -59,13 +58,13 @@ public class DailyRun {
         } catch (Exception e) {
             e.printStackTrace();
             RunReport.log.error(e.getMessage(), e);
-            files = new String[] {"logs/dstrader.log", "logs/tws.log"};
         } finally {
-            SimpleWrapper.mainWrapper().disconnect();
+            IBWrapper.mainWrapper().disconnect();
         }
 
         try {
             String body = PortfolioUtils.loadFromFile("logs/run_report.log");
+            String[] files = new String[] {"logs/dstrader.log", "logs/tws.log"};
             SendMail.sendMail(new String[]{"redacted2@users.noreply"},
                     "[DSTrader] Daily Run - " + status + " - " +
                             PortfolioManager.mainPortfolioManager().getPortfolio().getName() + " - " +
@@ -80,10 +79,7 @@ public class DailyRun {
     private static void runDailyLoop(String fileName, String stateFileName,
                                      String beforeCSVFileName, String beforeJsonFileName,
                                      String afterCSVFileName, String afterJsonFileName, boolean validateHours)
-            throws ConfigurationException, IOException, MissingSymbolException, CannotCreateStockInfo, RunnableException,
-            NoAccountException, IncompleteAccountException, NoPriceException, URISyntaxException,
-            InvalidOrderQuantityException, OrderIdException, HasOpenOrderException, InvalidOrderActionException,
-            InsufficientCashException, MarketIsClosedException {
+            throws Exception {
 
         PortfolioManager portfolioManager = new PortfolioManager(fileName);
         try {
@@ -92,7 +88,7 @@ public class DailyRun {
             RunReport.log.error(e);
         }
 
-        SimpleWrapper.mainWrapper().patientlyConnect();
+        IBWrapper.mainWrapper().patientlyConnect();
 
         portfolioManager.getPortfolio().getRunState().report();
         portfolioManager.getPortfolio().getRunState().setProcessingDateTime(LocalDateTime.now());
@@ -114,7 +110,11 @@ public class DailyRun {
         SimpleRebalanceStrategy am = portfolioManager.getAdjustmentManager();
         Plan plan = am.runStrategy();
 
-        portfolioManager.accountManager().updateCurrentAccountAt(LocalTime.now().plusMinutes(1));
+        try {
+            portfolioManager.accountManager().updateCurrentAccountAt(LocalTime.now().plusMinutes(1));
+        } catch (RunnableException e) {
+            RunReport.log.error(e);
+        }
 
         portfolioManager.exportState(stateFileName);
         OrderStatusController.getMain().report(plan);
@@ -123,7 +123,7 @@ public class DailyRun {
         portfolioManager.getPortfolio().exportAsJsonToOut(afterJsonFileName);
 
         if (portfolioManager.errorCount() > 0) {
-            RunReport.log.error("Finished with " + portfolioManager.errorCount() + " errors.");
+            throw new Exception("Finished with " + portfolioManager.errorCount() + " errors.");
         }
     }
 

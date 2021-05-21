@@ -1,4 +1,4 @@
-package com.dotstar.dstrader.portfolio.orders;
+package com.dotstar.dstrader.portfolio.model;
 
 import com.ib.client.OrderStatus;
 

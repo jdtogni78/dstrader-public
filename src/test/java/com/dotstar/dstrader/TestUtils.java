@@ -3,11 +3,12 @@ package com.dotstar.dstrader;
 import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
-import com.dotstar.dstrader.portfolio.model.TickType;
-import com.dotstar.dstrader.portfolio.orders.StockOrder;
+import com.dotstar.dstrader.portfolio.model.StockOrder;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.history.PortfolioHistory;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.ib.client.Order;
 import com.ib.client.Types;
 import org.apache.logging.log4j.Level;
@@ -54,7 +55,7 @@ public class TestUtils {
         return history;
     }
 
-    static StockInfo createStockInfo(String symbol, String type) throws CannotCreateStockInfo {
+    public static StockInfo createStockInfo(String symbol, String type) throws CannotCreateStockInfo {
         StockInfo si = StockInfo.builder()
                 .symbol(symbol)
                 .type(Types.SecType.valueOf(type))
@@ -78,6 +79,17 @@ public class TestUtils {
         // TODO FIX COMPARE STRINGS
     }
 
+    public static void compareResourceToOutJsonFile(String filename) throws IOException, URISyntaxException {
+        byte[] f2 = Files.readAllBytes(PortfolioUtils.outPath(filename));
+        byte[] f1 = Files.readAllBytes(Path.of(PortfolioUtils.resourcePath(filename)));
+        JsonParser parser = new JsonParser();
+        JsonObject obj = (JsonObject) parser.parse(new String(f1, StandardCharsets.UTF_8));
+        JsonParser parser1 = new JsonParser();
+        JsonObject obj1 = (JsonObject) parser1.parse(new String(f2, StandardCharsets.UTF_8));
+        Assert.assertEquals(obj1, obj);
+    }
+
+
     public static StockOrder createStockOrder(String symbol, int quantity) throws CannotCreateStockInfo {
         StockInfo stockInfo = createStockInfo(symbol, "STK");
         Order order = createOrder(quantity);
@@ -91,4 +103,5 @@ public class TestUtils {
         order.totalQuantity(Math.abs(quantity));
         return order;
     }
+
 }

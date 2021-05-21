@@ -13,6 +13,7 @@ public class PortfolioConfig {
 
     static final Logger log = LogManager.getLogger("PortfolioConfig");
     private String tag;
+    private double maxSingleOrder;
 
     public double getCashReserveTarget() {
         return cashReserveTarget;
@@ -23,7 +24,7 @@ public class PortfolioConfig {
         validate();
     }
 
-    protected void validate() throws ConfigurationException {
+    public void validate() throws ConfigurationException {
         if (cashTarget < cashReserveTarget) {
             log.error("Cash reserve (" + cashReserveTarget + ") must be smaller than cash target: " + cashTarget);
             throw new ConfigurationException("Cash reserve (" + cashReserveTarget + ") must be smaller than cash target: " + cashTarget);
@@ -64,5 +65,13 @@ public class PortfolioConfig {
     public void setRunState(RunState runState) {
         this.runState = runState;
         runState.calculateNextUpdate();
+    }
+
+    public double getMaxSingleOrder() {
+        return maxSingleOrder;
+    }
+
+    public void setMaxSingleOrder(double maxSingleOrder) {
+        this.maxSingleOrder = maxSingleOrder;
     }
 }

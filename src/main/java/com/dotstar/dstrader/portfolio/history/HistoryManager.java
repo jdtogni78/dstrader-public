@@ -1,6 +1,6 @@
 package com.dotstar.dstrader.portfolio.history;
 
-import com.dotstar.dstrader.SimpleWrapper;
+import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.portfolio.*;
 import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
@@ -55,14 +55,14 @@ public class HistoryManager {
 
     public void simulatePeriod(LocalDateTime start, LocalDate end) throws RunnableException, NoPriceException,
             InvalidOrderQuantityException, OrderIdException, MarketIsClosedException, InvalidOrderActionException,
-            HasOpenOrderException, InsufficientCashException {
+            HasOpenOrderException, InsufficientCashException, InvalidOrderSizeException {
         int days = (int) DAYS.between(start, end);
         simulate(start, days);
     }
 
     public void simulateRebalancePeriod(LocalDateTime start, int periods) throws RunnableException, NoPriceException,
             InvalidOrderQuantityException, OrderIdException, MarketIsClosedException, InvalidOrderActionException,
-            HasOpenOrderException, InsufficientCashException {
+            HasOpenOrderException, InsufficientCashException, InvalidOrderSizeException {
         Portfolio portfolio = portfolioManager.getPortfolio();
         int days = portfolio.getRunState().getRebalancePeriod()*periods;
         simulate(start, days);
@@ -70,7 +70,7 @@ public class HistoryManager {
 
     private void simulate(LocalDateTime start, int days) throws RunnableException, NoPriceException,
             MarketIsClosedException, InvalidOrderQuantityException, OrderIdException, HasOpenOrderException,
-            InvalidOrderActionException, InsufficientCashException {
+            InvalidOrderActionException, InsufficientCashException, InvalidOrderSizeException {
         Portfolio portfolio = portfolioManager.getPortfolio();
         portfolioManager.startSimulation();
         portfolio.getRunState().setProcessingDateTime(start);
@@ -186,9 +186,9 @@ public class HistoryManager {
                 .stream().map(StockInfo::getSymbol).collect(Collectors.joining(",")));
         for (StockInfo stockInfo : portfolioManager.getPortfolio().getStocks()) {//            stockInfo.nextId();
             LocalDateTime tmpDate = start.plusDays(days);
-            String queryTime = PortfolioUtils.dateNumbersOnlyFormatter.format(tmpDate) + " 16:00:00";
+            String queryTime = PortfolioUtils.dateTimeFormatter.format(tmpDate);
             if (!priceCache.hasCachedPrices(stockInfo.getSymbol(), start, tmpDate)) {
-                if (!SimpleWrapper.mainClient().isConnected()) {
+                if (!IBWrapper.mainClient().isConnected()) {
                     throw new ConnectionException("Client is not connected");
                 }
                 needsFetch = true;
@@ -196,8 +196,8 @@ public class HistoryManager {
                 // TODO Improve handling of reqIds, multiple
                 log.info("requestHistory " + stockInfo.getId() + " " + stockInfo.getSymbol() + " " + queryTime + " " +
                         days + " " + historyType);
-                SimpleWrapper.mainClient().cancelHistoricalData(stockInfo.getId()); // stop prev request
-                SimpleWrapper.mainClient().reqHistoricalData(stockInfo.getId(), stockInfo.getContract(), queryTime,
+                IBWrapper.mainClient().cancelHistoricalData(stockInfo.getId()); // stop prev request
+                IBWrapper.mainClient().reqHistoricalData(stockInfo.getId(), stockInfo.getContract(), queryTime,
                         days + " D", "1 day", historyType, 1, 1,
                         false, null);
             }
@@ -238,7 +238,7 @@ public class HistoryManager {
             return;
         }
         if (completed.get(reqId)) {
-            SimpleWrapper.mainClient().cancelHistoricalData(reqId);
+            IBWrapper.mainClient().cancelHistoricalData(reqId);
             completed.remove(reqId);
             log.info("** historicalDataEnd reqId = " + reqId + ", startDateStr = " + startDateStr + ", endDateStr = " + endDateStr);
             // TODO Test here
@@ -279,10 +279,10 @@ public class HistoryManager {
     }
 
     private void reqHeadTimestamps() throws ConnectionException {
-        SimpleWrapper.validateConnection();
+        IBWrapper.validateConnection();
         portfolioManager.getPortfolio().getStocks().forEach(stockInfo -> {
             log.debug(stockInfo.getId());
-            SimpleWrapper.mainClient().reqHeadTimestamp(stockInfo.getId(), stockInfo.getContract(),
+            IBWrapper.mainClient().reqHeadTimestamp(stockInfo.getId(), stockInfo.getContract(),
                     "TRADES", 1, 1);
         });
     }

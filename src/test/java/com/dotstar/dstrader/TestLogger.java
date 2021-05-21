@@ -7,7 +7,7 @@ import org.testng.annotations.Test;
 @Test
 public class TestLogger {
     public void testLogger() {
-        log(SimpleWrapper.log);
+        log(IBWrapper.log);
         log(RunReport.log);
     }
 

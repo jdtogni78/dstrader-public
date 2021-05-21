@@ -2,6 +2,8 @@ package com.dotstar.dstrader.portfolio.history;
 
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.utils.PortfolioPrinter;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import javax.swing.*;
 import java.io.IOException;
@@ -12,6 +14,7 @@ import java.util.*;
 
 public class PortfolioHistory {
     private final Map<LocalDateTime, List<Portfolio>> history = new TreeMap<>();
+    static Logger log = LogManager.getLogger("PortfolioHistory");
 
     public void put(LocalDateTime date, Portfolio portfolio, String tag) {
         try {
@@ -51,7 +54,7 @@ public class PortfolioHistory {
     }
 
     public void exportAsCSVToOut(String fileName) throws IOException, URISyntaxException {
-        System.out.println("exportAsCSVToOut(" + fileName + ")");
+        log.debug("exportAsCSVToOut(" + fileName + ")");
 
         PortfolioPrinter printer = new PortfolioPrinter();
 

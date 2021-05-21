@@ -1,0 +1,2 @@
+date,tag,total market value,cash value,SPXL price,IAU price,SPXL position,IAU position,SPXL market value,IAU market value,SPXL current share,IAU current share,SPXL min share,IAU min share,SPXL max share,IAU max share,SPXL needs rebalance,IAU needs rebalance
+2021-01-01 10:00:00,,$250.00,$100.00,$100.00,$50.00,1.0,1.0,$100.00,$50.00,40.0%,20.0%,30.0%,5.0%,50.0%,15.0%,false,true

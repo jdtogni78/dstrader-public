@@ -1,7 +1,10 @@
-package com.dotstar.dstrader.portfolio.orders;
+package com.dotstar.dstrader.portfolio.model;
 
 import com.dotstar.dstrader.RunReport;
-import com.dotstar.dstrader.portfolio.model.StockInfo;
+import com.dotstar.dstrader.portfolio.exceptions.InvalidOrderActionException;
+import com.dotstar.dstrader.portfolio.exceptions.InvalidOrderSizeException;
+import com.dotstar.dstrader.portfolio.exceptions.OrderException;
+import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.ib.client.Order;
 import com.ib.client.OrderStatus;
 import com.ib.client.Types;
@@ -71,5 +74,22 @@ public class StockOrder {
         log.debug("Order " + order.orderId() + " for " + stockInfo.getSymbol() + " started by " + (orderPlacedTimestamp /60000)
                 + " is due (" + (System.currentTimeMillis()/60000) + ")? " + isDue);
         return isDue;
+    }
+
+    public void validateOrder() throws InvalidOrderSizeException, InvalidOrderActionException {
+        if (order.action() == null) {
+            throw new InvalidOrderActionException("Invalid action on order " + order.orderId());
+        }
+
+        double maxSingleOrder = stockInfo.getPortfolio().getMaxSingleOrder();
+        double cost = order.totalQuantity() * stockInfo.getPrice();
+        double percent = cost/stockInfo.getPortfolio().updateTotalMarketValue();
+        double err = 0.001;
+        if (maxSingleOrder < percent - err) {
+            String msg = "Order violates max single order (" + PortfolioUtils.percentFormat.format(maxSingleOrder) + "): "
+                    + PortfolioUtils.percentFormat.format(percent);
+            RunReport.log.error(msg);
+            throw new InvalidOrderSizeException(msg);
+        }
     }
 }

@@ -1,13 +1,14 @@
 package com.dotstar.dstrader.portfolio.orders;
 
 import com.dotstar.dstrader.RunReport;
-import com.dotstar.dstrader.SimpleWrapper;
+import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.portfolio.exceptions.InsufficientCashException;
 import com.dotstar.dstrader.portfolio.exceptions.InvalidOrderActionException;
 import com.dotstar.dstrader.portfolio.exceptions.OrderIdException;
+import com.dotstar.dstrader.portfolio.model.StockOrder;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
-import com.dotstar.dstrader.portfolio.utils.RunnableWithException;
+import com.dotstar.dstrader.portfolio.model.RunnableWithException;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -29,7 +30,7 @@ public class IBOrderExecutor extends OrderExecutor {
     public int getNextOrderId() throws RunnableException, OrderIdException {
         if (nextOrderId == 0) {
             BooleanSupplier cond = () -> (nextOrderId != 0);
-            RunnableWithException start = () -> SimpleWrapper.mainClient().reqIds(-1);
+            RunnableWithException start = () -> IBWrapper.mainClient().reqIds(-1);
             PortfolioUtils.waitAndRetry(cond, start);
 
             if (!cond.getAsBoolean()) {
@@ -46,12 +47,12 @@ public class IBOrderExecutor extends OrderExecutor {
 
         int orderId = getNextOrderId();
         so.order.orderId(orderId);
-        RunReport.log.info("Placing order " + orderId + " for " + so.stockInfo.getSymbol());
-        SimpleWrapper.mainClient().placeOrder(orderId, so.stockInfo.getContract(), so.order);
+        RunReport.log.info("Placing IB order " + orderId + " for " + so.stockInfo.getSymbol());
+        IBWrapper.mainClient().placeOrder(orderId, so.stockInfo.getContract(), so.order);
     }
 
     @Override
     public void cancelOrder(StockOrder stockOrder) {
-        SimpleWrapper.mainClient().cancelOrder(stockOrder.order.orderId());
+        IBWrapper.mainClient().cancelOrder(stockOrder.order.orderId());
     }
 }

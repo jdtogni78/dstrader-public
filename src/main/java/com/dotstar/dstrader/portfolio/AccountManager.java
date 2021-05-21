@@ -1,13 +1,13 @@
 package com.dotstar.dstrader.portfolio;
 
+import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.RunReport;
-import com.dotstar.dstrader.SimpleWrapper;
 import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.model.TickType;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
-import com.dotstar.dstrader.portfolio.utils.RunnableWithException;
+import com.dotstar.dstrader.portfolio.model.RunnableWithException;
 import com.ib.client.Contract;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -25,13 +25,18 @@ public class AccountManager {
     private transient String accountUpdateTime;
     private int accountTimeUpdates;
     private final int maxAccountTimeUpdates = 2;
-    private int accountUpdateTimeout = 6*60*1000;
+    public int accountUpdateTimeout = 6*60*1000;
+    public int accountListTimeout = 6*60*1000;
 
     public AccountManager(Portfolio portfolio) {
         this.portfolio = portfolio;
     }
 
-    public void updateCurrentAccount() throws RunnableException, IncompleteAccountException {
+    public void updateCurrentAccount() throws RunnableException {
+        _updateCurrentAccount(true);
+    }
+
+    public void _updateCurrentAccount(boolean topLevel) throws RunnableException {
         log.info("Requesting account update");
         accountComplete = false;
         BooleanSupplier cond = () -> (isAccountComplete());
@@ -42,11 +47,13 @@ public class AccountManager {
             RunReport.log.error("Account update incomplete");
             log.debug(portfolio.jsonStocks());
             throw new IncompleteAccountException("Account update incomplete");
-        } else {
+        } else if (topLevel) {
             RunReport.log.info("Account " + getAccount() +  " updated");
         }
         portfolio.updateTotalMarketValue();
-        portfolio.validateCompleteness();
+        if (topLevel) {
+            portfolio.validateCompleteness();
+        }
     }
 
     public String getAccount() {
@@ -113,7 +120,7 @@ public class AccountManager {
     private void validateAccount(String accountName) {
         if (!accountName.equals(account)) {
             RunReport.log.error(new ConfigurationException("Unexpected account name " + accountName + ", expected " + account));
-            SimpleWrapper.mainWrapper().disconnect();
+            IBWrapper.mainWrapper().disconnect();
         }
     }
 
@@ -123,15 +130,15 @@ public class AccountManager {
             log.debug("startUpdateCurrentAccount Missing account");
             return;
         }
-        SimpleWrapper.mainClient().reqAccountUpdates(false, account); // stop previous
-        SimpleWrapper.mainClient().reqAccountUpdates(true, account);
+        IBWrapper.mainClient().reqAccountUpdates(false, account); // stop previous
+        IBWrapper.mainClient().reqAccountUpdates(true, account);
         accountComplete = false;
         accountUpdateTime = null;
         accountTimeUpdates = maxAccountTimeUpdates;
     }
 
     public void stopUpdateCurrentAccount() {
-        SimpleWrapper.mainClient().reqAccountUpdates(false, account);
+        IBWrapper.mainClient().reqAccountUpdates(false, account);
     }
 
     public void accountDownloadEnd(String accountName) {
@@ -165,7 +172,8 @@ public class AccountManager {
             return;
         }
         account=null;
-        PortfolioUtils.waitAndRetry(() -> (getAccount() != null), () -> {SimpleWrapper.mainClient().reqManagedAccts();});
+        PortfolioUtils.waitAndRetry(() -> (getAccount() != null), () -> {
+            IBWrapper.mainClient().reqManagedAccts();}, accountListTimeout);
         if (getAccount()==null) {
             RunReport.log.error("No accounts found");
             throw new NoAccountException("updateAccountList");
@@ -176,11 +184,17 @@ public class AccountManager {
 
     // Test
     public void updateCurrentAccountAt(LocalTime when) throws RunnableException {
-        RunnableWithException func = () -> {updateCurrentAccount();};
-        runFuncAt(when, func);
+        RunnableWithException func = () -> {_updateCurrentAccount(false);};
+        RunnableWithException finalFunc = () -> {
+            if (isAccountComplete()) {
+                RunReport.log.info("Account " + getAccount() + " updated");
+            }
+            portfolio.validateCompleteness();
+        };
+        runFuncAt(when, func, finalFunc);
     }
 
-    public void runFuncAt(LocalTime when, RunnableWithException func) throws RunnableException {
+    public void runFuncAt(LocalTime when, RunnableWithException func, RunnableWithException finalFunc) throws RunnableException {
         log.debug("Sleep until " + when.format(PortfolioUtils.timeFormatter)+ " to get updated account info");
 
         ZoneId zone = ZoneId.of("America/New_York");
@@ -192,12 +206,26 @@ public class AccountManager {
 
         while (snapshotTime == null || end.isAfter(snapshotTime)) {
             log.debug("updateCurrentAccountAt retry");
-            func.runEx();
+            try {
+                func.runEx();
+            } catch (RunnableException e) {
+                snapshotTime = getSnapshotTime();
+                if (end.isAfter(snapshotTime)) {
+                    throw e;
+                }
+            }
             log.debug("updateCurrentAccountAt " + accountUpdateTime);
-            snapshotTime = LocalDateTime.of(LocalDate.now(),
-                    LocalTime.from(PortfolioUtils.timeFormatter.parse(accountUpdateTime)))
-                    .atZone(zone).withZoneSameInstant(here);
+            snapshotTime = getSnapshotTime();
             log.debug("updateCurrentAccountAt now " + snapshotTime.format(PortfolioUtils.dateTimeDashFormatter));
         }
+        finalFunc.runEx();
+    }
+
+    private ZonedDateTime getSnapshotTime() {
+        ZoneId zone = ZoneId.of("America/New_York");
+        ZoneId here = ZoneId.systemDefault();
+        return LocalDateTime.of(LocalDate.now(),
+                LocalTime.from(PortfolioUtils.timeFormatter.parse(accountUpdateTime)))
+                .atZone(zone).withZoneSameInstant(here);
     }
 }

@@ -13,6 +13,7 @@ public class TestPriceCache {
 
     public void testPriceCache() throws Exception {
         PriceCache main = PriceCache.mainCache();
+        main.clear();
         String symbol = "SPXL";
         Bar bar = new Bar(symbol, 1.0,2.0,3.0,4.0,5,6, 7.0);
         LocalDateTime date = LocalDate.of(2010,11,12).atTime(10,0);
@@ -36,7 +37,7 @@ public class TestPriceCache {
         Assert.assertEquals(main.get(date, symbol).doubleValue(), bar.close());
         main.saveCache("testCache.json");
 
-        TestUtils.compareResourceToOutFile("testCache.json");
+        TestUtils.compareResourceToOutJsonFile("testCache.json");
 
         main.clear();
 

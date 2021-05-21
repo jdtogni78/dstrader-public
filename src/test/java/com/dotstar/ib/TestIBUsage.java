@@ -1,7 +1,8 @@
-package com.dotstar.dstrader;
+package com.dotstar.ib;
 
+import com.dotstar.dstrader.IBWrapper;
+import com.dotstar.dstrader.TestUtils;
 import com.dotstar.dstrader.portfolio.*;
-import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
 import com.dotstar.dstrader.portfolio.history.HistoryManager;
 import com.dotstar.dstrader.portfolio.history.PriceCache;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
@@ -16,16 +17,14 @@ import org.testng.annotations.*;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.stream.Collectors;
 
 import static java.lang.Thread.sleep;
 import static java.time.temporal.ChronoUnit.DAYS;
 
-@Test
+@Test(enabled = true)
 public class TestIBUsage {
     private static final Logger log = LogManager.getLogger("TestIBUsage");
 
-    SimpleWrapper wrapper;
     PortfolioManager portfolioManager;
     Object m_mutex = new Object();
     int timeout = 5*1000;
@@ -33,7 +32,6 @@ public class TestIBUsage {
 
     @BeforeMethod
     public void setup() {
-        wrapper = SimpleWrapper.mainWrapper();
         try {
             portfolioManager = new PortfolioManager();
         } catch (Exception e) {
@@ -42,46 +40,19 @@ public class TestIBUsage {
         }
         am = portfolioManager.getAdjustmentManager();
 
-        wrapper.connect();
-        Assert.assertTrue(SimpleWrapper.mainClient().isConnected(), "Is connected");
+        IBWrapper.mainWrapper().connect();
+        Assert.assertTrue(IBWrapper.mainClient().isConnected(), "Is connected");
         System.out.println("Connected");
     }
 
-    public void testUpdateAccountList() {
-        wrapper.client().reqManagedAccts();
-        PortfolioUtils.waitResponse(() -> {return portfolioManager.accountManager().getAccount() != null;},timeout);
-        Assert.assertNotNull(portfolioManager.accountManager().getAccount());
-    }
-
-    public void testUpdateCurrentAccount() {
-        testUpdateAccountList();
-        portfolioManager.accountManager().startUpdateCurrentAccount();
-
-        PortfolioUtils.waitResponse(() -> {return portfolioManager.accountManager().isAccountComplete();}, timeout);
-        portfolioManager.accountManager().stopUpdateCurrentAccount();
-
-        Assert.assertTrue(portfolioManager.accountManager().isAccountComplete(), "isAccountComplete");
-        System.out.println(portfolioManager.getPortfolio().jsonStocks());
-    }
 
 //    public void testUpdatePositions() {
-//        //testUpdateAccountList();
+//        testUpdateAccountList();
 //        portfolio.updateCurrentPositions();
 //
 //        PortfolioUtils.waitResponse(() -> {return portfolio.accountManager().isAccountComplete();},timeout);
 //        Assert.assertTrue(portfolio.accountManager().isAccountComplete());
 //    }
-
-    @DataProvider(name="noPrices")
-    public Object[][] dpNoPrices() {
-        return new Object[][]{
-                //symb, datatype
-        };
-    }
-    @Test(dataProvider = "noPrices")
-    public void testFailedPrices(String symbol, String type) throws CannotCreateStockInfo {
-        updateMissingPrices(symbol, type, false);
-    }
 
     @DataProvider(name="prices")
     public Object[][] dpPrices() {
@@ -103,43 +74,14 @@ public class TestIBUsage {
                 {"LTCN", "STK"}, // (PINK)- Grayscale Litecoin Trust
         };
     }
+
     @Test(dataProvider = "prices")
-    public void testPrices(String symbol, String type) throws Exception {
-        updateMissingPrices(symbol, type, true);
+    public void testHeadTimestamp(String symbol, String type) throws Exception {
+        StockInfo stockInfo = TestUtils.createStockInfo(symbol, type);
+        Assert.assertNull(stockInfo.getHeadTimestamp());
         portfolioManager.getHistoryManager().findEarliestTrade();
-    }
-
-//    @Test(dataProvider = "prices")
-//    public void testHeadTimestamp(String symbol, String type) throws Exception {
-//        StockInfo stockInfo = TestUtils.createStockInfo(symbol, type);
-//        Assert.assertNull(stockInfo.getHeadTimestamp());
-//        portfolioManager.getHistoryManager().findEarliestTrade();
-//        log.info(stockInfo.getHeadTimestamp());
-//        Assert.assertNotNull(stockInfo.getHeadTimestamp());
-//    }
-
-    private void updateMissingPrices(String symbol, String type, boolean expected) throws CannotCreateStockInfo {
-        StockInfo si = TestUtils.createStockInfo(symbol, type);
-
-        System.out.println(portfolioManager.getPortfolio().jsonStocks());
-
-        for (int datatype = 1; datatype < 4; datatype++) {
-            if (si.getPrice() == 0) {
-                si.setId((int) (Math.random()*100));
-                System.out.println("*** Trying " + datatype + " data");
-                SimpleWrapper.mainClient().reqMarketDataType(datatype);
-
-                portfolioManager.priceUpdateManager().startUpdateMissingPrices();
-
-                PortfolioUtils.waitResponse(() -> {return si.getPrice() > 0;}, timeout);
-                //Assert.assertEquals(portfolioManager.hasError(si.getId()), !expected);
-            }
-        }
-
-        System.out.println(portfolioManager.getPortfolio().jsonStocks());
-        System.out.println("si.getPriceInfo() = " + si.getPriceInfo().keySet().stream().map(String::valueOf).collect(Collectors.joining(",")));
-        Assert.assertEquals(si.getPrice() > 0, expected, "has price");
-        portfolioManager.getPortfolio().delete(si);
+        log.info(stockInfo.getHeadTimestamp());
+        Assert.assertNotNull(stockInfo.getHeadTimestamp());
     }
 
     public void testDate () {

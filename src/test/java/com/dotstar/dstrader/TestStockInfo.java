@@ -135,6 +135,8 @@ public class TestStockInfo {
                 .build();
         Assert.assertEquals(stockInfo.getMarketValue(), 1000);
 
+        stockInfo.report();
+
         Portfolio portfolio = new Portfolio();
         portfolio.add(stockInfo);
         portfolio.startSimulation();

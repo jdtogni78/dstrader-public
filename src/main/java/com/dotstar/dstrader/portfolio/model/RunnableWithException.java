@@ -1,4 +1,4 @@
-package com.dotstar.dstrader.portfolio.utils;
+package com.dotstar.dstrader.portfolio.model;
 
 import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
 

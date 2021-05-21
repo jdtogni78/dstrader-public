@@ -51,7 +51,6 @@ public class Portfolio extends PortfolioConfig {
     }
 
     public synchronized double updateTotalMarketValue() {
-// TODO NEED TO CHOOSE BETWEEN CALCULATE OR RECEIVE
         double ret = getCashValue();
         for (StockInfo stockInfo : stocks) {
             ret += stockInfo.getMarketValue();
@@ -152,8 +151,10 @@ public class Portfolio extends PortfolioConfig {
     protected void validate(double totalTarget) throws ConfigurationException {
         validate();
         if (totalTarget != 1.0) {
-            log.error("Target needs to add to 100%, found " + totalTarget);
-            throw new ConfigurationException("Target needs to add to 100%, found " + totalTarget);
+            String msg = "Target needs to add to 100%, found " +
+                    PortfolioUtils.percentFormat.format(totalTarget);
+            log.error(msg);
+            throw new ConfigurationException(msg);
         }
     }
 
@@ -214,7 +215,7 @@ public class Portfolio extends PortfolioConfig {
         return runState;
     }
 
-    public boolean validateRebalance() {
+    public boolean validateRebalance() throws NoPortfolioException {
         // if there was a recent rebalance
         boolean isRebalancedRecently = getRunState().isRebalancedRecently();
         // if portfolio is % too far from expected
@@ -230,14 +231,10 @@ public class Portfolio extends PortfolioConfig {
         return ret;
     }
 
-    private double distanceToTarget() {
+    private double distanceToTarget() throws NoPortfolioException {
         double diff = Math.abs(getCashTarget() - getCashCurrentShare());
         for (StockInfo stockInfo : stocks) {
-            try {
-                diff += Math.abs(stockInfo.getCurrentShare() - stockInfo.getTargetShare());
-            } catch (NoPortfolioException e) {
-                e.printStackTrace();
-            }
+            diff += Math.abs(stockInfo.getCurrentShare() - stockInfo.getTargetShare());
         }
         return diff;
     }
@@ -304,6 +301,7 @@ public class Portfolio extends PortfolioConfig {
         return netLiquidation;
     }
 
+    //TODO Test this
     public void validateCompleteness() throws IncompleteAccountException {
         double posValue = 0;
         for (StockInfo stockInfo : stocks) {
@@ -314,14 +312,14 @@ public class Portfolio extends PortfolioConfig {
             throw new IncompleteAccountException("Calculated positions value (" + currencyFormat.format(posValue) +
                     ") does not match gross positions value from tws: " + currencyFormat.format(grossPositionValue));
         } else {
-            log.debug("Calculated positions value (" + currencyFormat.format(posValue) +
+            RunReport.log.info("Calculated positions value (" + currencyFormat.format(posValue) +
                     ") matches gross positions value from tws: " + currencyFormat.format(grossPositionValue));
         }
         if (Math.abs(cashValue + grossPositionValue - netLiquidation) > err) {
             throw new IncompleteAccountException("Aggregate positions value + cash (" + currencyFormat.format(cashValue + grossPositionValue)+
                     ") does not match net liquidation: " + currencyFormat.format(netLiquidation));
         } else {
-            log.debug("Aggregate positions value + cash (" + currencyFormat.format(cashValue + grossPositionValue)+
+            RunReport.log.info("Aggregate positions value + cash (" + currencyFormat.format(cashValue + grossPositionValue)+
                     ") matches net liquidation: " + currencyFormat.format(netLiquidation));
         }
     }

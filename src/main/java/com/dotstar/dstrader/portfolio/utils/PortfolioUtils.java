@@ -1,7 +1,10 @@
 package com.dotstar.dstrader.portfolio.utils;
 
-import com.dotstar.dstrader.SimpleWrapper;
+import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
+import com.dotstar.dstrader.portfolio.model.RunnableWithException;
+import com.dotstar.dstrader.portfolio.utils.json.LocalDateAdapter;
+import com.dotstar.dstrader.portfolio.utils.json.LocalDateTimeAdapter;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import org.apache.logging.log4j.LogManager;
@@ -66,7 +69,7 @@ public class PortfolioUtils {
                 }
                 log.warn(e);
                 log.warn("Will retry despite exception");
-                SimpleWrapper.mainWrapper().reconnect();
+                IBWrapper.mainWrapper().reconnect();
             }
             waitResponse(() -> {return cond.getAsBoolean();}, timeout);
             r--;
@@ -82,7 +85,7 @@ public class PortfolioUtils {
     }
 
     public static void waitResponse(BooleanSupplier cond, int timeout) {
-        if (!SimpleWrapper.mainClient().isConnected()) {
+        if (!IBWrapper.mainClient().isConnected()) {
             log.error("waitResponse client is not connected!");
             return;
         }

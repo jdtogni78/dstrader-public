@@ -9,6 +9,7 @@ import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
 import java.net.URISyntaxException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
 
@@ -62,10 +63,10 @@ public class PriceCache {
     }
 
     private String dateKey(LocalDateTime date) {
-        return date.format(PortfolioUtils.dateTimeDashFormatter);
+        return date.format(PortfolioUtils.dateDashFormatter); // as we are requesting day (no time)
     }
     private LocalDateTime toDate(String dateKey) {
-        return LocalDateTime.parse(dateKey, PortfolioUtils.dateTimeDashFormatter);
+        return LocalDate.parse(dateKey, PortfolioUtils.dateDashFormatter).atTime(0,0);
     }
 
     public void put(String symbol, LocalDateTime date, Bar bar) {

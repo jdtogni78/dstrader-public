@@ -2,60 +2,63 @@ package com.dotstar.dstrader;
 
 //import ibcalpha.ibc.IbcGateway;
 import com.dotstar.dstrader.portfolio.exceptions.ConnectionException;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.core.appender.FileAppender;
-import org.apache.logging.log4j.core.appender.WriterAppender;
-import org.apache.logging.log4j.core.layout.PatternLayout;
 import org.testng.Assert;
 import org.testng.annotations.Test;
-
-import java.io.StringWriter;
 
 import static org.testng.AssertJUnit.assertTrue;
 
 @Test
 public class TestIBC {
 
-    @Test(expectedExceptions = Exception.class)
-    public void testFailConnecting() throws Exception {
-        SimpleWrapper.setPatientConnectTimeout(1*1000);
-        SimpleWrapper.port = 10101;
-        SimpleWrapper.mainWrapper().patientlyConnect();
+    @Test()
+    public void testFailConnecting() {
+        IBWrapper.setPatientConnectTimeout(1*1000);
+        IBWrapper.port += 10;
+        IBWrapper.mainClient().eDisconnect();
+        Assert.expectThrows(ConnectionException.class, () -> IBWrapper.mainWrapper().patientlyConnect());
+        IBWrapper.port = IBWrapper.standard_port;
+        IBWrapper.mainClient().eDisconnect();
     }
 
     public void testFailConnectingTimeout() {
-        SimpleWrapper.port = 10101;
+        IBWrapper.port += 10;
+        IBWrapper.mainClient().eDisconnect();
 
-        SimpleWrapper.setPatientConnectTimeout(1*1000);
+        IBWrapper.setPatientConnectTimeout(1*1000);
         connectAndCheck();
 
-        SimpleWrapper.setPatientConnectTimeout(2*1000);
+        IBWrapper.setPatientConnectTimeout(2*1000);
         connectAndCheck();
+        IBWrapper.port = IBWrapper.standard_port;
+        IBWrapper.mainClient().eDisconnect();
     }
 
     private void connectAndCheck() {
         long now = System.currentTimeMillis();
         try {
-            SimpleWrapper.mainWrapper().patientlyConnect();
+            IBWrapper.mainWrapper().patientlyConnect();
         } catch (Exception e) {
             e.printStackTrace();
         }
         System.out.println("now  " + System.currentTimeMillis());
-        System.out.println("wait " + (now + SimpleWrapper.getPatientConnectTimeout()));
-        System.out.println("diff " + (System.currentTimeMillis() - (now + SimpleWrapper.getPatientConnectTimeout())));
-        assertTrue(System.currentTimeMillis() >= now + SimpleWrapper.getPatientConnectTimeout());
+        System.out.println("wait " + (now + IBWrapper.getPatientConnectTimeout()));
+        System.out.println("diff " + (System.currentTimeMillis() - (now + IBWrapper.getPatientConnectTimeout())));
+        assertTrue(System.currentTimeMillis() >= now + IBWrapper.getPatientConnectTimeout());
     }
 
-    @Test(expectedExceptions = ConnectionException.class)
     public void testNotReady() throws ConnectionException {
-        SimpleWrapper.port = 10101;
-        SimpleWrapper.setPatientConnectTimeout(1);
-        SimpleWrapper.mainWrapper().patientlyConnect();
+        IBWrapper.port += 10;
+        IBWrapper.setPatientConnectTimeout(1);
+        IBWrapper.mainClient().eDisconnect();
+        Assert.expectThrows(ConnectionException.class, () -> IBWrapper.mainWrapper().patientlyConnect());
+        IBWrapper.port = IBWrapper.standard_port;
+        IBWrapper.mainClient().eDisconnect();
     }
 
     public void testReady() throws Exception {
-        SimpleWrapper.setPatientConnectTimeout(100);
-        SimpleWrapper.mainWrapper().patientlyConnect();
-        Assert.assertTrue(SimpleWrapper.mainClient().isConnected());
+        IBWrapper.mainClient().eDisconnect();
+        IBWrapper.setPatientConnectTimeout(100);
+        IBWrapper.mainWrapper().patientlyConnect();
+        Assert.assertTrue(IBWrapper.mainClient().isConnected());
     }
 }

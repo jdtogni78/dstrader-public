@@ -1,15 +1,18 @@
 package com.dotstar.dstrader;
 
-import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
+import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.model.RunState;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
+import com.ib.client.Types;
 import org.testng.Assert;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
+import java.io.IOException;
+import java.net.URISyntaxException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -61,17 +64,51 @@ public class TestPortfolio {
             }
             Assert.assertTrue(found, "Cant find "+symbol);
         }
+        StockInfo si = p.getStockInfoBySymbol("SPXL");
+        Assert.assertNotNull(si);
+        Assert.assertNotNull(p.getStockInfoById(si.getId()));
+        p.delete(p.getStockInfoBySymbol("SPXL"));
+        Assert.assertNull(p.getStockInfoBySymbol("SPXL"));
+        Assert.assertNull(p.getStockInfoById(si.getId()));
     }
 
-    @Test(expectedExceptions = Exception.class)
+    @Test(expectedExceptions = MissingSymbolException.class)
+    public void testNoSymbol() throws URISyntaxException, MissingSymbolException, CannotCreateStockInfo, ConfigurationException, IOException {
+        Portfolio portfolio = Portfolio.createPortfolio(PortfolioUtils.resourcePath("portfolio1.json"));
+        portfolio.getStockInfoBySymbol("SPXL").setSymbol(null);
+        portfolio.afterLoad();
+    }
+
+    public void testLoad() throws URISyntaxException, MissingSymbolException, CannotCreateStockInfo, ConfigurationException, IOException {
+        Portfolio portfolio = Portfolio.createPortfolio(PortfolioUtils.resourcePath("portfolio1.json"));
+        Assert.assertEquals(portfolio.getCashTarget(), 0.5);
+        Assert.assertEquals(portfolio.getCashReserveTarget(), 0.02);
+
+        Assert.assertEquals(portfolio.getRunState().getRebalancePeriod(), 30);
+
+        StockInfo stockInfo = portfolio.getStockInfoBySymbol("SPXL");
+        Assert.assertEquals(stockInfo.getSymbol(), "SPXL");
+        Assert.assertEquals(stockInfo.getType(), Types.SecType.STK);
+        Assert.assertEquals(stockInfo.getTargetShare(), 0.4);
+        Assert.assertEquals(stockInfo.getDeviationTrigger(), 0.1);
+    }
+
+    @Test(expectedExceptions = ConfigurationException.class)
     public void testReserve() throws Exception {
-        Portfolio p = Portfolio.createPortfolio("portfolio1.json");
+        Portfolio p = Portfolio.createPortfolio(PortfolioUtils.resourcePath("portfolio1.json"));
         p.setCashReserveTarget(p.getCashTarget() + 0.01);
     }
 
-    @Test(expectedExceptions = Exception.class)
+    @Test(expectedExceptions = ConfigurationException.class)
+    public void testTotalTarget() throws Exception {
+        Portfolio p = Portfolio.createPortfolio(PortfolioUtils.resourcePath("portfolio1.json"));
+        p.setCashTarget(1);
+        p.afterLoad();
+    }
+
+    @Test(expectedExceptions = ConfigurationException.class)
     public void testTotals() throws Exception {
-        Portfolio p = Portfolio.createPortfolio("portfolio1.json");
+        Portfolio p = Portfolio.createPortfolio(PortfolioUtils.resourcePath("portfolio1.json"));
         p.setCashTarget(p.getCashTarget() + 0.01);
         p.afterLoad();
     }
@@ -83,15 +120,16 @@ public class TestPortfolio {
         Assert.assertEquals(portfolio.getCashTarget(), 0.6);
     }
 
-    public void testGrowthPortfolio() throws Exception {
-        PortfolioManager portfolioManager = new PortfolioManager("portfolios/portfolio_growth_simple.json");
-        SimpleWrapper.mainWrapper().reconnect();
-        portfolioManager.getHistoryManager().findEarliestTrade();
-        portfolioManager.getPortfolio().getStocks().forEach(stockInfo -> {
-            Assert.assertNotNull(stockInfo.getHeadTimestamp(), "no head timestamp for " + stockInfo.getSymbol());
-        });
-
-    }
+    //TODO restore this
+//    public void testGrowthPortfolio() throws Exception {
+//        PortfolioManager portfolioManager = new PortfolioManager("portfolios/portfolio_growth_simple.json");
+//        SimpleWrapper.mainWrapper().reconnect();
+//        portfolioManager.getHistoryManager().findEarliestTrade();
+//        portfolioManager.getPortfolio().getStocks().forEach(stockInfo -> {
+//            Assert.assertNotNull(stockInfo.getHeadTimestamp(), "no head timestamp for " + stockInfo.getSymbol());
+//        });
+//
+//    }
 
     public void testStateFiles() throws Exception {
         PortfolioManager portfolioManager1 = new PortfolioManager("portfolios/portfolio_growth_simple.json");
@@ -119,7 +157,7 @@ public class TestPortfolio {
         Assert.assertEquals(runState2.getRebalancePeriod(), runState.getRebalancePeriod());
     }
 
-    public void testSomethigIsWrong() throws CannotCreateStockInfo {
+    public void testSomethigIsWrong() throws CannotCreateStockInfo, NoPortfolioException {
         boolean ret;
 
         Portfolio p = new Portfolio();
@@ -175,5 +213,53 @@ public class TestPortfolio {
         Assert.assertFalse(ret);
     }
 
+    @DataProvider(name="badCompleteness")
+    public Object[][] badCompleteness() {
+        return new Object[][]{
+                {100.0, 10.0, 12.0, 110.0}, // gross to big
+                {100.0, 10.0,  8.0, 110.0}, // gross to low
+                {100.0, 10.0, 10.0, 120.0}, // net to big
+                {100.0, 10.0, 10.0, 100.0}, // net to low
+                {100.02, 10.0, 10.0, 110.0},
+                {100.0, 10.02, 10.0, 110.0},
+                {100.0, 10.0, 10.02, 110.0},
+                {100.0, 10.0, 10.0, 110.02},
+        };
+    }
+
+    @Test(dataProvider = "badCompleteness", expectedExceptions = IncompleteAccountException.class)
+    public void testCompletenessFailure(double cash, double stockValue, double gross, double net) throws Exception {
+        createTestCompleteness(cash, stockValue, gross, net);
+    }
+
+    @DataProvider(name="goodCompleteness")
+    public Object[][] goodCompleteness() {
+        return new Object[][]{
+                {100.0, 10.0, 10.0, 110.0},
+                {100.009, 10.0, 10.0, 110.0},
+                {100.0, 10.009, 10.0, 110.0},
+                {100.0, 10.0, 10.009, 110.0},
+                {100.0, 10.0, 10.0, 110.009},
+        };
+    }
+
+    @Test(dataProvider = "goodCompleteness")
+    public void testCompletenessOk(double cash, double stockValue, double gross, double net) throws Exception {
+        createTestCompleteness(cash, stockValue, gross, net);
+    }
+
+    private void createTestCompleteness(double cash, double stockValue, double gross, double net) throws Exception {
+        Portfolio p = new Portfolio();
+        p.setCashValue(cash);
+        StockInfo si = TestUtils.createStockInfo("IAU", "STK");
+        si.setPosition(1);
+        si.setPrice(stockValue);
+        p.add(si);
+        p.setGrossPositionValue(gross);
+        p.setNetLiquidation(net);
+        p.validateCompleteness();
+    }
+
     // TODO Test things that should change total market value of portfolio
+
 }

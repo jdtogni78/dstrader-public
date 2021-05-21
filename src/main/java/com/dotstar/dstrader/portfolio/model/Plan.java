@@ -1,6 +1,10 @@
-package com.dotstar.dstrader.portfolio.orders;
+package com.dotstar.dstrader.portfolio.model;
 
 import com.dotstar.dstrader.RunReport;
+import com.dotstar.dstrader.portfolio.exceptions.InvalidOrderActionException;
+import com.dotstar.dstrader.portfolio.exceptions.InvalidOrderSizeException;
+import com.dotstar.dstrader.portfolio.exceptions.OrderException;
+import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
@@ -39,6 +43,12 @@ public class Plan {
 
     public List<StockOrder> getOrders() {
         return orders;
+    }
+
+    public void validate() throws InvalidOrderActionException, InvalidOrderSizeException {
+        for (StockOrder so : orders) {
+            so.validateOrder();
+        }
     }
 
     public double calculateCashRequired() {

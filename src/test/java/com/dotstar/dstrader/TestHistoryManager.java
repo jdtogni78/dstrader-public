@@ -21,22 +21,31 @@ public class TestHistoryManager {
         PortfolioHistory ph = TestUtils.createSampleHistory();
         String filename = "testSimpleHistory.json" ;
         PortfolioUtils.exportAsJSONToOut(filename, ph);
-        TestUtils.compareResourceToOutFile(filename);
+        TestUtils.compareResourceToOutJsonFile(filename);
+
+        Portfolio portfolio = ph.getData().values().iterator().next().iterator().next();
+        portfolio.exportAsCSVToOut("test_portfolio.csv");
+        TestUtils.compareResourceToOutFile("test_portfolio.csv");
+
+        portfolio.report();
     }
 
     public void testHistoricalRun() throws Exception {
         PortfolioManager portfolioManager = new PortfolioManager(
                 PortfolioUtils.resourcePath("portfolio1.json"));
+        IBWrapper.mainWrapper().connect();
+        IBWrapper.mainClient().reqGlobalCancel();
+        portfolioManager.getHistoryManager().setRetries(2);
         Portfolio portfolio = portfolioManager.getPortfolio();
         portfolio.setCashValue(1000.0);
         portfolio.getStockInfoBySymbol("SPXL").setDeviationTrigger(0.04);
         portfolio.getRunState().setRebalancePeriod(3);
         portfolioManager.startSimulation();
-        LocalDateTime start = LocalDate.parse("2015-10-01").atTime(10,0);
-        new SimpleWrapper().connect();
+        LocalDateTime start = LocalDate.parse("2015-10-01").atTime(12,0);
         HistoryManager hm = portfolioManager.getHistoryManager();
         hm.simulateRebalancePeriod(start, 2);
         PortfolioUtils.exportAsJSONToOut("history_test1.json", hm.getHistory());
+        IBWrapper.mainClient().reqGlobalCancel();
     }
 
     public void testCSV() throws Exception {

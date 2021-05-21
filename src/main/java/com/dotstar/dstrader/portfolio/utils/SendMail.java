@@ -154,7 +154,7 @@ public class SendMail {
             sendMail(to, subject, body, filenames);
             sendMail(to, subject, body);
 
-            System.out.println("Sent message successfully....");
+            log.info("Sent message successfully....");
 
         } catch (MessagingException | IOException e) {
             throw new RuntimeException(e);
