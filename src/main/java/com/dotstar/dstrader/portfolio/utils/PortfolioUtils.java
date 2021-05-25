@@ -7,6 +7,7 @@ import com.dotstar.dstrader.portfolio.utils.json.LocalDateAdapter;
 import com.dotstar.dstrader.portfolio.utils.json.LocalDateTimeAdapter;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.ib.client.Contract;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -189,4 +190,10 @@ public class PortfolioUtils {
         return newFile;
     }
 
+    public static String contractString(Contract contract) {
+        if (contract != null)
+            return contract.symbol()+", "+contract.secType()+" @ "+contract.exchange();
+        else
+            return "(NULL CONTRACT)";
+    }
 }

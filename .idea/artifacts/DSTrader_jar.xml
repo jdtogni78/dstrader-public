@@ -2,7 +2,6 @@
   <artifact type="jar" build-on-make="true" name="DSTrader:jar">
     <output-path>$USER_HOME$/dev/ib-gateway-docker/dstrader/runtime</output-path>
     <root id="archive" name="DSTrader.jar">
-      <element id="module-output" name="DSTrader" />
       <element id="extracted-dir" path="$MAVEN_REPOSITORY$/org/apache/logging/log4j/log4j-core/2.14.1/log4j-core-2.14.1.jar" path-in-jar="/" />
       <element id="extracted-dir" path="$MAVEN_REPOSITORY$/com/google/code/gson/gson/2.8.2/gson-2.8.2.jar" path-in-jar="/" />
       <element id="extracted-dir" path="$MAVEN_REPOSITORY$/org/apache/commons/commons-csv/1.8/commons-csv-1.8.jar" path-in-jar="/" />
@@ -12,6 +11,7 @@
       <element id="extracted-dir" path="D:/TWS API/source/JavaClient/TwsApi.jar" path-in-jar="/" />
       <element id="extracted-dir" path="$MAVEN_REPOSITORY$/javax/mail/mail/1.4.7/mail-1.4.7.jar" path-in-jar="/" />
       <element id="extracted-dir" path="$MAVEN_REPOSITORY$/javax/activation/activation/1.1/activation-1.1.jar" path-in-jar="/" />
+      <element id="module-output" name="DSTrader" />
     </root>
   </artifact>
 </component>

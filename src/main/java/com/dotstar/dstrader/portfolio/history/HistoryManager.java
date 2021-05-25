@@ -1,23 +1,22 @@
 package com.dotstar.dstrader.portfolio.history;
 
 import com.dotstar.dstrader.IBWrapper;
-import com.dotstar.dstrader.portfolio.*;
+import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.ib.client.Bar;
+import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
-
-import org.apache.logging.log4j.Level;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 
 import static java.time.temporal.ChronoUnit.DAYS;
 
@@ -56,7 +55,7 @@ public class HistoryManager {
     public void simulatePeriod(LocalDateTime start, LocalDate end) throws RunnableException, NoPriceException,
             InvalidOrderQuantityException, OrderIdException, MarketIsClosedException, InvalidOrderActionException,
             HasOpenOrderException, InsufficientCashException, InvalidOrderSizeException {
-        int days = (int) DAYS.between(start, end);
+        int days = (int) DAYS.between(start.toLocalDate(), end);
         simulate(start, days);
     }
 

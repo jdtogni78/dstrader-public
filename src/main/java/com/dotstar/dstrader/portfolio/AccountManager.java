@@ -88,7 +88,7 @@ public class AccountManager {
 
     public synchronized void updatePortfolio(Contract contract, double position, double marketPrice, double marketValue,
                                              double averageCost, double unrealizedPNL, double realizedPNL, String accountName) {
-        log.debug("UpdatePortfolio. "+contract.symbol()+", "+contract.secType()+" @ "+contract.exchange()
+        log.debug("UpdatePortfolio. "+PortfolioUtils.contractString(contract)
                 +": Position: "+position+", MarketPrice: "+marketPrice+", MarketValue: "+marketValue+", AverageCost: "+averageCost
                 +", UnrealizedPNL: "+unrealizedPNL+", RealizedPNL: "+realizedPNL+", AccountName: "+accountName);
 
@@ -184,7 +184,14 @@ public class AccountManager {
 
     // Test
     public void updateCurrentAccountAt(LocalTime when) throws RunnableException {
-        RunnableWithException func = () -> {_updateCurrentAccount(false);};
+        RunnableWithException func = () -> {
+            _updateCurrentAccount(false);
+            try {
+                Thread.sleep(10*1000);
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+        };
         RunnableWithException finalFunc = () -> {
             if (isAccountComplete()) {
                 RunReport.log.info("Account " + getAccount() + " updated");
@@ -209,23 +216,26 @@ public class AccountManager {
             try {
                 func.runEx();
             } catch (RunnableException e) {
-                snapshotTime = getSnapshotTime();
+                snapshotTime = getSnapshotTime(accountUpdateTime);
                 if (end.isAfter(snapshotTime)) {
                     throw e;
                 }
             }
-            log.debug("updateCurrentAccountAt " + accountUpdateTime);
-            snapshotTime = getSnapshotTime();
-            log.debug("updateCurrentAccountAt now " + snapshotTime.format(PortfolioUtils.dateTimeDashFormatter));
+            snapshotTime = getSnapshotTime(accountUpdateTime);
+            log.debug("updateCurrentAccountAt " + accountUpdateTime + " "
+                    + snapshotTime.format(PortfolioUtils.dateTimeDashFormatter)
+                    + " until " + end.format(PortfolioUtils.dateTimeDashFormatter));
         }
         finalFunc.runEx();
     }
 
-    private ZonedDateTime getSnapshotTime() {
-        ZoneId zone = ZoneId.of("America/New_York");
+    // 11:50
+    private ZonedDateTime getSnapshotTime(String timeString) {
+        ZoneId zone = ZoneId.of("America/New_York"); // Matches jts.ini
         ZoneId here = ZoneId.systemDefault();
+        log.debug("Convert from " + zone.getId() + " to " + here.getId());
         return LocalDateTime.of(LocalDate.now(),
-                LocalTime.from(PortfolioUtils.timeFormatter.parse(accountUpdateTime)))
+                LocalTime.from(PortfolioUtils.timeFormatter.parse(timeString)))
                 .atZone(zone).withZoneSameInstant(here);
     }
 }

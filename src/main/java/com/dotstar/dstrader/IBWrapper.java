@@ -7,6 +7,7 @@ import com.dotstar.dstrader.portfolio.exceptions.ConnectionException;
 import com.dotstar.dstrader.portfolio.orders.IBOrderExecutor;
 import com.dotstar.dstrader.portfolio.orders.OrderStatusController;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
+import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.ib.client.*;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -146,7 +147,7 @@ public class IBWrapper implements EWrapper {
 			case 502, 504:
 				// connection related
 			case 2100: // API client has been unsubscribed from account data.
-			case 2104, 2105, 2106, 2119, 2157, 2158:
+			case 2103, 2104, 2105, 2106, 2107, 2108, 2119, 2157, 2158:
 				// market data related
 				log.error("ERR-ID " + id + ", " + errorCode + ", " + errorMsg);
 				break;
@@ -237,7 +238,7 @@ public class IBWrapper implements EWrapper {
 	public void openOrder(int orderId, Contract contract, Order order, OrderState orderState) {
 		logIn("openOrder");
 		log.debug("openOrder orderId = " + orderId +
-				", contract = " + contract +
+				", contract = " + PortfolioUtils.contractString(contract) +
 				", order = " + order +
 				", orderState = " + orderState);
 		OrderStatusController.getMain().openOrder(orderId, contract, order, orderState);
@@ -260,7 +261,7 @@ public class IBWrapper implements EWrapper {
 	public void updatePortfolio(Contract contract, double position, double marketPrice, double marketValue,
 			double averageCost, double unrealizedPNL, double realizedPNL, String accountName) {
 		logIn("updatePortfolio");
-		log.debug("updatePortfolio contract = " + contract +
+		log.debug("updatePortfolio contract = " + PortfolioUtils.contractString(contract) +
 				", position = " + position +
 				", marketPrice = " + marketPrice +
 				", marketValue = " + marketValue +

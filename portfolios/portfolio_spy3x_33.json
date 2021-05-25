@@ -1,0 +1,12 @@
+{
+  "stocks" : [
+    { "symbol": "SPY", "type": "STK", "targetShare": 0.33, "deviationTrigger": 0.10, "multiplier": 3.0}
+  ],
+  "cashTarget":  0.67,
+  "cashReserveTarget": 0.02,
+  "maxSingleOrder": 0.50,
+  "runState": {
+    "rebalancePeriod": 90
+  }
+
+}

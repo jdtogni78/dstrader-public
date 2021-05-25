@@ -174,11 +174,7 @@ public class Portfolio extends PortfolioConfig {
     }
 
     public String jsonContracts() {
-        List<String> obj = stocks.stream().map(stockInfo ->
-                stockInfo.getContract().symbol() + " " +
-                        stockInfo.getContract().exchange() + " " +
-                        stockInfo.getContract().secType()
-        )
+        List<String> obj = stocks.stream().map(stockInfo -> PortfolioUtils.contractString(stockInfo.getContract()))
                 .collect(Collectors.toList());
         return PortfolioUtils.jsonString(obj);
     }
