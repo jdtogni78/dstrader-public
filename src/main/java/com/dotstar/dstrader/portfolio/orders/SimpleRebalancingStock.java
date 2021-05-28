@@ -1,18 +1,14 @@
 package com.dotstar.dstrader.portfolio.orders;
 
-import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
-import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.ib.client.Order;
 import com.ib.client.Types;
-
-import java.time.LocalDateTime;
 
 public class SimpleRebalancingStock {
     public static Order rebalance(StockInfo stockInfo, double totalMarketValue) {
         double targetValue = stockInfo.getTargetShare() * totalMarketValue;
         double change = targetValue - stockInfo.getMarketValue();
-        int quantity = (int) Math.round(change/stockInfo.getPrice());
+        int quantity = (int) (change > 0 ? Math.floor(change/stockInfo.getPrice()) : Math.round(change/stockInfo.getPrice()));
         SimpleRebalanceStrategy.log.debug("rebalance mktVal="+stockInfo.getMarketValue()+" tgtVal="+targetValue+" change="+change+" price="+stockInfo.getPrice()+
                 " multiplier="+stockInfo.getMultiplier()+" qty="+quantity);
 

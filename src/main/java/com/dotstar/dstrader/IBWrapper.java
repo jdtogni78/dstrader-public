@@ -151,6 +151,8 @@ public class IBWrapper implements EWrapper {
 				// market data related
 				log.error("ERR-ID " + id + ", " + errorCode + ", " + errorMsg);
 				break;
+			case 162: // Historical Market Data Service error message:No market data permissions for ISLAND STK
+			case 366: // No historical data query found for ticker id:1619
 			case 399, 201:
 				// order related
 			default:

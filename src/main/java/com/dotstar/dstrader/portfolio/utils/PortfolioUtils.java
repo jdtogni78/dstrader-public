@@ -86,11 +86,6 @@ public class PortfolioUtils {
     }
 
     public static void waitResponse(BooleanSupplier cond, int timeout) {
-        if (!IBWrapper.mainClient().isConnected()) {
-            log.error("waitResponse client is not connected!");
-            return;
-        }
-
         int count=0;
         int wait=100;
         while (!cond.getAsBoolean() && timeout>0) {

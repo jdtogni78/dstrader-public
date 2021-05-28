@@ -2,6 +2,7 @@ package com.dotstar.dstrader.portfolio;
 
 import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.RunReport;
+import com.dotstar.dstrader.portfolio.exceptions.ConnectionException;
 import com.dotstar.dstrader.portfolio.exceptions.NoPriceException;
 import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
@@ -25,9 +26,10 @@ public class PriceUpdateManager {
         this.portfolio = portfolio;
     }
 
-    public void startUpdateMissingPrices() {
-        portfolio.getStocks().forEach(stockInfo -> {
+    public void startUpdateMissingPrices() throws ConnectionException {
+        for (StockInfo stockInfo : portfolio.getStocks()) {
             if (stockInfo.getPrice() == 0) {
+                IBWrapper.validateConnection();
                 RunReport.log.info("Requesting prices for " + stockInfo.getSymbol());
                 IBWrapper.mainClient().reqMktData(stockInfo.getId(), stockInfo.getContract(), "", true,
                         false, null);
@@ -35,7 +37,7 @@ public class PriceUpdateManager {
             } else {
                 log.info("Already have prices for " + stockInfo.getSymbol());
             }
-        });
+        }
     }
 
     public void updateMissingPrices() throws RunnableException, NoPriceException {

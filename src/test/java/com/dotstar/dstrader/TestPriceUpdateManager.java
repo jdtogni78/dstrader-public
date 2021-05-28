@@ -2,6 +2,7 @@ package com.dotstar.dstrader;
 
 import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
+import com.dotstar.dstrader.portfolio.exceptions.ConnectionException;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import org.testng.Assert;
@@ -22,7 +23,7 @@ public class TestPriceUpdateManager {
         };
     }
     @Test(dataProvider = "noPrices")
-    public void testFailedPrices(String symbol, String type) throws CannotCreateStockInfo {
+    public void testFailedPrices(String symbol, String type) throws CannotCreateStockInfo, ConnectionException {
         updateMissingPrices(symbol, type, false);
     }
 
@@ -53,7 +54,8 @@ public class TestPriceUpdateManager {
     }
 
 
-    private void updateMissingPrices(String symbol, String type, boolean expected) throws CannotCreateStockInfo {
+    private void updateMissingPrices(String symbol, String type, boolean expected)
+            throws CannotCreateStockInfo, ConnectionException {
         StockInfo si = TestUtils.createStockInfo(symbol, type);
 
         System.out.println(portfolioManager.getPortfolio().jsonStocks());

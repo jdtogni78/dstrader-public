@@ -13,14 +13,13 @@ import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import java.io.File;
 import java.io.IOException;
-import java.net.URISyntaxException;
-import java.util.*;
-
-import static java.lang.Thread.sleep;
+import java.util.HashSet;
+import java.util.Set;
 
 public class PortfolioManager {
+    static Logger log = LogManager.getLogger("PortfolioManager");
+
     private static PortfolioManager main;
     private Portfolio portfolio;
 
@@ -31,7 +30,6 @@ public class PortfolioManager {
     private transient final SimpleRebalanceStrategy simpleRebalanceStrategy;
     private transient final HistoryManager historyManager;
 
-    static Logger log = LogManager.getLogger("PortfolioManager");
     private String fileName;
 
     public PortfolioManager(boolean isMain, Portfolio portfolio) {
@@ -40,6 +38,7 @@ public class PortfolioManager {
         }
 
         this.portfolio = portfolio;
+        fileName = portfolio.getName();
         priceUpdateManager = new PriceUpdateManager(portfolio);
         accountManager = new AccountManager(portfolio);
         simpleRebalanceStrategy = new SimpleRebalanceStrategy(portfolio);

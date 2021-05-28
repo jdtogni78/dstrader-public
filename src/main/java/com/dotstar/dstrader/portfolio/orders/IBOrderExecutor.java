@@ -30,7 +30,10 @@ public class IBOrderExecutor extends OrderExecutor {
     public int getNextOrderId() throws RunnableException, OrderIdException {
         if (nextOrderId == 0) {
             BooleanSupplier cond = () -> (nextOrderId != 0);
-            RunnableWithException start = () -> IBWrapper.mainClient().reqIds(-1);
+            RunnableWithException start = () -> {
+                IBWrapper.validateConnection();
+                IBWrapper.mainClient().reqIds(-1);
+            };
             PortfolioUtils.waitAndRetry(cond, start);
 
             if (!cond.getAsBoolean()) {

@@ -1,11 +1,15 @@
 package com.dotstar.dstrader;
 
 import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
+import com.dotstar.dstrader.portfolio.exceptions.InsufficientCashException;
+import com.dotstar.dstrader.portfolio.exceptions.InvalidOrderActionException;
+import com.dotstar.dstrader.portfolio.exceptions.InvalidOrderSizeException;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
+import com.dotstar.dstrader.portfolio.model.StockInfo;
+import com.dotstar.dstrader.portfolio.model.StockOrder;
+import com.dotstar.dstrader.portfolio.model.TickType;
 import com.dotstar.dstrader.portfolio.orders.SimpleRebalancingStock;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
-import com.dotstar.dstrader.portfolio.model.StockInfo;
-import com.dotstar.dstrader.portfolio.model.TickType;
 import com.ib.client.Order;
 import org.testng.Assert;
 import org.testng.annotations.DataProvider;
@@ -60,24 +64,34 @@ public class TestStockInfo {
                 {"SOXL", 176.0, 0.10,  50.0, 1000.0, "SELL",   2},
                 // BUY
                 {"SOXL",   0.0, 0.10,  50.0, 1000.0, "BUY",    2},
-                {"SOXL",  25.0, 0.10,  50.0, 1000.0, "BUY",    2},
+                {"SOXL",   1.0, 0.10,  50.0, 1000.0, "BUY",    1},
+                {"SOXL",  25.0, 0.10,  50.0, 1000.0, "BUY",    1},
                 {"SOXL",  26.0, 0.10,  50.0, 1000.0, "BUY",    1},
-                {"SOXL",  75.0, 0.10,  50.0, 1000.0, "BUY",    1},
+                {"SOXL",  50.0, 0.10,  50.0, 1000.0, "BUY",    1},
+                {"SOXL",  51.0, 0.10,  50.0, 1000.0, "NA",     0},
+                {"SOXL",  75.0, 0.10,  50.0, 1000.0, "NA",     0}, // old threashold
                 {"SOXL",  76.0, 0.10,  50.0, 1000.0, "NA",     0},
                 // extreme
                 {"SOXL",   0.0, 0.20,  10.0, 100000.0, "BUY", 2000},
+                {"SOXL", 100.0,  0.0, 100.0,  100.0, "SELL",   1}, // sell all
+                // validate
+                {"SOXL",   0.0,  1.0,  101.0,   100.0,  "NA",    0}, // max single order rounding error, now no order
+                {"SOXL",   0.0,  1.0,  100.1,   100.0,  "NA",    0}, // max single order rounding error, now no order
+                {"SOXL",   0.0,  1.0,  100.01,  100.0,  "NA",    0}, // max single order rounding error, now no order
+                {"SOXL",   0.0,  1.0,  100.001, 100.0,  "NA",    0}, // max single order rounding error, now no order
         };
     }
+// TODO               {"SOXL",  50.0,  1.0,  50.0,   99.0, "BUY",    1}, // insufficient cash
 
     @Test(dataProvider = "rebalancePlan")
     public void testRebalancePlan(String symbol, double marketValue,
                                   double targetShare, double price, double totalMarketValue,
-                                  String action, double quantity) {
+                                  String action, double quantity) throws InvalidOrderActionException, InvalidOrderSizeException, InsufficientCashException {
         StockInfo stockInfo = StockInfo.builder()
                 .symbol(symbol)
                 .targetShare(targetShare)
                 .price(price)
-                .position(marketValue/price)
+                .position(marketValue / price)
                 .build();
 
         Order order = SimpleRebalancingStock.rebalance(stockInfo, totalMarketValue);
@@ -87,6 +101,15 @@ public class TestStockInfo {
         }
         Assert.assertEquals(order.action().name(), action);
         Assert.assertEquals(order.totalQuantity(), quantity);
+
+        // test validate order
+        Portfolio portfolio = new Portfolio();
+        portfolio.setMaxSingleOrder(1.0);
+        portfolio.setCashValue(totalMarketValue - marketValue);
+        portfolio.add(stockInfo);
+
+        StockOrder stockOrder = new StockOrder(stockInfo, order);
+        stockOrder.validateOrder();
     }
 
     @DataProvider(name="priceChange")

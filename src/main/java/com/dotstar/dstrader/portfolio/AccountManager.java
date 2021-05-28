@@ -172,8 +172,10 @@ public class AccountManager {
             return;
         }
         account=null;
-        PortfolioUtils.waitAndRetry(() -> (getAccount() != null), () -> {
-            IBWrapper.mainClient().reqManagedAccts();}, accountListTimeout);
+        PortfolioUtils.waitAndRetry(
+                () -> (getAccount() != null),
+                () -> {IBWrapper.mainClient().reqManagedAccts();},
+                accountListTimeout);
         if (getAccount()==null) {
             RunReport.log.error("No accounts found");
             throw new NoAccountException("updateAccountList");

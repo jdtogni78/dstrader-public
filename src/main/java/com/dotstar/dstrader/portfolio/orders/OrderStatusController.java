@@ -3,12 +3,11 @@ package com.dotstar.dstrader.portfolio.orders;
 import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.portfolio.exceptions.HasOpenOrderException;
-import com.dotstar.dstrader.portfolio.exceptions.OrderException;
+import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
 import com.dotstar.dstrader.portfolio.model.OrderUpdate;
 import com.dotstar.dstrader.portfolio.model.Plan;
 import com.dotstar.dstrader.portfolio.model.StockOrder;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
-import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
 import com.ib.client.*;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -102,7 +101,9 @@ public class OrderStatusController {
         m_haveOpenOrders = false;
         orderUpdates.clear();
         PortfolioUtils.waitAndRetry(() -> (openOrdersEnded), () -> {
-            IBWrapper.mainClient().reqAllOpenOrders();});
+            IBWrapper.validateConnection();
+            IBWrapper.mainClient().reqAllOpenOrders();}
+        );
 
         if (openOrdersEnded) {
             RunReport.log.info("updateOpenOrders ended");
@@ -161,7 +162,7 @@ public class OrderStatusController {
         return true;
     }
 
-    public boolean waitForOrderFill(StockOrder stockOrder) throws OrderException, RunnableException, HasOpenOrderException {
+    public boolean waitForOrderFill(StockOrder stockOrder) throws RunnableException, HasOpenOrderException {
         int retry=2;
         BooleanSupplier end = () -> orderHasStatus(stockOrder.order.orderId(), OrderStatus.Filled);
 
@@ -205,7 +206,7 @@ public class OrderStatusController {
                     .map(String::valueOf)
                     .collect(Collectors.joining(","));
             RunReport.log.info(stockOrder.stockInfo.getSymbol() + " Statuses: " + statuses);
-            RunReport.log.info(logOrderUpdates(orderId));
+            log.debug("** " + stockOrder.stockInfo.getSymbol() + ": " + logOrderUpdates(orderId));
         }
     }
 

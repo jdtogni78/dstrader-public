@@ -1,9 +1,9 @@
 package com.dotstar.dstrader.portfolio.model;
 
 import com.dotstar.dstrader.RunReport;
+import com.dotstar.dstrader.portfolio.exceptions.InsufficientCashException;
 import com.dotstar.dstrader.portfolio.exceptions.InvalidOrderActionException;
 import com.dotstar.dstrader.portfolio.exceptions.InvalidOrderSizeException;
-import com.dotstar.dstrader.portfolio.exceptions.OrderException;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.ib.client.Order;
 import com.ib.client.OrderStatus;
@@ -76,7 +76,7 @@ public class StockOrder {
         return isDue;
     }
 
-    public void validateOrder() throws InvalidOrderSizeException, InvalidOrderActionException {
+    public void validateOrder() throws InvalidOrderSizeException, InvalidOrderActionException, InsufficientCashException {
         if (order.action() == null) {
             throw new InvalidOrderActionException("Invalid action on order " + order.orderId());
         }
@@ -85,11 +85,19 @@ public class StockOrder {
         double cost = order.totalQuantity() * stockInfo.getPrice();
         double percent = cost/stockInfo.getPortfolio().updateTotalMarketValue();
         double err = 0.001;
+
+        // absolute value, so sales also apply
         if (maxSingleOrder < percent - err) {
             String msg = "Order violates max single order (" + PortfolioUtils.percentFormat.format(maxSingleOrder) + "): "
                     + PortfolioUtils.percentFormat.format(percent);
             RunReport.log.error(msg);
             throw new InvalidOrderSizeException(msg);
+        }
+
+        if (order.action() == Types.Action.BUY &&
+                cost > stockInfo.getPortfolio().getAvailableCash() - err) {
+            throw new InsufficientCashException("Cash required " + currencyFormat.format(cost) +
+                    " is more than available " + currencyFormat.format(stockInfo.getPortfolio().getAvailableCash()));
         }
     }
 }

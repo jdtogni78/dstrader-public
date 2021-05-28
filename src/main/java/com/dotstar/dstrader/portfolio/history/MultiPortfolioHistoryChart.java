@@ -1,7 +1,7 @@
 package com.dotstar.dstrader.portfolio.history;
 
-import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
+import com.dotstar.dstrader.portfolio.model.Portfolio;
 import org.apache.logging.log4j.Level;
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.ChartPanel;
@@ -11,7 +11,6 @@ import org.jfree.data.category.DefaultCategoryDataset;
 import javax.swing.*;
 import java.awt.*;
 import java.io.Serial;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -22,19 +21,19 @@ public class MultiPortfolioHistoryChart extends JFrame {
     private static final long serialVersionUID = 1L;
     private final List<PortfolioManager> portfolioManagers;
 
-    public MultiPortfolioHistoryChart(List<PortfolioManager> portfolioManagers, String tag) {
+    public MultiPortfolioHistoryChart(List<PortfolioManager> portfolioManagers, String title, String tag) {
         super("Portfolio History Chart");
         this.portfolioManagers = portfolioManagers;
 
         DefaultCategoryDataset marketValueDataset = createMarketValueDataset(tag);
         JFreeChart marketValueChart = ChartFactory.createLineChart(
-                "Market Value", "Date", "$", marketValueDataset);
+                title + " - Market Value", "Date", "$", marketValueDataset);
         ChartPanel marketValuePanel = new ChartPanel(marketValueChart);
         PortfolioHistoryChart.formatLabels(marketValueChart);
 
         DefaultCategoryDataset relativeDataset = createMarketValueRelativeDataset(tag);
         JFreeChart relativeChart = ChartFactory.createLineChart(
-                "Relative Market Value", "Date", "$", relativeDataset);
+                title + " - Relative Market Value", "Date", "$", relativeDataset);
         ChartPanel relativePanel = new ChartPanel(relativeChart);
         PortfolioHistoryChart.formatLabels(relativeChart);
 
@@ -53,7 +52,8 @@ public class MultiPortfolioHistoryChart extends JFrame {
                 for (Portfolio portfolio : entry.getValue()) {
                     if (portfolio.hasTag(tag)) {
                         portfolio.printBasics(Level.DEBUG);
-                        dataset.addValue(portfolio.getTotalMarketValue(), portfolioManager.getFileName(),
+                        String name = getPortfolioName(portfolioManager);
+                        dataset.addValue(portfolio.getTotalMarketValue(), name,
                                 portfolio.getRunState().getProcessingDateTimeString());
                     }
                 }
@@ -76,7 +76,8 @@ public class MultiPortfolioHistoryChart extends JFrame {
                         if (first == 0) {
                             first = portfolio.getTotalMarketValue();
                         }
-                        dataset.addValue(portfolio.getTotalMarketValue()/first, portfolioManager.getFileName(),
+                        String name = getPortfolioName(portfolioManager);
+                        dataset.addValue(portfolio.getTotalMarketValue()/first, name,
                                 portfolio.getRunState().getProcessingDateTimeString());
                     }
                 }
@@ -84,4 +85,13 @@ public class MultiPortfolioHistoryChart extends JFrame {
         }
 
         return dataset;
-    }}
+    }
+
+    private String getPortfolioName(PortfolioManager portfolioManager) {
+        String name = portfolioManager.getPortfolio().getName();
+        if (portfolioManager.getFileName() != null) {
+            name = portfolioManager.getFileName().replaceAll("portfolio", "");
+        }
+        return name;
+    }
+}

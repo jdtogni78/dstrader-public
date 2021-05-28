@@ -71,11 +71,10 @@ public class PortfolioPrinter {
     }
 
     public Stream<String> createHeaders(Portfolio portfolio) {
-        List<StockInfo> stocksConfig = portfolio.getStocks();
-
         headers = Stream.of("date", "tag", "total market value", "cash value");
 
         if (portfolio != null) {
+            List<StockInfo> stocksConfig = portfolio.getStocks();
             Stream<String> pricesHeader = stocksConfig.stream().map(stockInfo -> stockInfo.getSymbol() + " price");
             Stream<String> positionsHeader = stocksConfig.stream().map(stockInfo -> stockInfo.getSymbol() + " position");
             Stream<String> marketValueHeader = stocksConfig.stream().map(stockInfo -> stockInfo.getSymbol() + " market value");

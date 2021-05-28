@@ -32,8 +32,8 @@ public class HistoryManager {
     private boolean historyUpdated = false;
 //    String historyType = "MIDPOINT";
     private String historyType = "TRADES";
-    private int timeout = 1000;
-    private int retries = 20;
+    private int timeout = 2*1000;
+    private int retries = 7;
 
     public HistoryManager(PortfolioManager portfolioManager) {
         this.portfolioManager = portfolioManager;
@@ -171,7 +171,7 @@ public class HistoryManager {
             errors += priceCache.hasDataFor(symbol, start, days);
         }
         if (errors > 0) { // TODO create testcase w mockito
-            throw new NoPriceException("Could not find prices");
+//            throw new NoPriceException("Could not find prices");
         }
     }
 
@@ -187,9 +187,7 @@ public class HistoryManager {
             LocalDateTime tmpDate = start.plusDays(days);
             String queryTime = PortfolioUtils.dateTimeFormatter.format(tmpDate);
             if (!priceCache.hasCachedPrices(stockInfo.getSymbol(), start, tmpDate)) {
-                if (!IBWrapper.mainClient().isConnected()) {
-                    throw new ConnectionException("Client is not connected");
-                }
+                IBWrapper.validateConnection();
                 needsFetch = true;
                 completed.put(stockInfo.getId(), false);
                 // TODO Improve handling of reqIds, multiple
