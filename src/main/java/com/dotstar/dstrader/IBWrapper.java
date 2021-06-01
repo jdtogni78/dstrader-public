@@ -71,7 +71,7 @@ public class IBWrapper implements EWrapper {
 
 		// TODO: FISHY, sometimes it fails w message too long
 		//
-		m_client.disableUseV100Plus();
+//		m_client.disableUseV100Plus();
 	}
 
 	public void connect() {
@@ -118,7 +118,7 @@ public class IBWrapper implements EWrapper {
 			default: // extra log for unknown
 				log.error("ERR-EE " + e.getMessage());
 			case "Connection reset", "Socket closed":
-				RunReport.log.error(e);
+				RunReport.runError(e);
 				log.error(e);
 				break;
 		}
@@ -126,7 +126,7 @@ public class IBWrapper implements EWrapper {
 
 	public void error(String str) {
 		log.error("ERR-STR " + str);
-		RunReport.log.error(str);
+		RunReport.runError(str);
 	}
 
 	// grep ERR tws.log | sed -e 's/.*ERROR/ERROR/' -e 's/\(.*connection is \S+:\).*/\1/'| sort -u
@@ -157,8 +157,7 @@ public class IBWrapper implements EWrapper {
 				// order related
 			default:
 				log.error("ERR-ID " + id + ", " + errorCode + ", " + errorMsg);
-				RunReport.log.error("Error id=" + id + " code=" + errorCode + " msg=" + errorMsg);
-				PortfolioManager.mainPortfolioManager().error(id, errorCode, errorMsg);
+				RunReport.runError("Error id=" + id + " code=" + errorCode + " msg=" + errorMsg);
 				break;
 		}
 	}
@@ -687,7 +686,7 @@ public class IBWrapper implements EWrapper {
 			sleep(patienceStep);
 		}
 		if (!client().isConnected()) {
-			RunReport.log.error("connect: Failed to connect");
+			RunReport.runError("connect: Failed to connect");
 			throw new ConnectionException("Cannot connect");
 		} else {
 			RunReport.log.info("Connected to TWS");

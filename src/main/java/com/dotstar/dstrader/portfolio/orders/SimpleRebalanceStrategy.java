@@ -93,7 +93,7 @@ public class SimpleRebalanceStrategy {
         plan.validate();
 
         if (orderStatusController.hasOpenOrders()) {
-            RunReport.log.error("Refusing to issue more orders with other orders open");
+            RunReport.runError("Refusing to issue more orders with other orders open");
             throw new HasOpenOrderException("Refusing to issue more orders with other orders open");
         }
         double cashRequired = plan.calculateCashRequired();

@@ -14,16 +14,12 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
-import java.util.HashSet;
-import java.util.Set;
 
 public class PortfolioManager {
     static Logger log = LogManager.getLogger("PortfolioManager");
 
     private static PortfolioManager main;
     private Portfolio portfolio;
-
-    private Set<Integer> errors = new HashSet<>();
 
     private transient final PriceUpdateManager priceUpdateManager;
     private transient final AccountManager accountManager;
@@ -60,17 +56,6 @@ public class PortfolioManager {
 
     public static PortfolioManager mainPortfolioManager() {
         return main;
-    }
-
-
-    public synchronized int errorCount() {
-        return errors.size();
-    }
-
-    public synchronized void error(int id, int errorCode, String errorMsg) {
-        errors.add(id);
-        RunReport.log.error("id = " + id + ", errorCode = " + errorCode + ", errorMsg = " + errorMsg);
-        // TODO Test error showing
     }
 
     public PriceUpdateManager priceUpdateManager() {

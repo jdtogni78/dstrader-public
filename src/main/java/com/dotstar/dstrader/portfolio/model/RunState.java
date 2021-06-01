@@ -139,8 +139,9 @@ public class RunState {
 
     public void validate() throws ConfigurationException {
         if (rebalancePeriod > 185) {
-            log.error("Rebalance period must be less than 185 days: " + rebalancePeriod);
-            throw new ConfigurationException("Rebalance period must be less than 185 days: " + rebalancePeriod);
+            log.warn("Rebalance will always happen in the beginning of the year, " +
+                    "so this configuration may need review rebalancePeriod " + rebalancePeriod);
+//            throw new ConfigurationException("Rebalance period must be less than 185 days: " + rebalancePeriod);
         }
     }
 

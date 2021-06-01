@@ -112,7 +112,7 @@ public class OrderStatusController {
             return;
         }
 
-        RunReport.log.error("updateOpenOrders haveOpenOrders");
+        RunReport.runError("updateOpenOrders haveOpenOrders");
         throw new HasOpenOrderException("haveOpenOrders");
     }
 
@@ -156,7 +156,7 @@ public class OrderStatusController {
         });
         if (!end.getAsBoolean()) {
             report(plan);
-            RunReport.log.error("Not all orders are filled");
+            RunReport.runError("Not all orders are filled");
             return false;
         }
         return true;

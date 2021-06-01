@@ -119,8 +119,9 @@ public class StockInfo {
         RunReport.log.info(symbol +
                 " Value=" + currencyFormat.format(getMarketValue()) +
                 " Share=" + percentFormat.format(curShare) +
-                " (L=" + percentFormat.format(low) +
-                ", H=" + percentFormat.format(high) + ")"
+                " (" + percentFormat.format(low) +
+                " > " + percentFormat.format(targetShare) +
+                " > " + percentFormat.format(high) + ")"
                 + (ret? " Needs re-balance!":""));
         return ret;
     }

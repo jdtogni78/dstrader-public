@@ -26,8 +26,9 @@ public class SimpleRebalanceStrategyEx extends SimpleRebalanceStrategy {
         // funds are not going to be cancelled initially, but if we cancel any stock order, will cancel all orders
         boolean filled = OrderStatusController.getMain().waitForPlanToFillOrders(plan);
         if (!filled) {
-            log.error("Cancelling unfilled orders that also timed out");
-            RunReport.log.error("Cancelling unfilled orders that also timed out");
+            String message = "Cancelling unfilled orders that also timed out";
+            log.error(message);
+            RunReport.log.error(message);
             int count = cancelUnfilledOrders(plan);
             if (count > 0) {
                 RunReport.log.error("As we cancelled one stock order, will give up on all other orders (mutual funds)");

@@ -5,7 +5,6 @@ import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.model.StockOrder;
-import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.ib.client.Order;
 import com.ib.client.Types;
 import org.apache.logging.log4j.LogManager;
@@ -37,12 +36,12 @@ public abstract class OrderExecutor {
             // can sell more than we have
             if (quantity > stockInfo.getPosition()) {
                 String message = "Trying to sell (" + quantity + ") more than position: " + stockInfo.getPosition();
-                RunReport.log.error(message);
+                RunReport.runError(message);
                 throw new InvalidOrderQuantityException(message);
             }
         } else {
             String message = "Invalid order action " + action;
-            RunReport.log.error(message);
+            RunReport.runError(message);
             throw new InvalidOrderActionException(message);
         }
     }

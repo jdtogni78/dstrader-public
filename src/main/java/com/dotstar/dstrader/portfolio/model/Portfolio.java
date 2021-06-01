@@ -240,7 +240,7 @@ public class Portfolio extends PortfolioConfig {
         if (getTotalMarketValue() > 0) {
             return getCashValue() / getTotalMarketValue();
         } else {
-            RunReport.log.error("getCashCurrentShare: NO TOTAL MARKET VALUE");
+            RunReport.runError("getCashCurrentShare: NO TOTAL MARKET VALUE");
         }
         return 0;
     }

@@ -90,14 +90,16 @@ public class StockOrder {
         if (maxSingleOrder < percent - err) {
             String msg = "Order violates max single order (" + PortfolioUtils.percentFormat.format(maxSingleOrder) + "): "
                     + PortfolioUtils.percentFormat.format(percent);
-            RunReport.log.error(msg);
+            RunReport.runError(msg);
             throw new InvalidOrderSizeException(msg);
         }
 
         if (order.action() == Types.Action.BUY &&
                 cost > stockInfo.getPortfolio().getAvailableCash() - err) {
-            throw new InsufficientCashException("Cash required " + currencyFormat.format(cost) +
-                    " is more than available " + currencyFormat.format(stockInfo.getPortfolio().getAvailableCash()));
+            String message = "Cash required " + currencyFormat.format(cost) +
+                    " is more than available " + currencyFormat.format(stockInfo.getPortfolio().getAvailableCash());
+            RunReport.runError(message);
+            throw new InsufficientCashException(message);
         }
     }
 }

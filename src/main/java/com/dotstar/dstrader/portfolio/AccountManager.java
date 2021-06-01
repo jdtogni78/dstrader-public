@@ -44,7 +44,11 @@ public class AccountManager {
         PortfolioUtils.waitAndRetry(cond, start, accountUpdateTimeout);
 
         if (!isAccountComplete()) {
-            RunReport.log.error("Account update incomplete");
+            if (topLevel) {
+                RunReport.runError("Account update incomplete");
+            } else {
+                RunReport.log.error("Account update incomplete");
+            }
             log.debug(portfolio.jsonStocks());
             throw new IncompleteAccountException("Account update incomplete");
         } else if (topLevel) {
@@ -119,7 +123,7 @@ public class AccountManager {
 
     private void validateAccount(String accountName) {
         if (!accountName.equals(account)) {
-            RunReport.log.error(new ConfigurationException("Unexpected account name " + accountName + ", expected " + account));
+            RunReport.runError(new ConfigurationException("Unexpected account name " + accountName + ", expected " + account));
             IBWrapper.mainWrapper().disconnect();
         }
     }
@@ -177,7 +181,7 @@ public class AccountManager {
                 () -> {IBWrapper.mainClient().reqManagedAccts();},
                 accountListTimeout);
         if (getAccount()==null) {
-            RunReport.log.error("No accounts found");
+            RunReport.runError("No accounts found");
             throw new NoAccountException("updateAccountList");
         } else {
             RunReport.log.info("Account list updated");

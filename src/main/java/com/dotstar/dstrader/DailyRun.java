@@ -1,9 +1,9 @@
 package com.dotstar.dstrader;
 
 import com.dotstar.dstrader.portfolio.PortfolioManager;
-import com.dotstar.dstrader.portfolio.exceptions.*;
-import com.dotstar.dstrader.portfolio.orders.OrderStatusController;
+import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
 import com.dotstar.dstrader.portfolio.model.Plan;
+import com.dotstar.dstrader.portfolio.orders.OrderStatusController;
 import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.utils.SendMail;
@@ -12,7 +12,6 @@ import org.apache.logging.log4j.Logger;
 
 import javax.mail.MessagingException;
 import java.io.IOException;
-import java.net.URISyntaxException;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -57,7 +56,7 @@ public class DailyRun {
             status = "Success";
         } catch (Exception e) {
             e.printStackTrace();
-            RunReport.log.error(e.getMessage(), e);
+            RunReport.runError(e);
         } finally {
             IBWrapper.mainWrapper().disconnect();
         }
@@ -85,7 +84,7 @@ public class DailyRun {
         try {
             portfolioManager.restoreState(stateFileName);
         } catch (Exception e) {
-            RunReport.log.error(e);
+            RunReport.runError(e);
         }
 
         IBWrapper.mainWrapper().patientlyConnect();
@@ -104,7 +103,7 @@ public class DailyRun {
         portfolioManager.getPortfolio().exportAsJsonToOut(beforeJsonFileName);
 
         if (!portfolioManager.getPortfolio().validateRebalance()) {
-            RunReport.log.error("PORTFOLIO IS TOO DISTANT FROM TARGET TOO SOON");
+            RunReport.runError("PORTFOLIO IS TOO DISTANT FROM TARGET TOO SOON");
         }
 
         SimpleRebalanceStrategy am = portfolioManager.getAdjustmentManager();
@@ -113,7 +112,7 @@ public class DailyRun {
         try {
             portfolioManager.accountManager().updateCurrentAccountAt(LocalTime.now().plusMinutes(1));
         } catch (RunnableException e) {
-            RunReport.log.error(e);
+            RunReport.runError(e);
         }
 
         portfolioManager.exportState(stateFileName);
@@ -122,8 +121,8 @@ public class DailyRun {
         portfolioManager.getPortfolio().exportAsCSVToOut(afterCSVFileName);
         portfolioManager.getPortfolio().exportAsJsonToOut(afterJsonFileName);
 
-        if (portfolioManager.errorCount() > 0) {
-            throw new Exception("Finished with " + portfolioManager.errorCount() + " errors.");
+        if (RunReport.errorCount() > 0) {
+            throw new Exception("Finished with " + RunReport.errorCount() + " errors.");
         }
     }
 
