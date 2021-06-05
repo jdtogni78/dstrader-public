@@ -3,3 +3,4 @@ out/
 logs/
 sysout*.log
 mail.properties
+testStateFiles.state
