@@ -44,7 +44,7 @@ public class Plan {
         return orders;
     }
 
-    public void validate() throws InvalidOrderActionException, InvalidOrderSizeException, InsufficientCashException {
+    public void validate() throws InvalidOrderActionException, InvalidOrderSizeException {
         for (StockOrder so : orders) {
             so.validateOrder();
         }
@@ -60,4 +60,7 @@ public class Plan {
         return cashRequired;
     }
 
+    public void remove(StockOrder so) {
+        orders.remove(so);
+    }
 }

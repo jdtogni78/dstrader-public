@@ -10,6 +10,9 @@ import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class SimpleRebalanceStrategy {
 
     static Logger log = LogManager.getLogger("AdjustmentManager");
@@ -89,7 +92,6 @@ public class SimpleRebalanceStrategy {
     public void executePlan(Plan plan) throws HasOpenOrderException, InvalidOrderActionException,
             InvalidOrderQuantityException, InsufficientCashException, RunnableException, OrderIdException,
             InvalidOrderSizeException {
-
         plan.validate();
 
         if (orderStatusController.hasOpenOrders()) {
@@ -105,6 +107,7 @@ public class SimpleRebalanceStrategy {
         } else {
             sellOnly = false;
         }
+
 
         for (StockOrder so : plan.getOrders()) {
             if (sellOnly && so.order.action().toString().equals("BUY")) {

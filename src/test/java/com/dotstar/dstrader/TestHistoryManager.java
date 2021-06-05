@@ -37,6 +37,7 @@ public class TestHistoryManager {
         IBWrapper.mainClient().reqGlobalCancel();
         portfolioManager.getHistoryManager().setRetries(2);
         Portfolio portfolio = portfolioManager.getPortfolio();
+        portfolio.setMaxSingleOrder(0.4);
         portfolio.setCashValue(1000.0);
         portfolio.getStockInfoBySymbol("SPXL").setDeviationTrigger(0.04);
         portfolio.getRunState().setRebalancePeriod(3);

@@ -23,13 +23,17 @@ public class DailyRun {
     public static void main(String[] args) {
         RunReport.log.info("Starting daily run");
         String status = "Failed";
+        String runtime = "NA";
 
         try {
-            if (args.length == 0) {
-                log.error("Usage: <portfolio json> <tws port> <opt: validate trading hours (true|false)>");
+            if (args.length < 2) {
+                log.error("Usage: <portfolio json> <runtime> [opt: <tws port> <validate trading hours (true|false)>]");
                 return;
             }
             String fileName = args[0];
+            runtime = args[1];
+            RunReport.log.info("Processing " + fileName + " @ " + runtime);
+
             String nameOnly = Path.of(fileName).getFileName().toString();
             String base = PortfolioUtils.outPath(nameOnly).toString();
 
@@ -40,13 +44,13 @@ public class DailyRun {
             String afterCSVFileName = datedName + ".after.csv";
             String afterJsonFileName = datedName + ".after.json";
 
-            if (args.length > 1) {
-                int port = Integer.parseInt(args[1]);
-                IBWrapper.port = port;
-            }
-            boolean validateHours = true;
             if (args.length > 2) {
-                validateHours = Boolean.parseBoolean(args[2]);
+                IBWrapper.port = Integer.parseInt(args[2]);
+            }
+
+            boolean validateHours = true;
+            if (args.length > 3) {
+                validateHours = Boolean.parseBoolean(args[3]);
             }
 
             runDailyLoop(fileName, stateFileName,
@@ -65,7 +69,7 @@ public class DailyRun {
             String body = PortfolioUtils.loadFromFile("logs/run_report.log");
             String[] files = new String[] {"logs/dstrader.log", "logs/tws.log"};
             SendMail.sendMail(new String[]{"redacted2@users.noreply"},
-                    "[DSTrader] Daily Run - " + status + " - " +
+                    "[DSTrader][" + runtime + "] Daily Run - " + status + " - " +
                             PortfolioManager.mainPortfolioManager().getPortfolio().getName() + " - " +
                             PortfolioUtils.dateTimeDashFormatter.format(LocalDateTime.now()),
                     body, files);

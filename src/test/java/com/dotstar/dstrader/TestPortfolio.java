@@ -216,30 +216,37 @@ public class TestPortfolio {
     @DataProvider(name="badCompleteness")
     public Object[][] badCompleteness() {
         return new Object[][]{
-                {100.0, 10.0, 12.0, 110.0}, // gross to big
-                {100.0, 10.0,  8.0, 110.0}, // gross to low
-                {100.0, 10.0, 10.0, 120.0}, // net to big
-                {100.0, 10.0, 10.0, 100.0}, // net to low
-                {100.02, 10.0, 10.0, 110.0},
-                {100.0, 10.02, 10.0, 110.0},
-                {100.0, 10.0, 10.02, 110.0},
-                {100.0, 10.0, 10.0, 110.02},
+                // cash, stock, gross, net, msg
+                {100.0, 10.0, 12.0, 110.0, "Calculated"}, // gross to big
+                {100.0, 10.0,  8.0, 110.0 , "Calculated"}, // gross to low
+                {100.0, 10.0, 10.0, 120.0 , "Aggregate"}, // net to big
+                {100.0, 10.0, 10.0, 100.0 , "Aggregate"}, // net to low
+                {101.11, 10.0, 10.0, 110.0, "Aggregate"},
+                {100.0, 10.11, 10.0, 110.0, "Calculated"},
+                {100.0, 10.0, 10.11, 110.0, "Calculated"},
+                {100.0, 10.0, 10.0, 111.12, "Aggregate"},
         };
     }
 
     @Test(dataProvider = "badCompleteness", expectedExceptions = IncompleteAccountException.class)
-    public void testCompletenessFailure(double cash, double stockValue, double gross, double net) throws Exception {
-        createTestCompleteness(cash, stockValue, gross, net);
+    public void testCompletenessFailure(double cash, double stockValue, double gross, double net, String msg) throws Exception {
+        try {
+            createTestCompleteness(cash, stockValue, gross, net);
+        } catch (Exception e) {
+            Assert.assertTrue(e.getMessage().startsWith(msg));
+            throw e;
+        }
     }
 
     @DataProvider(name="goodCompleteness")
     public Object[][] goodCompleteness() {
         return new Object[][]{
+                // cash, stock, gross, net
                 {100.0, 10.0, 10.0, 110.0},
-                {100.009, 10.0, 10.0, 110.0},
-                {100.0, 10.009, 10.0, 110.0},
-                {100.0, 10.0, 10.009, 110.0},
-                {100.0, 10.0, 10.0, 110.009},
+                {101.1, 10.0, 10.0, 110.0},
+                {100.0, 10.1, 10.0, 110.0},
+                {100.0, 10.0, 10.1, 110.0},
+                {100.0, 10.0, 10.0, 111.11},
         };
     }
 

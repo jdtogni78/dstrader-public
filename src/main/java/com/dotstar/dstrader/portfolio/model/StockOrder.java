@@ -76,7 +76,7 @@ public class StockOrder {
         return isDue;
     }
 
-    public void validateOrder() throws InvalidOrderSizeException, InvalidOrderActionException, InsufficientCashException {
+    public void validateOrder() throws InvalidOrderSizeException, InvalidOrderActionException {
         if (order.action() == null) {
             throw new InvalidOrderActionException("Invalid action on order " + order.orderId());
         }
@@ -93,13 +93,16 @@ public class StockOrder {
             RunReport.runError(msg);
             throw new InvalidOrderSizeException(msg);
         }
-
-        if (order.action() == Types.Action.BUY &&
-                cost > stockInfo.getPortfolio().getAvailableCash() - err) {
-            String message = "Cash required " + currencyFormat.format(cost) +
-                    " is more than available " + currencyFormat.format(stockInfo.getPortfolio().getAvailableCash());
-            RunReport.runError(message);
-            throw new InsufficientCashException(message);
-        }
     }
+
+    // This makes more sense over all orders
+//    private void validateCashReserve(double cost, double err) throws InsufficientCashException {
+//        if (order.action() == Types.Action.BUY &&
+//                cost > stockInfo.getPortfolio().getAvailableCash() - err) {
+//            String message = "Cash required " + currencyFormat.format(cost) +
+//                    " is more than available " + currencyFormat.format(stockInfo.getPortfolio().getAvailableCash());
+//            RunReport.runError(message);
+//            throw new InsufficientCashException(message);
+//        }
+//    }
 }

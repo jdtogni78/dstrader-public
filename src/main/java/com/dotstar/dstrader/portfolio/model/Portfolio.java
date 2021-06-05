@@ -297,13 +297,14 @@ public class Portfolio extends PortfolioConfig {
         return netLiquidation;
     }
 
-    //TODO Test this
     public void validateCompleteness() throws IncompleteAccountException {
         double posValue = 0;
         for (StockInfo stockInfo : stocks) {
             posValue += stockInfo.getMarketValue();
         }
-        double err = 0.01;
+
+        double err = grossPositionValue/100.0; // 1% off is ok
+        log.debug("err="+err);
         if (Math.abs(posValue - grossPositionValue) > err) {
             throw new IncompleteAccountException("Calculated positions value (" + currencyFormat.format(posValue) +
                     ") does not match gross positions value from tws: " + currencyFormat.format(grossPositionValue));
@@ -311,9 +312,14 @@ public class Portfolio extends PortfolioConfig {
             RunReport.log.info("Calculated positions value (" + currencyFormat.format(posValue) +
                     ") matches gross positions value from tws: " + currencyFormat.format(grossPositionValue));
         }
+
+        err = netLiquidation/100.0; // 1% off is ok
+        log.debug("err="+err);
         if (Math.abs(cashValue + grossPositionValue - netLiquidation) > err) {
-            throw new IncompleteAccountException("Aggregate positions value + cash (" + currencyFormat.format(cashValue + grossPositionValue)+
-                    ") does not match net liquidation: " + currencyFormat.format(netLiquidation));
+            throw new IncompleteAccountException("Aggregate positions value + cash (" +
+                    currencyFormat.format(cashValue + grossPositionValue)+
+                    ") does not match net liquidation: " +
+                    currencyFormat.format(netLiquidation));
         } else {
             RunReport.log.info("Aggregate positions value + cash (" + currencyFormat.format(cashValue + grossPositionValue)+
                     ") matches net liquidation: " + currencyFormat.format(netLiquidation));

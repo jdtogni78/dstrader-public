@@ -67,18 +67,20 @@ public class PriceUpdateManager {
     }
 
     private void reportFoundPrices() {
-        Stream<String> missing = portfolio.getStocks().stream()
+        String missing = portfolio.getStocks().stream()
                 .filter(stockInfo -> stockInfo.getPrice() == 0)
-                .map(StockInfo::getSymbol);
-        if (missing.count() > 0) {
-            RunReport.runError("Missing prices for " + missing.collect(Collectors.joining(",")));
+                .map(StockInfo::getSymbol).collect(Collectors.joining(","));
+        if (missing.length() > 0) {
+            RunReport.runError("Missing prices for " + missing);
+        } else {
+            RunReport.runError("No prices missing");
         }
 
-        Stream<String> having = portfolio.getStocks().stream()
+        String having = portfolio.getStocks().stream()
                 .filter(stockInfo -> stockInfo.getPrice() > 0)
-                .map(StockInfo::getSymbol);
-        if (having.count() > 0) {
-            RunReport.log.info("Have prices for " + having.collect(Collectors.joining(",")));
+                .map(StockInfo::getSymbol).collect(Collectors.joining(","));
+        if (having.length() > 0) {
+            RunReport.log.info("Have prices for " + having);
         }
     }
 

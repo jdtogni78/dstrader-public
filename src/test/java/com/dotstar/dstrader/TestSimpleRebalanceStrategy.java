@@ -246,23 +246,27 @@ public class TestSimpleRebalanceStrategy {
         SimulatedOrderExecutor executor = new SimulatedOrderExecutor(portfolio);
         am.setExecutor(executor);
 
+        System.out.println("available cash = " + portfolio.getAvailableCash());
         System.out.println(plan.json());
 
         am.executePlan(plan);
-        Assert.assertEquals(portfolio.getCashValue(), cashLeft);
         Assert.assertEquals(plan.calculateCashRequired(), cashRequired);
+        Assert.assertEquals(portfolio.getCashValue(), cashLeft);
         Assert.assertEquals(Math.round((portfolio.getCashReserve() - cashReserve) * 100.0), 0);
 
         for (StockOrder stockOrder : plan.getOrders()) {
+            boolean found = false;
             for (Object[] stock : stocks) {
                 String symbol= (String) stock[0];
                 if (symbol.equals(stockOrder.stockInfo.getSymbol())) {
+                    found = true;
                     boolean executed = (boolean) stock[6];
                     double position = (double) stock[7];
                     Assert.assertEquals(stockOrder.started, executed);
                     Assert.assertEquals(portfolio.getStockInfoBySymbol(symbol).getPosition(), position);
                 }
             }
+            Assert.assertTrue(found, "Symbol " + stockOrder.stockInfo.getSymbol() + " not found");
         }
     }
 
