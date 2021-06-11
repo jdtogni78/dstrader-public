@@ -73,7 +73,7 @@ public class PriceUpdateManager {
         if (missing.length() > 0) {
             RunReport.runError("Missing prices for " + missing);
         } else {
-            RunReport.runError("No prices missing");
+            RunReport.log.info("No prices missing");
         }
 
         String having = portfolio.getStocks().stream()

@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static com.dotstar.dstrader.portfolio.utils.PortfolioUtils.currencyFormat;
+import static com.dotstar.dstrader.portfolio.utils.PortfolioUtils.numberFormat;
 
 public class StockOrder {
     static final Logger log = LogManager.getLogger("StockOrder");
@@ -38,7 +39,7 @@ public class StockOrder {
                     so.stockInfo.getSymbol() + " " +
                     so.order.action() + " " +
                     so.order.orderType() + " " +
-                    currencyFormat.format(so.order.totalQuantity()) + " " +
+                    numberFormat.format(so.order.totalQuantity()) + " " +
                     "est price: " + currencyFormat.format(so.stockInfo.getPrice()) + " " +
                     (so.stockInfo.getMultiplier()!=1? "mult:" + so.stockInfo.getMultiplier() + "x ":"") +
                     "est total: " + currencyFormat.format(so.stockInfo.getPriceOf(so.order.totalQuantity()))

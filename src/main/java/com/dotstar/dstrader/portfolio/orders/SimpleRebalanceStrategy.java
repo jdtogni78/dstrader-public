@@ -4,6 +4,7 @@ import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.model.*;
 import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
+import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.utils.TradingHours;
 import com.ib.client.Order;
 import org.apache.logging.log4j.Level;
@@ -101,9 +102,11 @@ public class SimpleRebalanceStrategy {
         double cashRequired = plan.calculateCashRequired();
         boolean sellOnly = portfolio.getAvailableCash() < cashRequired;
         if (sellOnly && allowSellOnly) {
-            RunReport.log.warn("ONLY SELL: Not enough cash available " + portfolio.getAvailableCash() + ", needed " + cashRequired);
-            log.warn("Not enough cash available " + portfolio.getAvailableCash() + ", needed " + cashRequired);
-            log.warn("Only execute SELL");
+            String msg = "ONLY SELL: Not enough cash available " +
+                    PortfolioUtils.currencyFormat.format(portfolio.getAvailableCash()) + ", needed " +
+                    PortfolioUtils.currencyFormat.format(cashRequired);
+            RunReport.log.warn(msg);
+            log.warn(msg);
         } else {
             sellOnly = false;
         }

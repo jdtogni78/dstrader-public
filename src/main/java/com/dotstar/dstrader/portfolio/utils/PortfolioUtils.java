@@ -39,6 +39,7 @@ public class PortfolioUtils {
 
     //    private static DecimalFormat df2 = new DecimalFormat("#.##");
     public static NumberFormat currencyFormat = NumberFormat.getCurrencyInstance(new Locale("en", "US"));
+    public static NumberFormat numberFormat = NumberFormat.getNumberInstance(new Locale("en", "US"));
     public static NumberFormat percentFormat = NumberFormat.getPercentInstance();
 
     static {
