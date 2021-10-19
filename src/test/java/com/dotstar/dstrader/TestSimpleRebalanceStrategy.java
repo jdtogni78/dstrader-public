@@ -97,9 +97,8 @@ public class TestSimpleRebalanceStrategy {
             if (!stock[4].equals("NA")) {
                 Assert.assertNotNull(so);
                 Assert.assertEquals(stock[4], so.order.action().toString());
-                Assert.assertEquals(stock[5], so.order.totalQuantity());
-                totalCost += (so.order.action().toString().equals("SELL")?-1:1) *
-                        so.stockInfo.getPriceOf(so.order.totalQuantity());
+                Assert.assertEquals(stock[5], so.getQuantity());
+                totalCost += (so.order.action().toString().equals("SELL")?-1:1) * so.getCost();
             }
         }
         Assert.assertEquals(totalCost, expectedTotalCost);

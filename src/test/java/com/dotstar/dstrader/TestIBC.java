@@ -16,7 +16,7 @@ public class TestIBC {
         IBWrapper.port += 10;
         IBWrapper.mainClient().eDisconnect();
         Assert.expectThrows(ConnectionException.class, () -> IBWrapper.mainWrapper().patientlyConnect());
-        IBWrapper.port = IBWrapper.standard_port;
+        IBWrapper.port = IBWrapper.ib_paper_port;
         IBWrapper.mainClient().eDisconnect();
     }
 
@@ -29,7 +29,7 @@ public class TestIBC {
 
         IBWrapper.setPatientConnectTimeout(2*1000);
         connectAndCheck();
-        IBWrapper.port = IBWrapper.standard_port;
+        IBWrapper.port = IBWrapper.ib_paper_port;
         IBWrapper.mainClient().eDisconnect();
     }
 
@@ -51,7 +51,7 @@ public class TestIBC {
         IBWrapper.setPatientConnectTimeout(1);
         IBWrapper.mainClient().eDisconnect();
         Assert.expectThrows(ConnectionException.class, () -> IBWrapper.mainWrapper().patientlyConnect());
-        IBWrapper.port = IBWrapper.standard_port;
+        IBWrapper.port = IBWrapper.ib_paper_port;
         IBWrapper.mainClient().eDisconnect();
     }
 

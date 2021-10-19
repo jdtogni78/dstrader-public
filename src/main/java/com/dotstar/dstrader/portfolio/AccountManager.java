@@ -109,7 +109,7 @@ public class AccountManager {
             portfolio.add(stockInfo = StockInfo.builder()
                     .symbol(contract.symbol())
                     .type(contract.secType())
-                    .position(position)
+                    .position(position == 0? marketValue/marketPrice : position) // TODO SKETCHY depending on conn TWS truncates small values
                     .price(marketPrice)
                     .priceType(TickType.LAST_PRICE)
                     .build());

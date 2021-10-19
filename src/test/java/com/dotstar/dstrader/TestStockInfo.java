@@ -177,4 +177,29 @@ public class TestStockInfo {
                 .build();
         stockInfo.afterLoad();
     }
+
+    public void testFundVSStockOrderCalculation() throws CannotCreateStockInfo {
+        StockInfo stock = TestUtils.createStockInfo("SOXL", "STK");
+        double price = 10.0;
+        stock.setPrice(price);
+        double targetShare = 0.100005; // allows testing rounding
+        stock.setTargetShare(targetShare);
+
+        double totalMarketValue = 1000.0;
+        Order os = SimpleRebalancingStock.rebalance(stock, totalMarketValue);
+        StockOrder sos = new StockOrder(stock, os);
+
+        Assert.assertEquals(sos.getCost(), 100.0);
+        Assert.assertEquals(sos.getQuantity(), price);
+
+        StockInfo fund  = TestUtils.createStockInfo("FTBFX", "FUND");
+        fund.setPrice(price);
+        fund.setTargetShare(targetShare);
+        Order of = SimpleRebalancingStock.rebalance(fund, totalMarketValue);
+        StockOrder sof = new StockOrder(fund, of);
+
+        // cost & quantity are calculated differently
+        Assert.assertEquals(sos.getCost(), sof.getCost());
+        Assert.assertEquals(sos.getQuantity(), sof.getQuantity());
+    }
 }

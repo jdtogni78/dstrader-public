@@ -18,7 +18,7 @@ public abstract class OrderExecutor {
         so.orderPlacedTimestamp = System.currentTimeMillis();
 
         Portfolio portfolio = so.stockInfo.getPortfolio();
-        double totalPrice = so.stockInfo.getPriceOf(so.order.totalQuantity());
+        double totalPrice = so.getCost();
         if (so.order.action() == Types.Action.BUY && (portfolio.getAvailableCash() - totalPrice < 0)) {
             throw new InsufficientCashException("Order will violate cash reserve");
         }
@@ -29,7 +29,7 @@ public abstract class OrderExecutor {
         Order order = so.order;
 
         String action = order.getAction();
-        double quantity = order.totalQuantity();
+        double quantity = so.getQuantity();
         if (action.equals("BUY")) {
             // no validations here yet
         } else if (action.equals("SELL")) {

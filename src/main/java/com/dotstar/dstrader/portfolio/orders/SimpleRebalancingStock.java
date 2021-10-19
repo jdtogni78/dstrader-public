@@ -21,7 +21,12 @@ public class SimpleRebalancingStock {
         // enforce orders execute while the information is fresh
         // NOTE: FUND must be type Market / tif Day
         order.tif(Types.TimeInForce.DAY);
-        order.totalQuantity(Math.abs(quantity));
+        if (stockInfo.getType() == Types.SecType.FUND) {
+            // code=10206 msg=Non-zero cash quantity cannot contain more than 2 decimal.
+            order.cashQty(Math.floor(Math.abs(change)*100.0)/100.0);
+        } else {
+            order.totalQuantity(Math.abs(quantity));
+        }
         // TODO: Set limits on order values?
 
         return order;

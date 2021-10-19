@@ -307,10 +307,10 @@ public class Portfolio extends PortfolioConfig {
         log.debug("err="+err);
         if (Math.abs(posValue - grossPositionValue) > err) {
             throw new IncompleteAccountException("Calculated positions value (" + currencyFormat.format(posValue) +
-                    ") does not match gross positions value from tws: " + currencyFormat.format(grossPositionValue));
+                    ") does not match gross positions value from TWS: " + currencyFormat.format(grossPositionValue));
         } else {
             RunReport.log.info("Calculated positions value (" + currencyFormat.format(posValue) +
-                    ") matches gross positions value from tws: " + currencyFormat.format(grossPositionValue));
+                    ") matches gross positions value from TWS: " + currencyFormat.format(grossPositionValue));
         }
 
         err = netLiquidation/100.0; // 1% off is ok

@@ -163,10 +163,22 @@ public class StockInfo {
         switch (type) {
             case STK -> StockContract(symbol);
             case FUND -> MutualFund(symbol);
+            case CRYPTO -> CryptoContract(symbol);
             default -> {
                 throw new CannotCreateStockInfo("Unknown type: " + type);
             }
         }
+    }
+
+    private StockInfo CryptoContract(String symbol) {
+        Contract contract = new Contract();
+        contract.symbol(symbol);
+        contract.secType(Types.SecType.CRYPTO);
+        contract.currency("USD");
+        contract.exchange("SMART");
+        contract.primaryExch("PAXOS");
+        this.setContract(contract);
+        return this;
     }
 
     public StockInfo StockContract(String symbol) {
@@ -212,6 +224,10 @@ public class StockInfo {
     public double getPriceOf(double totalQuantity) {
         return price * totalQuantity;
     }
+    public double getQuantityFor(double cashQty) {
+        return cashQty / price;
+    }
+
 
     public void report() {
         StringBuilder stringBuilder = new StringBuilder(symbol +
@@ -238,4 +254,5 @@ public class StockInfo {
     public void addPriceInfo(int field, double price) {
         priceInfo.put(field, price);
     }
+
 }

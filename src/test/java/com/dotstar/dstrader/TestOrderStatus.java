@@ -57,4 +57,9 @@ public class TestOrderStatus {
         osc.waitForPlanToFillOrders(plan);
         IBWrapper.mainClient().reqGlobalCancel();
     }
+
+    // no exception
+    public void testOrderReportNullPlan() {
+        OrderStatusController.getMain().report(null);
+    }
 }

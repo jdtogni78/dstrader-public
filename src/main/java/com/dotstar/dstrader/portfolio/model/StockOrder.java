@@ -1,7 +1,6 @@
 package com.dotstar.dstrader.portfolio.model;
 
 import com.dotstar.dstrader.RunReport;
-import com.dotstar.dstrader.portfolio.exceptions.InsufficientCashException;
 import com.dotstar.dstrader.portfolio.exceptions.InvalidOrderActionException;
 import com.dotstar.dstrader.portfolio.exceptions.InvalidOrderSizeException;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
@@ -39,10 +38,10 @@ public class StockOrder {
                     so.stockInfo.getSymbol() + " " +
                     so.order.action() + " " +
                     so.order.orderType() + " " +
-                    numberFormat.format(so.order.totalQuantity()) + " " +
+                    numberFormat.format(so.getQuantity()) + " " +
                     "est price: " + currencyFormat.format(so.stockInfo.getPrice()) + " " +
                     (so.stockInfo.getMultiplier()!=1? "mult:" + so.stockInfo.getMultiplier() + "x ":"") +
-                    "est total: " + currencyFormat.format(so.stockInfo.getPriceOf(so.order.totalQuantity()))
+                    "est total: " + currencyFormat.format(so.getCost())
         );
     }
 
@@ -83,7 +82,7 @@ public class StockOrder {
         }
 
         double maxSingleOrder = stockInfo.getPortfolio().getMaxSingleOrder();
-        double cost = order.totalQuantity() * stockInfo.getPrice();
+        double cost = getCost();
         double percent = cost/stockInfo.getPortfolio().updateTotalMarketValue();
         double err = 0.001;
 
@@ -93,6 +92,22 @@ public class StockOrder {
                     + PortfolioUtils.percentFormat.format(percent);
             RunReport.runError(msg);
             throw new InvalidOrderSizeException(msg);
+        }
+    }
+
+    public double getCost() {
+        if (stockInfo.getType() == Types.SecType.FUND) {
+            return order.cashQty();
+        } else {
+            return stockInfo.getPriceOf(order.totalQuantity());
+        }
+    }
+
+    public double getQuantity() {
+        if (stockInfo.getType() == Types.SecType.FUND) {
+            return stockInfo.getQuantityFor(order.cashQty());
+        } else {
+            return order.totalQuantity();
         }
     }
 

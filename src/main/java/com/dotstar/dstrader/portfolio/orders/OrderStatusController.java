@@ -200,13 +200,15 @@ public class OrderStatusController {
 
     public void report(Plan plan) {
         RunReport.log.info("### Order Status Report");
-        for (StockOrder stockOrder : plan.getOrders()) {
-            int orderId = stockOrder.order.orderId();
-            String statuses = getAllStatuses(orderId)
-                    .map(String::valueOf)
-                    .collect(Collectors.joining(","));
-            RunReport.log.info(stockOrder.stockInfo.getSymbol() + " Statuses: " + statuses);
-            log.debug("** " + stockOrder.stockInfo.getSymbol() + ": " + logOrderUpdates(orderId));
+        if (plan != null) {
+            for (StockOrder stockOrder : plan.getOrders()) {
+                int orderId = stockOrder.order.orderId();
+                String statuses = getAllStatuses(orderId)
+                        .map(String::valueOf)
+                        .collect(Collectors.joining(","));
+                RunReport.log.info(stockOrder.stockInfo.getSymbol() + " Statuses: " + statuses);
+                log.debug("** " + stockOrder.stockInfo.getSymbol() + ": " + logOrderUpdates(orderId));
+            }
         }
     }
 

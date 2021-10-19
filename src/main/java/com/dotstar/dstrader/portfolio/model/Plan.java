@@ -1,7 +1,6 @@
 package com.dotstar.dstrader.portfolio.model;
 
 import com.dotstar.dstrader.RunReport;
-import com.dotstar.dstrader.portfolio.exceptions.InsufficientCashException;
 import com.dotstar.dstrader.portfolio.exceptions.InvalidOrderActionException;
 import com.dotstar.dstrader.portfolio.exceptions.InvalidOrderSizeException;
 import com.google.gson.Gson;
@@ -32,10 +31,10 @@ public class Plan {
                 "symbol:" + so.stockInfo.getSymbol() + " " +
                         "action:" + so.order.action() + " " +
                         "orderType:" + so.order.orderType() + " " +
-                        "quantity:" + so.order.totalQuantity() + " " +
+                        "quantity:" + so.getQuantity() + " " +
                         "price:" + so.stockInfo.getPrice() + " " +
                         "multiplier:" + so.stockInfo.getMultiplier() + " " +
-                        "total:" + so.stockInfo.getPriceOf(so.order.totalQuantity())
+                        "total:" + so.getCost()
         ).collect(Collectors.toList());
         return gson.toJson(obj);
     }
@@ -54,7 +53,7 @@ public class Plan {
         double cashRequired = 0;
         for (StockOrder so : orders) {
             if (so.order.action().toString().equals("BUY")) {
-                cashRequired += so.stockInfo.getPriceOf(so.order.totalQuantity());
+                cashRequired += so.getCost();
             }
         }
         return cashRequired;

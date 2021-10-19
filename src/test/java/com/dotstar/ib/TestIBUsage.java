@@ -2,23 +2,24 @@ package com.dotstar.ib;
 
 import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.TestUtils;
-import com.dotstar.dstrader.portfolio.*;
+import com.dotstar.dstrader.portfolio.PortfolioManager;
+import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
 import com.dotstar.dstrader.portfolio.history.HistoryManager;
 import com.dotstar.dstrader.portfolio.history.PriceCache;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.orders.OrderStatusController;
-import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.ib.client.Types;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.testng.Assert;
-import org.testng.annotations.*;
+import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.DataProvider;
+import org.testng.annotations.Test;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-import static java.lang.Thread.sleep;
 import static java.time.temporal.ChronoUnit.DAYS;
 
 @Test(enabled = true)
@@ -26,9 +27,6 @@ public class TestIBUsage {
     private static final Logger log = LogManager.getLogger("TestIBUsage");
 
     PortfolioManager portfolioManager;
-    Object m_mutex = new Object();
-    int timeout = 5*1000;
-    private SimpleRebalanceStrategy am;
 
     @BeforeMethod
     public void setup() {
@@ -38,21 +36,13 @@ public class TestIBUsage {
             e.printStackTrace();
             Assert.fail();
         }
-        am = portfolioManager.getAdjustmentManager();
 
+        IBWrapper.port = IBWrapper.tws_live_port;
         IBWrapper.mainWrapper().connect();
         Assert.assertTrue(IBWrapper.mainClient().isConnected(), "Is connected");
         System.out.println("Connected");
     }
 
-
-//    public void testUpdatePositions() {
-//        testUpdateAccountList();
-//        portfolio.updateCurrentPositions();
-//
-//        PortfolioUtils.waitResponse(() -> {return portfolio.accountManager().isAccountComplete();},timeout);
-//        Assert.assertTrue(portfolio.accountManager().isAccountComplete());
-//    }
 
     @DataProvider(name="prices")
     public Object[][] dpPrices() {
@@ -155,6 +145,7 @@ public class TestIBUsage {
     public Object[][] dpHistPrices() {
         return new Object[][]{
                 //symb, datatype
+                {"BTC", "CRYPTO", "2021-09-14", "2021-09-16", 3},
                 {"SPY", "STK",   "1993-01-29", "1993-07-01", 107},
                 {"SPY", "STK",   "1993-07-01", "1994-01-01", 128},
                 {"TECL", "STK",  "2010-01-01", "2010-01-05",   2},
@@ -197,6 +188,12 @@ public class TestIBUsage {
 //    public void testCancelALl() {
 //        SimpleWrapper.mainClient().reqGlobalCancel();
 //    }
+
+    @Test(enabled = false)
+    public void testAccountUpdate() throws RunnableException {
+        // TEST GETTING REAL DATA
+        portfolioManager.accountManager().updateCurrentAccount();
+    }
 
     // TODO Fix
     public void testOrderStatus() {
