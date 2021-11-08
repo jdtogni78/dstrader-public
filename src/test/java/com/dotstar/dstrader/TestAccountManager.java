@@ -56,10 +56,17 @@ public class TestAccountManager {
     @Test(enabled = false)
     public void testUpdateCurrentAccount() throws RunnableException, NoAccountException {
         PortfolioManager portfolioManager = new PortfolioManager();
-        portfolioManager.accountManager().accountUpdateTimeout = 2*1000;// TODO create setter & restore
+        portfolioManager.getPortfolio().setAccountName("DU0000001");
+
+        IBWrapper.port = 4002;
+        IBWrapper.mainWrapper().connect(101);
+
+        portfolioManager.accountManager().accountUpdateTimeout = 20*1000;// TODO create setter & restore
         portfolioManager.accountManager().updateCurrentAccount();
         Assert.assertTrue(portfolioManager.accountManager().isAccountComplete(), "isAccountComplete");
         System.out.println(portfolioManager.getPortfolio().jsonStocks());
+
+        IBWrapper.mainWrapper().disconnect();
     }
 
     public void testUniqueOrderUpdates() throws URISyntaxException, IOException {

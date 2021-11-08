@@ -96,6 +96,12 @@ public class TestUtils {
         return new StockOrder(stockInfo, order);
     }
 
+    public static StockOrder createStockOrder(String symbol, String type, int quantity) throws CannotCreateStockInfo {
+        StockInfo stockInfo = createStockInfo(symbol, type);
+        Order order = createOrder(quantity);
+        return new StockOrder(stockInfo, order);
+    }
+
     private static Order createOrder(int quantity) {
         Order order = new Order();
         order.action(quantity > 0 ? Types.Action.BUY : Types.Action.SELL);

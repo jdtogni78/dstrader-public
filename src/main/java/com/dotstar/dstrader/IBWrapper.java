@@ -72,7 +72,7 @@ public class IBWrapper implements EWrapper {
 
 		// TODO: FISHY, sometimes it fails w message too long
 		//
-		// m_client.disableUseV100Plus();
+		m_client.disableUseV100Plus();
 	}
 
 	public void connect() {
@@ -113,15 +113,19 @@ public class IBWrapper implements EWrapper {
 // - ERR-EE Connection reset
 // - ERR-EE Socket closed
 	public void error(Exception e) {
-		switch (e.getMessage()) {
-			case "Cannot invoke \"java.io.DataInputStream.read(byte[], int, int)\" because \"this.m_dis\" is null":
-				break;
-			default: // extra log for unknown
-				log.error("ERR-EE " + e.getMessage());
-			case "Connection reset", "Socket closed":
-				RunReport.runError(e);
-				log.error(e);
-				break;
+		if (e != null) {
+			switch (e.getMessage()) {
+				case "Cannot invoke \"java.io.DataInputStream.read(byte[], int, int)\" because \"this.m_dis\" is null":
+					break;
+				default: // extra log for unknown
+					log.error("ERR-EE " + e.getMessage());
+				case "Connection reset", "Socket closed":
+					RunReport.runError(e);
+					log.error(e);
+					break;
+			}
+		} else {
+			RunReport.runError("NULL Error");
 		}
 	}
 
@@ -180,13 +184,13 @@ public class IBWrapper implements EWrapper {
 		PortfolioManager.mainPortfolioManager().priceUpdateManager().tickPrice(tickerId, field, price);
 	}
 
-	@Override
+//	@Override
 	public void tickSize(int i, int i1, long l) {
 		logIn("tickSize iil");
 		log.debug("tickSize i = " + i + ", i1 = " + i1 + ", l = " + l);
 	}
 
-	@Override
+//	@Override
 	public void tickOptionComputation(int i, int i1, int i2, double v, double v1, double v2, double v3, double v4, double v5, double v6, double v7) {
 		logIn("tickOptionComputation");
 		log.debug("tickOptionComputation " + "i = " + i + ", i1 = " + i1 + ", i2 = " + i2 + ", v = " + v + ", v1 = " + v1 + ", v2 = " + v2 + ", v3 = " + v3 + ", v4 = " + v4 + ", v5 = " + v5 + ", v6 = " + v6 + ", v7 = " + v7);
@@ -325,12 +329,12 @@ public class IBWrapper implements EWrapper {
 		logIn("execDetailsEnd");
 	}
 
-	@Override
+//	@Override
 	public void updateMktDepth(int i, int i1, int i2, int i3, double v, long l) {
 		log.debug("updateMktDepth " + "i = " + i + ", i1 = " + i1 + ", i2 = " + i2 + ", i3 = " + i3 + ", v = " + v + ", l = " + l);
 	}
 
-	@Override
+//	@Override
 	public void updateMktDepthL2(int i, int i1, String s, int i2, int i3, double v, long l, boolean b) {
 		log.debug("updateMktDepthL2 " + "i = " + i + ", i1 = " + i1 + ", s = " + s + ", i2 = " + i2 + ", i3 = " + i3 + ", v = " + v + ", l = " + l + ", b = " + b);
 	}
@@ -675,27 +679,27 @@ public class IBWrapper implements EWrapper {
 		log.debug("historicalTicksLast " + "reqId = " + reqId + ", ticks = " + ticks + ", done = " + done);
     }
 
-	@Override
+//	@Override
 	public void tickByTickAllLast(int i, int i1, long l, double v, long l1, TickAttribLast tickAttribLast, String s, String s1) {
 		log.debug("tickByTickAllLast " + "i = " + i + ", i1 = " + i1 + ", l = " + l + ", v = " + v + ", l1 = " + l1 + ", tickAttribLast = " + tickAttribLast + ", s = " + s + ", s1 = " + s1);
 	}
 
-	@Override
+//	@Override
 	public void tickByTickBidAsk(int i, long l, double v, double v1, long l1, long l2, TickAttribBidAsk tickAttribBidAsk) {
 		log.debug("tickByTickBidAsk " + "i = " + i + ", l = " + l + ", v = " + v + ", v1 = " + v1 + ", l1 = " + l1 + ", l2 = " + l2 + ", tickAttribBidAsk = " + tickAttribBidAsk);
 	}
 
-//	@Override
-//    public void tickByTickAllLast(int reqId, int tickType, long time, double price, int size, TickAttribLast tickAttribLast,
-//            String exchange, String specialConditions) {
-//        // TODO Auto-generated method stub
-//    }
-//
-//    @Override
-//    public void tickByTickBidAsk(int reqId, long time, double bidPrice, double askPrice, int bidSize, int askSize,
-//            TickAttribBidAsk tickAttribBidAsk) {
-//        // TODO Auto-generated method stub
-//    }
+	@Override
+    public void tickByTickAllLast(int reqId, int tickType, long time, double price, int size, TickAttribLast tickAttribLast,
+            String exchange, String specialConditions) {
+        // TODO Auto-generated method stub
+    }
+
+    @Override
+    public void tickByTickBidAsk(int reqId, long time, double bidPrice, double askPrice, int bidSize, int askSize,
+            TickAttribBidAsk tickAttribBidAsk) {
+        // TODO Auto-generated method stub
+    }
 
     @Override
     public void tickByTickMidPoint(int reqId, long time, double midPoint) {
@@ -717,17 +721,17 @@ public class IBWrapper implements EWrapper {
         // TODO Auto-generated method stub
     }
 
-	@Override
+//	@Override
 	public void replaceFAEnd(int i, String s) {
 		log.debug("replaceFAEnd " + "i = " + i + ", s = " + s);
 	}
 
-	@Override
+//	@Override
 	public void wshMetaData(int i, String s) {
 		log.debug("wshMetaData " + "i = " + i + ", s = " + s);
 	}
 
-	@Override
+//	@Override
 	public void wshEventData(int i, String s) {
 		log.debug("wshEventData " + "i = " + i + ", s = " + s);
 	}

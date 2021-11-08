@@ -22,19 +22,21 @@ public class TestPortfolio {
     public Object[][] dpPortfolios() {
         return new Object[][]{
                 //  {symb, tgt%, devi},  total, totcost
-                {"portfolio1.json", new Object[][]{
+                {"portfolio1.json", "test1a",
+                    new Object[][]{
                         {"SPXL", 0.40, 0.10},
                         {"IAU",  0.10, 0.05},
-                }, 0.50, 0.02, 30},
-                {"portfolio2.json", new Object[][]{
+                    }, 0.50, 0.02, 30},
+                {"portfolio2.json", "test2",
+                    new Object[][]{
                         {"SPXL",  0.40, 0.10},
                         {"FTBFX", 0.25, 0.05},
-                }, 0.35, 0.10, 91},
+                    }, 0.35, 0.10, 91},
         };
     }
 
     @Test(dataProvider = "portfolios")
-    public void testPortfolio(String fileName, Object[][] stocks, double cashTarget, double cashReserveTarget, int rebalancePeriod) throws CannotCreateStockInfo {
+    public void testPortfolio(String fileName, String accountName, Object[][] stocks, double cashTarget, double cashReserveTarget, int rebalancePeriod) throws CannotCreateStockInfo {
         Portfolio p = null;
         try {
             p = Portfolio.createPortfolio(PortfolioUtils.resourcePath(fileName));
@@ -44,6 +46,7 @@ public class TestPortfolio {
         System.out.println(p.jsonStocks());
         System.out.println(p.jsonContracts());
 
+        Assert.assertEquals(p.getAccountName(), accountName);
         Assert.assertEquals(p.getCashReserveTarget(), cashReserveTarget);
         Assert.assertEquals(p.getCashTarget(), cashTarget);
         Assert.assertEquals(p.getRunState().getRebalancePeriod(), rebalancePeriod);

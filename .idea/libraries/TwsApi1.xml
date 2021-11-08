@@ -1,0 +1,9 @@
+<component name="libraryTable">
+  <library name="TwsApi1">
+    <CLASSES>
+      <root url="jar://$PROJECT_DIR$/../IBJts/source/JavaClient/TwsApi.jar!/" />
+    </CLASSES>
+    <JAVADOC />
+    <SOURCES />
+  </library>
+</component>

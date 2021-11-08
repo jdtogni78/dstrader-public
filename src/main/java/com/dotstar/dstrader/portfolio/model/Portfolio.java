@@ -8,6 +8,8 @@ import com.google.gson.Gson;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.core.Appender;
+import org.apache.logging.log4j.core.appender.RollingFileAppender;
 
 import java.io.IOException;
 import java.net.URISyntaxException;
@@ -21,6 +23,7 @@ public class Portfolio extends PortfolioConfig {
     static Logger log = LogManager.getLogger("Portfolio");
 
     private String name = "portfolio";
+    protected String accountName;
     protected List<StockInfo> stocks = new ArrayList<>();
     protected double totalMarketValue;
     protected double cashValue;
@@ -41,12 +44,16 @@ public class Portfolio extends PortfolioConfig {
 
     public synchronized void add(StockInfo stockInfo) {
         if (stockInfo != null) {
-            stocks.add(stockInfo);
-            stockInfo.setPortfolio(this);
+            if (getStockInfoBySymbol(stockInfo.getSymbol()) != null) {
+                RunReport.runError("Trying to add a duplicate symbol to portfolio: " + stockInfo.getSymbol());
+            } else {
+                stocks.add(stockInfo);
+                stockInfo.setPortfolio(this);
+            }
         }
     }
 
-    public final List<StockInfo> getStocks() {
+    public synchronized final List<StockInfo> getStocks() {
         return stocks;
     }
 
@@ -63,7 +70,13 @@ public class Portfolio extends PortfolioConfig {
         this.totalMarketValue = totalMarketValue;
     }
 
-    public void delete(StockInfo si) {
+    public synchronized void deleteAllStocks() {
+        Object[] tmp = stocks.toArray();
+        for (Object si: tmp) {
+            stocks.remove(si);
+        }
+    }
+    public synchronized void delete(StockInfo si) {
         stocks.remove(si);
     }
 
@@ -80,7 +93,7 @@ public class Portfolio extends PortfolioConfig {
         return totalMarketValue;
     }
 
-    public StockInfo getStockInfoBySymbol(String symbol) {
+    public synchronized StockInfo getStockInfoBySymbol(String symbol) {
         for (StockInfo stockInfo : stocks) {
             if (stockInfo.getSymbol().equals(symbol)) {
                 return stockInfo;
@@ -89,7 +102,7 @@ public class Portfolio extends PortfolioConfig {
         return null;
     }
 
-    public StockInfo getStockInfoById(int tickerId) {
+    public synchronized StockInfo getStockInfoById(int tickerId) {
         for (StockInfo stockInfo : stocks) {
             if (stockInfo.getId() == tickerId) {
                 return stockInfo;
@@ -98,7 +111,7 @@ public class Portfolio extends PortfolioConfig {
         return null;
     }
 
-    public void resetPrices() {
+    public synchronized void resetPrices() {
         stocks.forEach(StockInfo::resetPrice);
     }
 
@@ -132,7 +145,7 @@ public class Portfolio extends PortfolioConfig {
 
     // TODO Test all fields after load
     // TODO Test all fields after clone
-    public void afterLoad() throws MissingSymbolException, ConfigurationException, CannotCreateStockInfo {
+    public synchronized void afterLoad() throws MissingSymbolException, ConfigurationException, CannotCreateStockInfo {
         stocks.remove(null);
         double totalTarget = cashTarget;
         for (StockInfo stockInfo : stocks) {
@@ -173,13 +186,13 @@ public class Portfolio extends PortfolioConfig {
         return name;
     }
 
-    public String jsonContracts() {
+    public synchronized String jsonContracts() {
         List<String> obj = stocks.stream().map(stockInfo -> PortfolioUtils.contractString(stockInfo.getContract()))
                 .collect(Collectors.toList());
         return PortfolioUtils.jsonString(obj);
     }
 
-    public String jsonStocks() {
+    public synchronized String jsonStocks() {
         //setPrettyPrinting().
         List<String> json = stocks.stream().map(stockInfo -> PortfolioUtils.jsonString(stockInfo).replace('"', ' ') + " " +
                 stockInfo.getMarketValue()).collect(Collectors.toList());
@@ -203,7 +216,7 @@ public class Portfolio extends PortfolioConfig {
         isSimulation = true;
     }
 
-    public void adjustMultipliers() {
+    public synchronized void adjustMultipliers() {
         stocks.forEach(StockInfo::adjustMultiplier);
     }
 
@@ -227,7 +240,7 @@ public class Portfolio extends PortfolioConfig {
         return ret;
     }
 
-    private double distanceToTarget() throws NoPortfolioException {
+    private synchronized double distanceToTarget() throws NoPortfolioException {
         double diff = Math.abs(getCashTarget() - getCashCurrentShare());
         for (StockInfo stockInfo : stocks) {
             diff += Math.abs(stockInfo.getCurrentShare() - stockInfo.getTargetShare());
@@ -273,7 +286,7 @@ public class Portfolio extends PortfolioConfig {
         printer.flush();
     }
 
-    public void report() {
+    public synchronized void report() {
         RunReport.log.info("### Report Portfolio " + name);
         RunReport.log.info("* Cash Value=" + currencyFormat.format(cashValue));
         RunReport.log.info("* Total Market Value=" + currencyFormat.format(totalMarketValue));
@@ -297,15 +310,17 @@ public class Portfolio extends PortfolioConfig {
         return netLiquidation;
     }
 
-    public void validateCompleteness() throws IncompleteAccountException {
+    public synchronized void validateCompleteness() throws IncompleteAccountException {
         double posValue = 0;
         for (StockInfo stockInfo : stocks) {
+            log.debug("MKT Value "+stockInfo.getSymbol()+" $"+stockInfo.getMarketValue());
             posValue += stockInfo.getMarketValue();
         }
 
         double err = grossPositionValue/100.0; // 1% off is ok
         log.debug("err="+err);
         if (Math.abs(posValue - grossPositionValue) > err) {
+            report();
             throw new IncompleteAccountException("Calculated positions value (" + currencyFormat.format(posValue) +
                     ") does not match gross positions value from TWS: " + currencyFormat.format(grossPositionValue));
         } else {
@@ -325,4 +340,13 @@ public class Portfolio extends PortfolioConfig {
                     ") matches net liquidation: " + currencyFormat.format(netLiquidation));
         }
     }
+
+    public String getAccountName() {
+        return accountName;
+    }
+
+    public void setAccountName(String accountName) {
+        this.accountName = accountName;
+    }
+
 }

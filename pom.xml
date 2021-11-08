@@ -69,4 +69,15 @@
         <maven.compiler.target>16</maven.compiler.target>
     </properties>
 
+    <build>
+        <testResources>
+            <testResource>
+                <directory>resources</directory>
+                <targetPath>/</targetPath>
+                <includes>
+                    <include>**/*</include>
+                </includes>
+            </testResource>
+        </testResources>
+    </build>
 </project>

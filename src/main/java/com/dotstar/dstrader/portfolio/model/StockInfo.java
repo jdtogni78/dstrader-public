@@ -163,7 +163,7 @@ public class StockInfo {
         switch (type) {
             case STK -> StockContract(symbol);
             case FUND -> MutualFund(symbol);
-            case CRYPTO -> CryptoContract(symbol);
+//            case CRYPTO -> CryptoContract(symbol);
             default -> {
                 throw new CannotCreateStockInfo("Unknown type: " + type);
             }
@@ -173,7 +173,7 @@ public class StockInfo {
     private StockInfo CryptoContract(String symbol) {
         Contract contract = new Contract();
         contract.symbol(symbol);
-        contract.secType(Types.SecType.CRYPTO);
+//        contract.secType(Types.SecType.CRYPTO);
         contract.currency("USD");
         contract.exchange("SMART");
         contract.primaryExch("PAXOS");

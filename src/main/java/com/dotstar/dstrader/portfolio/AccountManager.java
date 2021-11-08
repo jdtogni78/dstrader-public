@@ -13,14 +13,15 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.time.*;
+import java.util.Arrays;
+import java.util.List;
 import java.util.function.BooleanSupplier;
 
 public class AccountManager {
     static Logger log = LogManager.getLogger("AccountManager");
 
-    private String accountsList;
-    private String account;
-    private Portfolio portfolio;
+    private List<String> accountsList;
+    private final Portfolio portfolio;
     private boolean accountComplete;
     private transient String accountUpdateTime;
     private int accountTimeUpdates;
@@ -40,7 +41,7 @@ public class AccountManager {
         log.info("Requesting account update");
         accountComplete = false;
         BooleanSupplier cond = () -> (isAccountComplete());
-        RunnableWithException start = () -> {startUpdateCurrentAccount();};
+        RunnableWithException start = () -> {startUpdateCurrentAccount(portfolio.getAccountName());};
         PortfolioUtils.waitAndRetry(cond, start, accountUpdateTimeout);
 
         if (!isAccountComplete()) {
@@ -61,14 +62,18 @@ public class AccountManager {
     }
 
     public String getAccount() {
-        return account;
+        return portfolio.getAccountName();
     }
     public boolean isAccountComplete() {
         return accountComplete;
     }
 
     public synchronized void updateAccountValue(String key, String value, String currency, String accountName) {
-        validateAccount(accountName);
+        if (!validateAccount(accountName)) {
+            log.debug(">> Skip account " + accountName);
+            return;
+        }
+
         if (currency != null && !currency.equals("USD") && !currency.equals("BASE")) {
             log.error("Invalid currency %s%n", currency);
         }
@@ -96,7 +101,10 @@ public class AccountManager {
                 +": Position: "+position+", MarketPrice: "+marketPrice+", MarketValue: "+marketValue+", AverageCost: "+averageCost
                 +", UnrealizedPNL: "+unrealizedPNL+", RealizedPNL: "+realizedPNL+", AccountName: "+accountName);
 
-        validateAccount(accountName);
+        if (!validateAccount(accountName)) {
+            log.debug(">> Skip account " + accountName);
+            return;
+        }
 
         StockInfo stockInfo = portfolio.getStockInfoBySymbol(contract.symbol());
         if (stockInfo != null) {
@@ -121,28 +129,30 @@ public class AccountManager {
         }
     }
 
-    private void validateAccount(String accountName) {
-        if (!accountName.equals(account)) {
-            RunReport.runError(new ConfigurationException("Unexpected account name " + accountName + ", expected " + account));
-            IBWrapper.mainWrapper().disconnect();
+    private boolean validateAccount(String accountName) {
+        if (!accountName.equals(portfolio.getAccountName())) {
+            RunReport.runError(new ConfigurationException(
+                    "Unexpected current account name " + accountName + ", expected " + portfolio.getAccountName()));
+            return false;
         }
+        return true;
     }
 
 
-    public void startUpdateCurrentAccount() {
-        if (account == null) {
+    public void startUpdateCurrentAccount(String accountName) {
+        if (portfolio.getAccountName() == null) {
             log.debug("startUpdateCurrentAccount Missing account");
             return;
         }
-        IBWrapper.mainClient().reqAccountUpdates(false, account); // stop previous
-        IBWrapper.mainClient().reqAccountUpdates(true, account);
+        IBWrapper.mainClient().reqAccountUpdates(false, accountName); // stop previous
+        IBWrapper.mainClient().reqAccountUpdates(true, accountName);
         accountComplete = false;
         accountUpdateTime = null;
         accountTimeUpdates = maxAccountTimeUpdates;
     }
 
-    public void stopUpdateCurrentAccount() {
-        IBWrapper.mainClient().reqAccountUpdates(false, account);
+    public void stopUpdateCurrentAccount(String accountName) {
+        IBWrapper.mainClient().reqAccountUpdates(false, accountName);
     }
 
     public void accountDownloadEnd(String accountName) {
@@ -160,22 +170,20 @@ public class AccountManager {
         accountUpdateTime = timeStamp;
         if (accountTimeUpdates == 0) {
             accountComplete = true;
-            stopUpdateCurrentAccount();
+            stopUpdateCurrentAccount(portfolio.getAccountName());
         }
     }
 
     public synchronized void managedAccounts(String accountsList) {
         log.debug("ManagedAccounts " + accountsList);
-        this.accountsList = accountsList;
-        log.debug("Ignoring account list");
-        this.account = accountsList;
+        List<String> list = Arrays.asList(accountsList.split(",", -1));
+        this.accountsList = list;
     }
 
     public void updateAccountList() throws RunnableException, NoAccountException {
         if (accountsList != null) {
             return;
         }
-        account=null;
         PortfolioUtils.waitAndRetry(
                 () -> (getAccount() != null),
                 () -> {IBWrapper.mainClient().reqManagedAccts();},

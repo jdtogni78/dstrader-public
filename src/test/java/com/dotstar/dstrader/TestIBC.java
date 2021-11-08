@@ -10,7 +10,6 @@ import static org.testng.AssertJUnit.assertTrue;
 @Test
 public class TestIBC {
 
-    @Test()
     public void testFailConnecting() {
         IBWrapper.setPatientConnectTimeout(1*1000);
         IBWrapper.port += 10;
