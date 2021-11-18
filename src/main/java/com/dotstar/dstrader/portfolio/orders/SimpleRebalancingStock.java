@@ -25,19 +25,30 @@ public class SimpleRebalancingStock {
     }
 
     @NotNull
-    public static Order createRebalancingOrder(Types.SecType type, double change, int quantity) {
+    public static Order createRebalancingOrder(Types.SecType type, double change, double quantity) {
         Order order = new Order();
         order.action(change > 0 ? Types.Action.BUY : Types.Action.SELL);
         order.orderType("MKT");
 
         // enforce orders execute while the information is fresh
         // NOTE: FUND must be type Market / tif Day
-        order.tif(Types.TimeInForce.DAY);
-        if (type == Types.SecType.FUND) {
-            // code=10206 msg=Non-zero cash quantity cannot contain more than 2 decimal.
-            order.cashQty(Math.floor(Math.abs(change)*100.0)/100.0);
+        // NOTE: CRYPTO must have IOC
+        // code=10206 msg=Non-zero cash quantity cannot contain more than 2 decimal.
+        change = Math.floor(Math.abs(change) * 100.0) / 100.0;
+        // Non-zero total quantity cannot contain more than 8 decimal.
+        Decimal qty = Decimal.get(Math.floor(Math.abs(quantity)*100000000.0)/100000000.0);
+        if (type == Types.SecType.CRYPTO) {
+            order.tif(Types.TimeInForce.IOC);
+            if (order.action() == Types.Action.BUY) {
+                order.cashQty(change);
+            }
+            order.totalQuantity(qty);
+        } else if (type == Types.SecType.FUND) {
+            order.cashQty(change);
+            order.tif(Types.TimeInForce.DAY);
         } else {
-            order.totalQuantity(Decimal.get(Math.abs(quantity)));
+            order.totalQuantity(qty);
+            order.tif(Types.TimeInForce.DAY);
         }
         // TODO: Set limits on order values?
         return order;

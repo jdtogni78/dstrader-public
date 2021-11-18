@@ -35,7 +35,7 @@ public class TestIBUsage {
             Assert.fail();
         }
 
-        ibWrapper.port = IBWrapper.ib_paper_port;
+        ibWrapper.port = IBWrapper.tws_live_port;
         ibWrapper.connect();
         Assert.assertTrue(ibWrapper.mainClient().isConnected(), "Is connected");
         System.out.println("Connected");
@@ -94,7 +94,7 @@ public class TestIBUsage {
                 {"SPY",   "STK", 3},
                 {"FTBFX", "FUND", 3}, // No security definition has been found for the request
 //                {"TSLA"}, // No market data permissions for ISLAND STK-
-                {"BTC", "CRYPTO", 3},
+//                {"BTC", "CRYPTO", 3}, // Historical Market Data Service error message:HMDS query returned no data: BTC.USD@PAXOS Trades
 //                {"BCH", "CRYPTO", 3},
 //                {"ETH", "CRYPTO", 3},
 //                {"LTC", "CRYPTO", 3},

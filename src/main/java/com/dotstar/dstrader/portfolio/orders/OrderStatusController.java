@@ -148,9 +148,8 @@ public class OrderStatusController {
 //    open order: orderId=4 action=BUY quantity=1.0 conid=756733 symbol=SPY secType=STK exchange=SMART currency=USD localSymbol=SPY tradingClass=SPY type=MKT lmtPrice=0.0 auxPrice=0.0
 //    TIF=DAY origin=0 clientId=1 parentId=0 permId=799559793 discretionaryAmt=0.0 triggerMethod=0 ocaType=3 account=DU0000001 clearingIntent=IB dontUseAutoPriceForHedge parentPermId=0 status=PreSubmitted
 
-
-    public boolean waitForPlanToFillOrders(Plan plan) {
-        BooleanSupplier end = () -> allOrdersHaveStatus(plan, OrderStatus.Filled);
+    public boolean waitForPlanOrderStatus(Plan plan, OrderStatus os) {
+        BooleanSupplier end = () -> allOrdersHaveStatus(plan, os);
         PortfolioUtils.waitResponse(end, orderExecutionTimeout);
 
         plan.getOrders().forEach(stockOrder -> {
@@ -164,9 +163,9 @@ public class OrderStatusController {
         return true;
     }
 
-    public boolean waitForOrderFill(StockOrder stockOrder) throws RunnableException, HasOpenOrderException {
+    public boolean waitForOrderStatus(StockOrder stockOrder, OrderStatus orderStatus) throws RunnableException, HasOpenOrderException {
         int retry=2;
-        BooleanSupplier end = () -> orderHasStatus(stockOrder.order.orderId(), OrderStatus.Filled);
+        BooleanSupplier end = () -> orderHasStatus(stockOrder.order.orderId(), orderStatus);
 
         while (retry-- > 0 && !end.getAsBoolean()) {
             updateOpenOrders();
@@ -235,4 +234,5 @@ public class OrderStatusController {
         return orderUpdates.stream()
                 .filter(orderUpdate -> (orderUpdate.getOrderId() == orderId));
     }
+
 }

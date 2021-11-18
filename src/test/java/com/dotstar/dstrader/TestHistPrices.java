@@ -20,8 +20,8 @@ import static java.time.temporal.ChronoUnit.DAYS;
 public class TestHistPrices {
     private static final Logger log = LogManager.getLogger("TestIBUsage");
 
-    @DataProvider(name="histPrices")
-    public Object[][] dpHistPrices() {
+    @DataProvider(name="histPricesPaper")
+    public Object[][] dpHistPricesPaper() {
         return new Object[][]{
                 //symb, datatype
 //                {"SPY", "STK",   "1993-01-29", "1993-07-01", 107},
@@ -36,32 +36,51 @@ public class TestHistPrices {
                 {"IAU",  "STK",  "2005-01-01", "2005-07-01", 108},
                 {"IAU",  "STK",  "2005-07-01", "2006-01-01", 126},
                 {"FTBFX","FUND", "2003-01-01", "2004-01-01",  21},
-                {"BTC", "CRYPTO", "2021-11-15", "2021-11-17", 3},
-//                {"ETH", "CRYPTO", "2021-11-15", "2021-11-17", 3},
-//                {"LTC", "CRYPTO", "2021-11-15", "2021-11-17", 3},
-//                {"BCH", "CRYPTO", "2021-11-15", "2021-11-17", 3},
+                {"BTC", "CRYPTO", "2021-11-15", "2021-11-17", 2},
+                {"ETH", "CRYPTO", "2021-11-15", "2021-11-17", 2},
+                {"LTC", "CRYPTO", "2021-11-15", "2021-11-17", 2},
+                {"BCH", "CRYPTO", "2021-11-15", "2021-11-17", 2}, // Your API version does not support fractional size rules. Please upgrade to a minimum version 163.
         };
     }
-//                {"GBTC", "STK", "2017-01-01", "2021-01-01", 365}, // (PINK)- Grayscale Bitcoin Investment Trust
-//                {"BCHG", "STK", "2020-01-01", "2021-01-01", 365}, // (PINK)- Grayscale Bitcoin Cash Trust
-//                {"ETHE", "STK", "2018-01-01", "2021-01-01", 365}, // (PINK)- Grayscale Ethereum Trust
-//                {"LTCN", "STK", "2020-01-01", "2021-01-01", 365}, // (PINK)- Grayscale Litecoin Trust
-//                {"IVV", "STK",  "2000-05-09", "2001-01-01", 156},
 
 
-    @Test(dataProvider = "histPrices")
-    public void testHistPrices(String symbol, String type, String start, String end, int historySize) throws Exception {
+    @Test(dataProvider = "histPricesPaper")
+    public void testHistPricesPaper(String symbol, String type, String start, String end, int historySize) throws Exception {
+        IBWrapper ibWrapper = new IBWrapper();
+        ibWrapper.port = IBWrapper.ib_paper_port;
+        histPricesPaper(ibWrapper, symbol, type, start, end, historySize);
+    }
+
+    @DataProvider(name="histPricesLive")
+    public Object[][] dpHistPricesLive() {
+        return new Object[][]{
+                //symb, datatype, NEED v100
+                {"FTBFX","FUND", "2003-01-01", "2004-01-01",  21},
+                {"BTC", "CRYPTO", "2021-11-15", "2021-11-17", 2},
+                {"ETH", "CRYPTO", "2021-11-15", "2021-11-17", 2},
+                {"LTC", "CRYPTO", "2021-11-15", "2021-11-17", 2},
+                {"BCH", "CRYPTO", "2021-11-15", "2021-11-17", 2}, // Your API version does not support fractional size rules. Please upgrade to a minimum version 163.
+//                {"IVV", "STK",  "2000-05-09", "2001-01-01", 156}, // No market data permissions for NYSE STK
+        };
+    }
+
+
+    @Test(dataProvider = "histPricesLive")
+    public void testHistPricesLive(String symbol, String type, String start, String end, int historySize) throws Exception {
+        IBWrapper ibWrapper = new IBWrapper();
+        ibWrapper.port = IBWrapper.tws_live_port;
+        histPricesPaper(ibWrapper, symbol, type, start, end, historySize);
+    }
+
+    public void histPricesPaper(IBWrapper ibWrapper, String symbol, String type, String start, String end, int historySize) throws Exception {
         PortfolioManager portfolioManager = null;
-        IBWrapper ibWrapper = null;
         try {
-            ibWrapper = new IBWrapper();
             portfolioManager = new PortfolioManager(ibWrapper);
         } catch (Exception e) {
             e.printStackTrace();
             Assert.fail();
         }
 
-        ibWrapper.port = IBWrapper.ib_paper_port;
         ibWrapper.connect();
         Assert.assertTrue(ibWrapper.mainClient().isConnected(), "Is connected");
         System.out.println("Connected");

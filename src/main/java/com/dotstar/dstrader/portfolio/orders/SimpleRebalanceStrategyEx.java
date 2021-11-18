@@ -8,6 +8,7 @@ import com.dotstar.dstrader.portfolio.model.OrderUpdate;
 import com.dotstar.dstrader.portfolio.model.Plan;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.model.StockOrder;
+import com.ib.client.OrderStatus;
 
 public class SimpleRebalanceStrategyEx extends SimpleRebalanceStrategy {
     private int fillTimeout = 10*60*1000;
@@ -25,7 +26,7 @@ public class SimpleRebalanceStrategyEx extends SimpleRebalanceStrategy {
 
         // wait 10 min to fill market orders, than cancel orders that should fill immediately (stocks)
         // funds are not going to be cancelled initially, but if we cancel any stock order, will cancel all orders
-        boolean filled = orderStatusController.waitForPlanToFillOrders(plan);
+        boolean filled = orderStatusController.waitForPlanOrderStatus(plan, OrderStatus.Filled);
         if (!filled) {
             String message = "Cancelling unfilled orders that also timed out";
             log.error(message);

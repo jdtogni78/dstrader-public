@@ -71,14 +71,15 @@ public class IBWrapper implements EWrapper {
 
 	protected EClientSocket client() { return m_client; }
 
+	private static int lastId=1;
 	public IBWrapper() {
-		this.clientId = new Random().nextInt(1000);
+		this.clientId = lastId++;
 		attachDisconnectHook(this);
 		wrapper = this;
 
 		// TODO: FISHY, sometimes it fails w message too long
 		//
-		m_client.disableUseV100Plus();
+//		m_client.disableUseV100Plus();
 	}
 
 	public void connect() {

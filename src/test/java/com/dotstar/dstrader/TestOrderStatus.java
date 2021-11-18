@@ -36,7 +36,7 @@ public class TestOrderStatus {
         osc.setOrderExecutionTimeout(3*1000);
         try {
             TradingHours.validateTradingHours(LocalDateTime.now());
-            Assert.assertTrue(osc.waitForOrderFill(stockOrder));
+            Assert.assertTrue(osc.waitForOrderStatus(stockOrder, OrderStatus.Filled));
         } catch (MarketIsClosedException e) {
             e.printStackTrace();
             ibWrapper.mainClient().reqGlobalCancel();
@@ -62,7 +62,7 @@ public class TestOrderStatus {
         osc.setOrderExecutionTimeout(3*1000);
         osc.orderStatus(stockOrder.order.orderId(), OrderStatus.Filled.toString(),
                 1, 1, 1, 1, 1,1,1,null,1);
-        osc.waitForPlanToFillOrders(plan);
+        osc.waitForPlanOrderStatus(plan, OrderStatus.Filled);
         ibWrapper.mainClient().reqGlobalCancel();
     }
 
