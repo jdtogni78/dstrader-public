@@ -39,7 +39,7 @@
         </RollingFile>
     </Appenders>
     <Loggers>
-        <Logger name="SimpleWrapper" level="TRACE" additivity="false">
+        <Logger name="IBWrapper" level="TRACE" additivity="false">
             <Appender-ref ref="TWS"/>
         </Logger>
         <Logger name="RunReport" level="DEBUG">

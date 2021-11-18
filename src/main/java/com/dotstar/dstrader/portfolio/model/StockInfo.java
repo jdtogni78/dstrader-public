@@ -5,6 +5,7 @@ import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
 import com.dotstar.dstrader.portfolio.exceptions.NoPortfolioException;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.ib.client.Contract;
+import com.ib.client.Decimal;
 import com.ib.client.Types;
 import lombok.*;
 import org.apache.logging.log4j.LogManager;
@@ -163,7 +164,7 @@ public class StockInfo {
         switch (type) {
             case STK -> StockContract(symbol);
             case FUND -> MutualFund(symbol);
-//            case CRYPTO -> CryptoContract(symbol);
+            case CRYPTO -> CryptoContract(symbol);
             default -> {
                 throw new CannotCreateStockInfo("Unknown type: " + type);
             }
@@ -173,7 +174,7 @@ public class StockInfo {
     private StockInfo CryptoContract(String symbol) {
         Contract contract = new Contract();
         contract.symbol(symbol);
-//        contract.secType(Types.SecType.CRYPTO);
+        contract.secType(Types.SecType.CRYPTO);
         contract.currency("USD");
         contract.exchange("SMART");
         contract.primaryExch("PAXOS");

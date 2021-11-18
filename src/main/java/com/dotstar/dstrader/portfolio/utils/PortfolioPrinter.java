@@ -20,7 +20,7 @@ public class PortfolioPrinter {
     public void createCsv(String fileName) throws IOException, URISyntaxException {
         BufferedWriter writer = Files.newBufferedWriter(PortfolioUtils.outPath(fileName));
         csvPrinter = new CSVPrinter(writer, CSVFormat.DEFAULT
-                .withHeader(getHeaders().toArray(String[]::new)));
+                .withHeader(getHeaders().toArray(String[]::new)).withRecordSeparator('\n'));
     }
 
     public Stream<Object> createRow(Portfolio portfolio) throws IOException {

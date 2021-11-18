@@ -31,29 +31,32 @@ public class TestOrders {
                 {"IAU",   "STK"},
                 {"FTBFX", "FUND"},
                 {"FIPDX", "FUND"},
-//                {"BTC", "CRYPTO"},
+                {"BTC", "CRYPTO"},
         };
     }
 
-    @Test(dataProvider = "orderOne")
+    @Test(dataProvider = "orderOne", enabled = false)
     public void testRebalancingOrder(String symbol, String type) throws RunnableException, CannotCreateStockInfo,
             InvalidOrderActionException, InsufficientCashException, OrderIdException, NoAccountException,
             NoPriceException, InterruptedException {
         Configurator.setRootLevel(Level.DEBUG);
 
-        PortfolioManager pm = new PortfolioManager();
+        IBWrapper ibWrapper = new IBWrapper();
+        PortfolioManager pm = new PortfolioManager(ibWrapper);
         Portfolio p = PortfolioManager.mainPortfolioManager().getPortfolio();
-        p.setAccountName("U0000005");
+//        p.setAccountName("U0000005");
+        p.setAccountName("DU0000001");
 
         p.deleteAllStocks();
 
         StockInfo stockInfo = TestUtils.createStockInfo(symbol, type);
         p.add(stockInfo);
 
-        IBWrapper.port = IBWrapper.tws_live_port;
-        IBWrapper.mainWrapper().connect(new Random().nextInt(1000));
+//        ibWrapper.port = ibWrapper.tws_live_port;
+        ibWrapper.port = IBWrapper.ib_paper_port;
+        ibWrapper.connect();
         // remove left overs
-        IBWrapper.mainClient().reqGlobalCancel();
+        ibWrapper.mainClient().reqGlobalCancel();
 
         pm.accountManager().updateAccountList();
         pm.accountManager().updateCurrentAccount();
@@ -61,7 +64,7 @@ public class TestOrders {
 
         p.deleteAllStocks();
 
-        IBOrderExecutor executor = new IBOrderExecutor();
+        IBOrderExecutor executor = new IBOrderExecutor(ibWrapper);
         p.add(stockInfo);
 
         Plan plan = new Plan();
@@ -73,7 +76,7 @@ public class TestOrders {
 
         // Order one
         executor.placeOrder(stockOrder);
-        OrderStatusController osc = OrderStatusController.getMain();
+        OrderStatusController osc = ibWrapper.getOrderStatusController();
         osc.setOrderExecutionTimeout(60*1000);
         Assert.assertTrue(osc.waitForPlanToFillOrders(plan));
 
@@ -83,7 +86,7 @@ public class TestOrders {
 
         Assert.assertTrue(osc.waitForPlanToFillOrders(plan));
 
-        IBWrapper.mainWrapper().disconnect();
+        ibWrapper.disconnect();
         Thread.sleep(3000);
     }
 }

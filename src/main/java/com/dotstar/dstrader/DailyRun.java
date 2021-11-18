@@ -3,7 +3,6 @@ package com.dotstar.dstrader;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
 import com.dotstar.dstrader.portfolio.model.Plan;
-import com.dotstar.dstrader.portfolio.orders.OrderStatusController;
 import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.utils.SendMail;
@@ -24,6 +23,7 @@ public class DailyRun {
         RunReport.log.info("Starting daily run");
         String status = "Failed";
         String runtime = "NA";
+        IBWrapper ibWrapper = null;
 
         try {
             if (args.length < 2) {
@@ -44,8 +44,9 @@ public class DailyRun {
             String afterCSVFileName = datedName + ".after.csv";
             String afterJsonFileName = datedName + ".after.json";
 
+            ibWrapper = new IBWrapper();
             if (args.length > 2) {
-                IBWrapper.port = Integer.parseInt(args[2]);
+                ibWrapper.port = Integer.parseInt(args[2]);
             }
 
             boolean validateHours = true;
@@ -53,7 +54,7 @@ public class DailyRun {
                 validateHours = Boolean.parseBoolean(args[3]);
             }
 
-            runDailyLoop(fileName, stateFileName,
+            runDailyLoop(ibWrapper, fileName, stateFileName,
                     beforeCSVFileName, beforeJsonFileName,
                     afterCSVFileName, afterJsonFileName, validateHours);
 
@@ -62,7 +63,8 @@ public class DailyRun {
             e.printStackTrace();
             RunReport.runError(e);
         } finally {
-            IBWrapper.mainWrapper().disconnect();
+            if (ibWrapper != null)
+                ibWrapper.disconnect();
         }
 
         try {
@@ -79,19 +81,19 @@ public class DailyRun {
         RunReport.log.info("End of daily run");
     }
 
-    private static void runDailyLoop(String fileName, String stateFileName,
+    private static void runDailyLoop(IBWrapper ibWrapper, String fileName, String stateFileName,
                                      String beforeCSVFileName, String beforeJsonFileName,
                                      String afterCSVFileName, String afterJsonFileName, boolean validateHours)
             throws Exception {
 
-        PortfolioManager portfolioManager = new PortfolioManager(fileName);
+        PortfolioManager portfolioManager = new PortfolioManager(ibWrapper, fileName);
         try {
             portfolioManager.restoreState(stateFileName);
         } catch (Exception e) {
             RunReport.runError(e);
         }
 
-        IBWrapper.mainWrapper().patientlyConnect();
+        ibWrapper.patientlyConnect();
 
         portfolioManager.getPortfolio().getRunState().report();
         portfolioManager.getPortfolio().getRunState().setProcessingDateTime(LocalDateTime.now());
@@ -120,7 +122,7 @@ public class DailyRun {
         }
 
         portfolioManager.exportState(stateFileName);
-        OrderStatusController.getMain().report(plan);
+        ibWrapper.getOrderStatusController().report(plan);
 
         portfolioManager.getPortfolio().exportAsCSVToOut(afterCSVFileName);
         portfolioManager.getPortfolio().exportAsJsonToOut(afterJsonFileName);

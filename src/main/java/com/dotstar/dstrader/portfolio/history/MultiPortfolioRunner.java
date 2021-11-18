@@ -1,5 +1,6 @@
 package com.dotstar.dstrader.portfolio.history;
 
+import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
@@ -23,13 +24,18 @@ import java.util.List;
 public class MultiPortfolioRunner {
     static Logger log = LogManager.getLogger("MultiPortfolioRunner");
     private List<PortfolioManager> portfolioManagers = new ArrayList<>();
+    private IBWrapper ib;
+
+    public MultiPortfolioRunner(IBWrapper ib) {
+        this.ib = ib;
+    }
 
     public void addPortfolioFile(String fileName) throws ConfigurationException, IOException, MissingSymbolException, CannotCreateStockInfo {
-        portfolioManagers.add(new PortfolioManager(fileName));
+        portfolioManagers.add(new PortfolioManager(ib, fileName));
     }
 
     public void addPortfolio(Portfolio portfolio) throws MissingSymbolException, ConfigurationException, IOException, CannotCreateStockInfo {
-        portfolioManagers.add(new PortfolioManager(true, portfolio));
+        portfolioManagers.add(new PortfolioManager(ib, true, portfolio));
     }
 
     @SneakyThrows

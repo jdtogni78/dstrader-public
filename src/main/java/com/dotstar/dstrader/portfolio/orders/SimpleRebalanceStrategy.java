@@ -1,5 +1,6 @@
 package com.dotstar.dstrader.portfolio.orders;
 
+import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.model.*;
@@ -11,29 +12,26 @@ import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import java.util.ArrayList;
-import java.util.List;
-
 public class SimpleRebalanceStrategy {
 
     static Logger log = LogManager.getLogger("AdjustmentManager");
 
     private final Portfolio portfolio;
-    private final OrderStatusController orderStatusController;
+    protected final OrderStatusController orderStatusController;
     protected OrderExecutor executor;
 
     private int ordersPlacedCount;
     private Plan plan;
     private boolean allowSellOnly = true;
 
-    public SimpleRebalanceStrategy(Portfolio portfolio) {
-        this(portfolio, new IBOrderExecutor());
+    public SimpleRebalanceStrategy(IBWrapper ibWrapper, Portfolio portfolio) {
+        this(portfolio, new IBOrderExecutor(ibWrapper));
     }
 
     public SimpleRebalanceStrategy(Portfolio portfolio, OrderExecutor executor) {
         this.portfolio = portfolio;
         this.executor = executor;
-        this.orderStatusController = OrderStatusController.getMain();
+        this.orderStatusController = executor.orderStatusController;
     }
 
     public boolean isAllowSellOnly() {
@@ -77,7 +75,7 @@ public class SimpleRebalanceStrategy {
 
             createRebalancePlan();
             plan.reportPlan();
-            OrderStatusController.getMain().reset();
+            orderStatusController.reset();
             executePlan(plan);
 
             // will rely on time-in-force instead of canceling orders

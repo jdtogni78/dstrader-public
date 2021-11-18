@@ -57,7 +57,7 @@ public class PortfolioUtils {
         PortfolioUtils.retries = retries;
     }
 
-    public static void waitAndRetry(BooleanSupplier cond, RunnableWithException start, int timeout, int retries) throws RunnableException {
+    public static void waitAndRetry(IBWrapper ib, BooleanSupplier cond, RunnableWithException start, int timeout, int retries) throws RunnableException {
         int r = retries;
         if (timeout == 0) {
             timeout = PortfolioUtils.timeout;
@@ -71,19 +71,19 @@ public class PortfolioUtils {
                 }
                 log.warn(e);
                 log.warn("Will retry despite exception");
-                IBWrapper.mainWrapper().reconnect();
+                ib.reconnect();
             }
             waitResponse(() -> {return cond.getAsBoolean();}, timeout);
             r--;
         }
     }
 
-    public static void waitAndRetry(BooleanSupplier cond, RunnableWithException start, int timeout) throws RunnableException {
-        waitAndRetry(cond,start,timeout,retries);
+    public static void waitAndRetry(IBWrapper ib, BooleanSupplier cond, RunnableWithException start, int timeout) throws RunnableException {
+        waitAndRetry(ib, cond,start,timeout,retries);
     }
 
-    public static void waitAndRetry(BooleanSupplier cond, RunnableWithException start) throws RunnableException {
-        waitAndRetry(cond, start, 0);
+    public static void waitAndRetry(IBWrapper ib, BooleanSupplier cond, RunnableWithException start) throws RunnableException {
+        waitAndRetry(ib, cond, start, 0);
     }
 
     public static void waitResponse(BooleanSupplier cond, int timeout) {

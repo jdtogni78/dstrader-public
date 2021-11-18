@@ -13,8 +13,14 @@ import java.util.stream.Collectors;
 
 @Test
 public class TestPriceUpdateManager {
-    private PortfolioManager portfolioManager = new PortfolioManager();
+    private final IBWrapper ibWrapper;
+    private final PortfolioManager portfolioManager;
     private int timeout = 5*1000;
+
+    public TestPriceUpdateManager() {
+        ibWrapper = new IBWrapper();
+        portfolioManager = new PortfolioManager(ibWrapper);
+    }
 
     @DataProvider(name="noPrices")
     public Object[][] dpNoPrices() {
@@ -40,11 +46,10 @@ public class TestPriceUpdateManager {
                 {"IVV",  "STK"},
                 {"VOO",  "STK"},
                 {"SPY",  "STK"},
-                {"GBTC", "STK"}, // (PINK)- Grayscale Bitcoin Investment Trust
-                {"BCHG", "STK"}, // (PINK)- Grayscale Bitcoin Cash Trust
-                {"ETHE", "STK"}, // (PINK)- Grayscale Ethereum Trust
-                {"GDLC", "STK"}, // (PINK)- Grayscale Digital Large Cap Fund
-                {"LTCN", "STK"}, // (PINK)- Grayscale Litecoin Trust
+                {"BTC", "CRYPTO"},
+                {"BCH", "CRYPTO"},
+                {"ETH", "CRYPTO"},
+                {"LTC", "CRYPTO"},
         };
     }
     @Test(dataProvider = "prices", enabled = false) // TODO need to move away from singletons
@@ -62,10 +67,10 @@ public class TestPriceUpdateManager {
 
         for (int datatype = 1; datatype < 4; datatype++) {
             if (si.getPrice() == 0) {
-                IBWrapper.mainWrapper().reconnect();
+                ibWrapper.reconnect();
                 si.setId((int) (Math.random()*100));
                 System.out.println("*** Trying " + datatype + " data");
-                IBWrapper.mainClient().reqMarketDataType(datatype);
+                ibWrapper.mainClient().reqMarketDataType(datatype);
 
                 portfolioManager.priceUpdateManager().startUpdateMissingPrices();
 

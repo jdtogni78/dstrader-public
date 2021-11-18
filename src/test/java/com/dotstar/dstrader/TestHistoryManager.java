@@ -31,10 +31,11 @@ public class TestHistoryManager {
     }
 
     public void testHistoricalRun() throws Exception {
+        IBWrapper ibWrapper = new IBWrapper();
         PortfolioManager portfolioManager = new PortfolioManager(
-                PortfolioUtils.resourcePath("portfolio1.json"));
-        IBWrapper.mainWrapper().connect();
-        IBWrapper.mainClient().reqGlobalCancel();
+                ibWrapper, PortfolioUtils.resourcePath("portfolio1.json"));
+        ibWrapper.connect();
+        ibWrapper.mainClient().reqGlobalCancel();
         portfolioManager.getHistoryManager().setRetries(2);
         Portfolio portfolio = portfolioManager.getPortfolio();
         portfolio.setMaxSingleOrder(0.4);
@@ -46,7 +47,7 @@ public class TestHistoryManager {
         HistoryManager hm = portfolioManager.getHistoryManager();
         hm.simulateRebalancePeriod(start, 2);
         PortfolioUtils.exportAsJSONToOut("history_test1.json", hm.getHistory());
-        IBWrapper.mainClient().reqGlobalCancel();
+        ibWrapper.mainClient().reqGlobalCancel();
     }
 
     public void testCSV() throws Exception {

@@ -99,7 +99,7 @@ public class StockOrder {
         if (stockInfo.getType() == Types.SecType.FUND) {
             return order.cashQty();
         } else {
-            return stockInfo.getPriceOf(order.totalQuantity());
+            return stockInfo.getPriceOf(order.totalQuantity().value().doubleValue());
         }
     }
 
@@ -107,7 +107,7 @@ public class StockOrder {
         if (stockInfo.getType() == Types.SecType.FUND) {
             return stockInfo.getQuantityFor(order.cashQty());
         } else {
-            return order.totalQuantity();
+            return order.totalQuantity().value().doubleValue();
         }
     }
 

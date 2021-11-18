@@ -2,6 +2,7 @@ package com.dotstar.dstrader;
 
 import com.dotstar.dstrader.portfolio.history.PriceCache;
 import com.ib.client.Bar;
+import com.ib.client.Decimal;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
@@ -15,7 +16,7 @@ public class TestPriceCache {
         PriceCache main = PriceCache.mainCache();
         main.clear();
         String symbol = "SPXL";
-        Bar bar = new Bar(symbol, 1.0,2.0,3.0,4.0,5,6, 7.0);
+        Bar bar = new Bar(symbol, 1.0,2.0,3.0,4.0, Decimal.get(5),6, Decimal.get(7.0));
         LocalDateTime date = LocalDate.of(2010,11,12).atTime(10,0);
 
         Assert.assertEquals(main.hasCachedPrices(symbol,date,date),false);

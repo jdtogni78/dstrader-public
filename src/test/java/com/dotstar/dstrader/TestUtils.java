@@ -9,6 +9,7 @@ import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.history.PortfolioHistory;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.ib.client.Decimal;
 import com.ib.client.Order;
 import com.ib.client.Types;
 import org.apache.logging.log4j.Level;
@@ -106,7 +107,7 @@ public class TestUtils {
         Order order = new Order();
         order.action(quantity > 0 ? Types.Action.BUY : Types.Action.SELL);
         order.orderType("MKT");
-        order.totalQuantity(Math.abs(quantity));
+        order.totalQuantity(Decimal.get(Math.abs(quantity)));
         return order;
     }
 

@@ -126,7 +126,7 @@ public class TestPortfolio {
     //TODO restore this
 //    public void testGrowthPortfolio() throws Exception {
 //        PortfolioManager portfolioManager = new PortfolioManager("portfolios/portfolio_growth_simple.json");
-//        SimpleWrapper.mainWrapper().reconnect();
+//        IBWrapper.reconnect();
 //        portfolioManager.getHistoryManager().findEarliestTrade();
 //        portfolioManager.getPortfolio().getStocks().forEach(stockInfo -> {
 //            Assert.assertNotNull(stockInfo.getHeadTimestamp(), "no head timestamp for " + stockInfo.getSymbol());
@@ -135,7 +135,8 @@ public class TestPortfolio {
 //    }
 
     public void testStateFiles() throws Exception {
-        PortfolioManager portfolioManager1 = new PortfolioManager("portfolios/portfolio_growth_simple.json");
+        IBWrapper ibWrapper = new IBWrapper();
+        PortfolioManager portfolioManager1 = new PortfolioManager(ibWrapper, "portfolios/portfolio_growth_simple.json");
         String fileName = "testStateFiles.state";
         RunState runState = portfolioManager1.getPortfolio().getRunState();
 
@@ -149,7 +150,7 @@ public class TestPortfolio {
 
         portfolioManager1.exportState(fileName);
 
-        PortfolioManager portfolioManager2 = new PortfolioManager("portfolios/portfolio_growth_simple.json");
+        PortfolioManager portfolioManager2 = new PortfolioManager(ibWrapper, "portfolios/portfolio_growth_simple.json");
         portfolioManager2.restoreState(fileName);
         RunState runState2 = portfolioManager2.getPortfolio().getRunState();
         runState2.calculateNextUpdate();

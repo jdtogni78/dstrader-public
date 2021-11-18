@@ -16,8 +16,11 @@ import java.util.function.BooleanSupplier;
 
 public class IBOrderExecutor extends OrderExecutor {
     static Logger log = LogManager.getLogger("OrderExecutor");
+    private IBWrapper ibWrapper;
 
-    public IBOrderExecutor() {
+    public IBOrderExecutor(IBWrapper ibWrapper) {
+        this.ibWrapper = ibWrapper;
+        this.orderStatusController = ibWrapper.getOrderStatusController();
     }
 
     private static int nextOrderId;
@@ -31,10 +34,10 @@ public class IBOrderExecutor extends OrderExecutor {
         if (nextOrderId == 0) {
             BooleanSupplier cond = () -> (nextOrderId != 0);
             RunnableWithException start = () -> {
-                IBWrapper.validateConnection();
-                IBWrapper.mainClient().reqIds(-1);
+                ibWrapper.validateConnection();
+                ibWrapper.mainClient().reqIds(-1);
             };
-            PortfolioUtils.waitAndRetry(cond, start);
+            PortfolioUtils.waitAndRetry(ibWrapper, cond, start);
 
             if (!cond.getAsBoolean()) {
                 throw new OrderIdException("getNextOrderId wasnt updated");
@@ -51,11 +54,11 @@ public class IBOrderExecutor extends OrderExecutor {
         int orderId = getNextOrderId();
         so.order.orderId(orderId);
         RunReport.log.info("Placing IB order " + orderId + " for " + so.stockInfo.getSymbol());
-        IBWrapper.mainClient().placeOrder(orderId, so.stockInfo.getContract(), so.order);
+        ibWrapper.mainClient().placeOrder(orderId, so.stockInfo.getContract(), so.order);
     }
 
     @Override
     public void cancelOrder(StockOrder stockOrder) {
-        IBWrapper.mainClient().cancelOrder(stockOrder.order.orderId());
+        ibWrapper.mainClient().cancelOrder(stockOrder.order.orderId());
     }
 }

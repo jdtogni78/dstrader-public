@@ -34,9 +34,11 @@ public class HistoryManager {
     private String historyType = "TRADES";
     private int timeout = 2*1000;
     private int retries = 7;
+    private IBWrapper ibWrapper;
 
     public HistoryManager(PortfolioManager portfolioManager) {
         this.portfolioManager = portfolioManager;
+        this.ibWrapper = portfolioManager.getIBWrapper();
 //        log.setLevel(Level.DEBUG);
     }
 
@@ -149,7 +151,7 @@ public class HistoryManager {
             d -= 365;
             LocalDateTime finalStart = tmpDate;
             historyUpdated = false;
-            PortfolioUtils.waitAndRetry(() -> (historyUpdated), () -> requestPriceHistory(finalStart, 365),
+            PortfolioUtils.waitAndRetry(ibWrapper, () -> (historyUpdated), () -> requestPriceHistory(finalStart, 365),
                     timeout, retries);
             validatePrices(finalStart, 365);
             tmpDate = tmpDate.plusDays(365);
@@ -157,7 +159,7 @@ public class HistoryManager {
         int finalD = d;
         LocalDateTime finalStart1 = start;
         historyUpdated = false;
-        PortfolioUtils.waitAndRetry(() -> (historyUpdated), () -> requestPriceHistory(finalStart1, finalD),
+        PortfolioUtils.waitAndRetry(ibWrapper, () -> (historyUpdated), () -> requestPriceHistory(finalStart1, finalD),
                 timeout, retries);
 
         validatePrices(start, days);
@@ -187,14 +189,14 @@ public class HistoryManager {
             LocalDateTime tmpDate = start.plusDays(days);
             String queryTime = PortfolioUtils.dateTimeFormatter.format(tmpDate);
             if (!priceCache.hasCachedPrices(stockInfo.getSymbol(), start, tmpDate)) {
-                IBWrapper.validateConnection();
+                ibWrapper.validateConnection();
                 needsFetch = true;
                 completed.put(stockInfo.getId(), false);
                 // TODO Improve handling of reqIds, multiple
                 log.info("requestHistory " + stockInfo.getId() + " " + stockInfo.getSymbol() + " " + queryTime + " " +
                         days + " " + historyType);
-                IBWrapper.mainClient().cancelHistoricalData(stockInfo.getId()); // stop prev request
-                IBWrapper.mainClient().reqHistoricalData(stockInfo.getId(), stockInfo.getContract(), queryTime,
+                ibWrapper.mainClient().cancelHistoricalData(stockInfo.getId()); // stop prev request
+                ibWrapper.mainClient().reqHistoricalData(stockInfo.getId(), stockInfo.getContract(), queryTime,
                         days + " D", "1 day", historyType, 1, 1,
                         false, null);
             }
@@ -235,7 +237,7 @@ public class HistoryManager {
             return;
         }
         if (completed.get(reqId)) {
-            IBWrapper.mainClient().cancelHistoricalData(reqId);
+            ibWrapper.mainClient().cancelHistoricalData(reqId);
             completed.remove(reqId);
             log.info("** historicalDataEnd reqId = " + reqId + ", startDateStr = " + startDateStr + ", endDateStr = " + endDateStr);
             // TODO Test here
@@ -258,7 +260,7 @@ public class HistoryManager {
     }
 
     public void findEarliestTrade() throws RunnableException {
-        PortfolioUtils.waitAndRetry(this::hasHeadTimestamps, () -> {
+        PortfolioUtils.waitAndRetry(ibWrapper, this::hasHeadTimestamps, () -> {
             try {
                 reqHeadTimestamps();
             } catch (Exception e) {
@@ -276,10 +278,10 @@ public class HistoryManager {
     }
 
     private void reqHeadTimestamps() throws ConnectionException {
-        IBWrapper.validateConnection();
+        ibWrapper.validateConnection();
         portfolioManager.getPortfolio().getStocks().forEach(stockInfo -> {
             log.debug(stockInfo.getId());
-            IBWrapper.mainClient().reqHeadTimestamp(stockInfo.getId(), stockInfo.getContract(),
+            ibWrapper.mainClient().reqHeadTimestamp(stockInfo.getId(), stockInfo.getContract(),
                     "TRADES", 1, 1);
         });
     }

@@ -9,42 +9,50 @@ import com.dotstar.dstrader.portfolio.utils.TradingHours;
 import com.ib.client.OrderStatus;
 import org.testng.Assert;
 import org.testng.SkipException;
+import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
 import java.time.LocalDateTime;
 
 @Test
 public class TestOrderStatus {
+    private IBWrapper ibWrapper;
+
+    @BeforeMethod
+    public void setup() {
+        ibWrapper = new IBWrapper();
+    }
+
     @Test(expectedExceptions = Exception.class)
     public void testOrderPending() throws Exception {
-        PortfolioManager pm = new PortfolioManager();
-        IBWrapper.port = 4002;
-        IBWrapper.mainWrapper().connect();
-        IBWrapper.mainClient().reqGlobalCancel();
-        IBOrderExecutor executor = new IBOrderExecutor();
+        PortfolioManager pm = new PortfolioManager(ibWrapper);
+        ibWrapper.port = 4002;
+        ibWrapper.connect();
+        ibWrapper.mainClient().reqGlobalCancel();
+        IBOrderExecutor executor = new IBOrderExecutor(ibWrapper);
         StockOrder stockOrder = TestUtils.createStockOrder("SPXL", 1);
         executor.placeOrder(stockOrder);
-        OrderStatusController osc = OrderStatusController.getMain();
+        OrderStatusController osc = ibWrapper.getOrderStatusController();
         osc.setOrderExecutionTimeout(3*1000);
         try {
             TradingHours.validateTradingHours(LocalDateTime.now());
             Assert.assertTrue(osc.waitForOrderFill(stockOrder));
         } catch (MarketIsClosedException e) {
             e.printStackTrace();
-            IBWrapper.mainClient().reqGlobalCancel();
+            ibWrapper.mainClient().reqGlobalCancel();
             throw new SkipException("CANNOT TEST ORDER OUT OF TRADING HOURS");
         }
     }
 
     public void testPlanFilled() throws Exception {
-        new PortfolioManager();
-        IBWrapper.mainWrapper().reconnect();
-        IBWrapper.mainClient().reqGlobalCancel();
-        OrderStatusController osc = OrderStatusController.getMain();
+        new PortfolioManager(ibWrapper);
+        ibWrapper.reconnect();
+        ibWrapper.mainClient().reqGlobalCancel();
+        OrderStatusController osc = ibWrapper.getOrderStatusController();
 
         osc.updateOpenOrders();
 
-        IBOrderExecutor executor = new IBOrderExecutor();
+        IBOrderExecutor executor = new IBOrderExecutor(ibWrapper);
         StockOrder stockOrder = TestUtils.createStockOrder("SPY", 1);
         executor.placeOrder(stockOrder);
 
@@ -55,11 +63,11 @@ public class TestOrderStatus {
         osc.orderStatus(stockOrder.order.orderId(), OrderStatus.Filled.toString(),
                 1, 1, 1, 1, 1,1,1,null,1);
         osc.waitForPlanToFillOrders(plan);
-        IBWrapper.mainClient().reqGlobalCancel();
+        ibWrapper.mainClient().reqGlobalCancel();
     }
 
     // no exception
     public void testOrderReportNullPlan() {
-        OrderStatusController.getMain().report(null);
+        ibWrapper.getOrderStatusController().report(null);
     }
 }

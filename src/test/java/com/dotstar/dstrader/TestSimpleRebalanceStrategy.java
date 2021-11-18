@@ -4,6 +4,7 @@ import com.dotstar.dstrader.portfolio.*;
 import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.model.*;
 import com.dotstar.dstrader.portfolio.orders.*;
+import com.ib.client.Decimal;
 import com.ib.client.Order;
 import org.testng.Assert;
 import org.testng.annotations.DataProvider;
@@ -73,7 +74,8 @@ public class TestSimpleRebalanceStrategy {
     @Test(dataProvider = "rebalancePlan")
     public void testRebalancePlan(Object[][] stocks, double totalMarketValue, double expectedTotalCost) {
         LocalDate dt = LocalDate.now().plusDays(-1);
-        PortfolioManager pm = new PortfolioManager();
+        IBWrapper ibWrapper = new IBWrapper();
+        PortfolioManager pm = new PortfolioManager(ibWrapper);
         Portfolio p = pm.getPortfolio();
         p.getRunState().setRebalancePeriod(10);
         p.getRunState().setLastRebalance(dt);
@@ -149,17 +151,26 @@ public class TestSimpleRebalanceStrategy {
 
     @Test(dataProvider = "closedStatuses")
     public void testPlanExecutionNoOpenOrders(String status) {
-        new OrderStatusController().orderStatus(1, status,
-                1,1,1,1,1,1,1,null, 1);
-        Assert.assertFalse(OrderStatusController.getMain().hasOpenOrders());
+        IBWrapper ibWrapper = new IBWrapper();
+        OrderStatusController osc = new OrderStatusController(ibWrapper);
+        osc.orderStatus(1, status,1, 1, 1, 1, 1,
+                1, 1, null, 1);
+        Assert.assertFalse(osc.hasOpenOrders());
     }
 
     @Test(expectedExceptions = HasOpenOrderException.class, dataProvider = "openStatuses")
     public void testPlanExecutionHasOpenOrders(String status) throws Exception {
-        PortfolioManager portfolioManager = new PortfolioManager();
-        OrderStatusController.getMain().orderStatus(1,status, 1,1,1,1,1,1,1,
+        IBWrapper ibWrapper = new IBWrapper();
+        PortfolioManager portfolioManager = new PortfolioManager(ibWrapper);
+        OrderStatusController osc = ibWrapper.getOrderStatusController();
+        osc.orderStatus(1, status, 1,1,1,1,1,1,1,
                 null, 1);
-        Assert.assertTrue(OrderStatusController.getMain().hasOpenOrders());
+        Assert.assertTrue(osc.hasOpenOrders());
+
+        LocalDateTime nowDT = LocalDateTime.now();
+        RunState runState = portfolioManager.getPortfolio().getRunState();
+        runState.setProcessingDateTime(nowDT);
+        runState.setRebalancePeriod(1);
 
         SimpleRebalanceStrategy simpleRebalanceStrategy = portfolioManager.getAdjustmentManager();
         simpleRebalanceStrategy.executePlan(new Plan());
@@ -227,7 +238,8 @@ public class TestSimpleRebalanceStrategy {
         LocalDateTime today = LocalDateTime.parse("2021-01-01T10:00:00");
         LocalDateTime dt = today.plusDays(-1);
 
-        PortfolioManager portfolioManager = new PortfolioManager();
+        IBWrapper ibWrapper = new IBWrapper();
+        PortfolioManager portfolioManager = new PortfolioManager(ibWrapper);
         Portfolio portfolio = portfolioManager.getPortfolio();
 
         portfolio.getRunState().setProcessingDateTime(dt);
@@ -291,7 +303,7 @@ public class TestSimpleRebalanceStrategy {
             Order order = new Order();
             order.action(action);
             order.orderType("MKT");
-            order.totalQuantity(qty);
+            order.totalQuantity(Decimal.get(qty));
 
             StockOrder stockOrder = new StockOrder(si, order);
             plan.add(stockOrder);

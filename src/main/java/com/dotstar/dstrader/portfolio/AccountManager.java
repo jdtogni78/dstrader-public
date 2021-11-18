@@ -28,8 +28,11 @@ public class AccountManager {
     private final int maxAccountTimeUpdates = 2;
     public int accountUpdateTimeout = 6*60*1000;
     public int accountListTimeout = 6*60*1000;
+    private String zoneId = "America/Los_Angeles";
+    private IBWrapper ibWrapper;
 
-    public AccountManager(Portfolio portfolio) {
+    public AccountManager(IBWrapper ibWrapper, Portfolio portfolio) {
+        this.ibWrapper = ibWrapper;
         this.portfolio = portfolio;
     }
 
@@ -42,7 +45,7 @@ public class AccountManager {
         accountComplete = false;
         BooleanSupplier cond = () -> (isAccountComplete());
         RunnableWithException start = () -> {startUpdateCurrentAccount(portfolio.getAccountName());};
-        PortfolioUtils.waitAndRetry(cond, start, accountUpdateTimeout);
+        PortfolioUtils.waitAndRetry(ibWrapper, cond, start, accountUpdateTimeout);
 
         if (!isAccountComplete()) {
             if (topLevel) {
@@ -144,15 +147,15 @@ public class AccountManager {
             log.debug("startUpdateCurrentAccount Missing account");
             return;
         }
-        IBWrapper.mainClient().reqAccountUpdates(false, accountName); // stop previous
-        IBWrapper.mainClient().reqAccountUpdates(true, accountName);
+        ibWrapper.mainClient().reqAccountUpdates(false, accountName); // stop previous
+        ibWrapper.mainClient().reqAccountUpdates(true, accountName);
         accountComplete = false;
         accountUpdateTime = null;
         accountTimeUpdates = maxAccountTimeUpdates;
     }
 
     public void stopUpdateCurrentAccount(String accountName) {
-        IBWrapper.mainClient().reqAccountUpdates(false, accountName);
+        ibWrapper.mainClient().reqAccountUpdates(false, accountName);
     }
 
     public void accountDownloadEnd(String accountName) {
@@ -185,8 +188,9 @@ public class AccountManager {
             return;
         }
         PortfolioUtils.waitAndRetry(
-                () -> (getAccount() != null),
-                () -> {IBWrapper.mainClient().reqManagedAccts();},
+                ibWrapper, () -> (getAccount() != null),
+                () -> {
+                    ibWrapper.mainClient().reqManagedAccts();},
                 accountListTimeout);
         if (getAccount()==null) {
             RunReport.runError("No accounts found");
@@ -199,12 +203,12 @@ public class AccountManager {
     // Test
     public void updateCurrentAccountAt(LocalTime when) throws RunnableException {
         RunnableWithException func = () -> {
-            _updateCurrentAccount(false);
             try {
-                Thread.sleep(10*1000);
+                Thread.sleep(60*1000);
             } catch (InterruptedException e) {
                 e.printStackTrace();
             }
+            _updateCurrentAccount(false);
         };
         RunnableWithException finalFunc = () -> {
             if (isAccountComplete()) {
@@ -245,11 +249,20 @@ public class AccountManager {
 
     // 11:50
     private ZonedDateTime getSnapshotTime(String timeString) {
-        ZoneId zone = ZoneId.of("America/New_York"); // Matches jts.ini
+        ZoneId zone = ZoneId.of(zoneId); // Matches jts.ini
         ZoneId here = ZoneId.systemDefault();
         log.debug("Convert from " + zone.getId() + " to " + here.getId());
         return LocalDateTime.of(LocalDate.now(),
                 LocalTime.from(PortfolioUtils.timeFormatter.parse(timeString)))
                 .atZone(zone).withZoneSameInstant(here);
     }
+
+    public String getZoneId() {
+        return zoneId;
+    }
+
+    public void setZoneId(String zoneId) {
+        this.zoneId = zoneId;
+    }
+
 }

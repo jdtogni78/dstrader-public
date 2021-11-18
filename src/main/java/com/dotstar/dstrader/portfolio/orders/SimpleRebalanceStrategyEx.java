@@ -1,5 +1,6 @@
 package com.dotstar.dstrader.portfolio.orders;
 
+import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.portfolio.exceptions.HasOpenOrderException;
 import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
@@ -11,8 +12,8 @@ import com.dotstar.dstrader.portfolio.model.StockOrder;
 public class SimpleRebalanceStrategyEx extends SimpleRebalanceStrategy {
     private int fillTimeout = 10*60*1000;
 
-    public SimpleRebalanceStrategyEx(Portfolio portfolio) {
-        super(portfolio);
+    public SimpleRebalanceStrategyEx(IBWrapper ibWrapper, Portfolio portfolio) {
+        super(ibWrapper, portfolio);
     }
 
     public SimpleRebalanceStrategyEx(Portfolio portfolio, OrderExecutor executor) {
@@ -20,11 +21,11 @@ public class SimpleRebalanceStrategyEx extends SimpleRebalanceStrategy {
     }
 
     public void fillOrCancel(Plan plan) throws HasOpenOrderException, RunnableException {
-        OrderStatusController.getMain().updateOpenOrders();
+        orderStatusController.updateOpenOrders();
 
         // wait 10 min to fill market orders, than cancel orders that should fill immediately (stocks)
         // funds are not going to be cancelled initially, but if we cancel any stock order, will cancel all orders
-        boolean filled = OrderStatusController.getMain().waitForPlanToFillOrders(plan);
+        boolean filled = orderStatusController.waitForPlanToFillOrders(plan);
         if (!filled) {
             String message = "Cancelling unfilled orders that also timed out";
             log.error(message);

@@ -21,22 +21,24 @@ import java.util.stream.Stream;
 public class OrderStatusController {
     static Logger log = LogManager.getLogger("AdjustmentManager");
 
-    private static OrderStatusController main;
+//    private static OrderStatusController main;
 
     private boolean m_haveOpenOrders = false;
     private boolean openOrdersEnded;
     private List<OrderUpdate> orderUpdates = new ArrayList<OrderUpdate>();
     private int orderExecutionTimeout = 5*60*1000;
+    private IBWrapper ibWrapper;
 
-    public static OrderStatusController getMain() {
-        if (main == null) {
-            main = new OrderStatusController();
-        }
-        return main;
-    }
+//    public static OrderStatusController getMain() {
+//        if (main == null) {
+//            main = new OrderStatusController(ibWrapper);
+//        }
+//        return main;
+//    }
 
-    public OrderStatusController() {
-        main = this;
+    public OrderStatusController(IBWrapper ibWrapper) {
+        this.ibWrapper = ibWrapper;
+//        main = this;
     }
 
     public void setOrderExecutionTimeout(int orderExecutionTimeout) {
@@ -100,9 +102,9 @@ public class OrderStatusController {
         openOrdersEnded = false;
         m_haveOpenOrders = false;
         orderUpdates.clear();
-        PortfolioUtils.waitAndRetry(() -> (openOrdersEnded), () -> {
-            IBWrapper.validateConnection();
-            IBWrapper.mainClient().reqAllOpenOrders();}
+        PortfolioUtils.waitAndRetry(ibWrapper, () -> (openOrdersEnded), () -> {
+            ibWrapper.validateConnection();
+            ibWrapper.mainClient().reqAllOpenOrders();}
         );
 
         if (openOrdersEnded) {
@@ -140,9 +142,9 @@ public class OrderStatusController {
 
         m_haveOpenOrders |= orderUpdate.isOpen();
     }
-//    [Thread-3] DEBUG SimpleWrapper  - orderStatus
+//    [Thread-3] DEBUG IBWrapper  - orderStatus
 //    OrderStatus. Id: 4, Status: PreSubmitted, Filled0.0, Remaining: 1.0, AvgFillPrice: 0.0, PermId: 799559793, ParentId: 0, LastFillPrice: 0.0, ClientId: 1, WhyHeld: null, MktCapPrice: 0.0
-//[Thread-3] DEBUG SimpleWrapper  - openOrder
+//[Thread-3] DEBUG IBWrapper  - openOrder
 //    open order: orderId=4 action=BUY quantity=1.0 conid=756733 symbol=SPY secType=STK exchange=SMART currency=USD localSymbol=SPY tradingClass=SPY type=MKT lmtPrice=0.0 auxPrice=0.0
 //    TIF=DAY origin=0 clientId=1 parentId=0 permId=799559793 discretionaryAmt=0.0 triggerMethod=0 ocaType=3 account=DU0000001 clearingIntent=IB dontUseAutoPriceForHedge parentPermId=0 status=PreSubmitted
 

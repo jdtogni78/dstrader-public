@@ -19,19 +19,21 @@ import java.util.stream.Stream;
 
 public class PriceUpdateManager {
     private Portfolio portfolio;
+    private IBWrapper ib;
     private Set<Integer> snapshotComplete = new HashSet<>();
     static final Logger log = LogManager.getLogger("PriceUpdateManager");
 
-    public PriceUpdateManager(Portfolio portfolio) {
+    public PriceUpdateManager(IBWrapper ib, Portfolio portfolio) {
+        this.ib = ib;
         this.portfolio = portfolio;
     }
 
     public void startUpdateMissingPrices() throws ConnectionException {
         for (StockInfo stockInfo : portfolio.getStocks()) {
             if (stockInfo.getPrice() == 0) {
-                IBWrapper.validateConnection();
+                ib.validateConnection();
                 RunReport.log.info("Requesting prices for " + stockInfo.getSymbol());
-                IBWrapper.mainClient().reqMktData(stockInfo.getId(), stockInfo.getContract(), "", true,
+                ib.mainClient().reqMktData(stockInfo.getId(), stockInfo.getContract(), "", true,
                         false, null);
                 snapshotComplete.remove(stockInfo.getId());
             } else {
@@ -41,11 +43,11 @@ public class PriceUpdateManager {
     }
 
     public void updateMissingPrices() throws RunnableException, NoPriceException {
-        IBWrapper.validateConnection();
+        ib.validateConnection();
         for (int datatype = 1; datatype < 4; datatype++) {
-            IBWrapper.mainClient().reqMarketDataType(datatype);
+            ib.mainClient().reqMarketDataType(datatype);
 
-            PortfolioUtils.waitAndRetry(() -> (!haveMissingPrices()), () -> {startUpdateMissingPrices();});
+            PortfolioUtils.waitAndRetry(ib, () -> (!haveMissingPrices()), () -> {startUpdateMissingPrices();});
 
             reportFoundPrices();
             portfolio.updateTotalMarketValue();

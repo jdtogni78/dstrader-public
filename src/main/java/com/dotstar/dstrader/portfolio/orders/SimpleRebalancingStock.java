@@ -1,6 +1,7 @@
 package com.dotstar.dstrader.portfolio.orders;
 
 import com.dotstar.dstrader.portfolio.model.StockInfo;
+import com.ib.client.Decimal;
 import com.ib.client.Order;
 import com.ib.client.Types;
 import org.jetbrains.annotations.NotNull;
@@ -36,7 +37,7 @@ public class SimpleRebalancingStock {
             // code=10206 msg=Non-zero cash quantity cannot contain more than 2 decimal.
             order.cashQty(Math.floor(Math.abs(change)*100.0)/100.0);
         } else {
-            order.totalQuantity(Math.abs(quantity));
+            order.totalQuantity(Decimal.get(Math.abs(quantity)));
         }
         // TODO: Set limits on order values?
         return order;

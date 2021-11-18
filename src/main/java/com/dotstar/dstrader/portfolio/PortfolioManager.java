@@ -1,5 +1,6 @@
 package com.dotstar.dstrader.portfolio;
 
+import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
 import com.dotstar.dstrader.portfolio.exceptions.ConfigurationException;
@@ -19,6 +20,7 @@ public class PortfolioManager {
     static Logger log = LogManager.getLogger("PortfolioManager");
 
     private static PortfolioManager main;
+    private final IBWrapper ibWrapper;
     private Portfolio portfolio;
 
     private transient final PriceUpdateManager priceUpdateManager;
@@ -28,26 +30,27 @@ public class PortfolioManager {
 
     private String fileName;
 
-    public PortfolioManager(boolean isMain, Portfolio portfolio) {
+    public PortfolioManager(IBWrapper ibWrapper, boolean isMain, Portfolio portfolio) {
         if (main == null || isMain) {
             main = this;
         }
 
+        this.ibWrapper = ibWrapper;
         this.portfolio = portfolio;
         fileName = portfolio.getName();
-        priceUpdateManager = new PriceUpdateManager(portfolio);
-        accountManager = new AccountManager(portfolio);
-        simpleRebalanceStrategy = new SimpleRebalanceStrategy(portfolio);
+        priceUpdateManager = new PriceUpdateManager(ibWrapper, portfolio);
+        accountManager = new AccountManager(ibWrapper, portfolio);
+        simpleRebalanceStrategy = new SimpleRebalanceStrategy(ibWrapper, portfolio);
         historyManager = new HistoryManager(this);
     }
 
-    public PortfolioManager(String fileName) throws ConfigurationException, IOException, MissingSymbolException, CannotCreateStockInfo {
-        this(true, Portfolio.createPortfolio(fileName));
+    public PortfolioManager(IBWrapper ibWrapper, String fileName) throws ConfigurationException, IOException, MissingSymbolException, CannotCreateStockInfo {
+        this(ibWrapper, true, Portfolio.createPortfolio(fileName));
         this.fileName = fileName;
     }
 
-    public PortfolioManager() {
-        this(true, new Portfolio());
+    public PortfolioManager(IBWrapper ibWrapper) {
+        this(ibWrapper, true, new Portfolio());
     }
 
     public void makeMain() {
@@ -99,5 +102,9 @@ public class PortfolioManager {
             runState.calculateNextUpdate();
             getPortfolio().setRunState(runState);
         }
+    }
+
+    public IBWrapper getIBWrapper() {
+        return ibWrapper;
     }
 }

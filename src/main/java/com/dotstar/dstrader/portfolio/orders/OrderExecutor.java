@@ -12,6 +12,7 @@ import org.apache.logging.log4j.Logger;
 
 public abstract class OrderExecutor {
     static Logger log = LogManager.getLogger("OrderExecutor");
+    protected OrderStatusController orderStatusController;
 
     public void placeOrder(StockOrder so) throws RunnableException, OrderIdException, InvalidOrderActionException, InsufficientCashException {
         so.started = true;

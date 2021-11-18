@@ -18,11 +18,11 @@ import java.util.Map.Entry;
 
 
 public class IBWrapper implements EWrapper {
-	public static int port = 4002;
+	public int port = 4002;
 	public static final int ib_paper_port = 4002;
 	public static final int tws_live_port = 7497;
 
-    static Logger log = LogManager.getLogger("IBWrapper");
+    public static Logger log = LogManager.getLogger("IBWrapper");
 
 	private static final int MAX_MESSAGES = 1000000;
 	private final static SimpleDateFormat m_df = new SimpleDateFormat("HH:mm:ss"); 
@@ -34,39 +34,45 @@ public class IBWrapper implements EWrapper {
 	// utils
 	private long ts;
 
-	private static IBWrapper wrapper;
-	private static long patientConnectTimeout = 2*60*60*1000;
-	private static int patienceStep = 1000;
+	private IBWrapper wrapper;
+	private long patientConnectTimeout = 2*60*60*1000;
+	private int patienceStep = 1000;
+	private OrderStatusController orderStatusController = new OrderStatusController(this);
+	private int clientId;
 
-
-	public static EClient mainClient() {
-		return mainWrapper().client();
-	}
-	public static IBWrapper mainWrapper() {
-		if (wrapper == null) {
-			wrapper = new IBWrapper();
-			wrapper.connect();
-		}
-		return wrapper;
+	public OrderStatusController getOrderStatusController() {
+		return orderStatusController;
 	}
 
-	public static void validateConnection() throws ConnectionException {
-		if (mainWrapper() == null || !mainWrapper().client().isConnected()) {
+	public EClient mainClient() {
+		return this.client();
+	}
+//	public IBWrapper this {
+//		if (wrapper == null) {
+//			wrapper = new IBWrapper();
+//			wrapper.connect();
+//		}
+//		return wrapper;
+//	}
+
+	public void validateConnection() throws ConnectionException {
+		if (!this.client().isConnected()) {
 			throw new ConnectionException("Not Connected");
 		}
 	}
 
-	public static void setPatientConnectTimeout(long patientConnectTimeout) {
-		IBWrapper.patientConnectTimeout = patientConnectTimeout;
+	public void setPatientConnectTimeout(long patientConnectTimeout) {
+		this.patientConnectTimeout = patientConnectTimeout;
 	}
 
-	public static long getPatientConnectTimeout() {
+	public long getPatientConnectTimeout() {
 		return patientConnectTimeout;
 	}
 
 	protected EClientSocket client() { return m_client; }
 
-	protected IBWrapper() {
+	public IBWrapper() {
+		this.clientId = new Random().nextInt(1000);
 		attachDisconnectHook(this);
 		wrapper = this;
 
@@ -76,10 +82,6 @@ public class IBWrapper implements EWrapper {
 	}
 
 	public void connect() {
-		connect(1);
-	}
-
-	public void connect(int clientId) {
 //		String host = System.getProperty("jts.host");
 		String host = "127.0.0.1";
 		host = host != null ? host : "";
@@ -114,15 +116,19 @@ public class IBWrapper implements EWrapper {
 // - ERR-EE Socket closed
 	public void error(Exception e) {
 		if (e != null) {
-			switch (e.getMessage()) {
-				case "Cannot invoke \"java.io.DataInputStream.read(byte[], int, int)\" because \"this.m_dis\" is null":
-					break;
-				default: // extra log for unknown
-					log.error("ERR-EE " + e.getMessage());
-				case "Connection reset", "Socket closed":
-					RunReport.runError(e);
-					log.error(e);
-					break;
+			if (e.getMessage() != null) {
+				switch (e.getMessage()) {
+					case "Cannot invoke \"java.io.DataInputStream.read(byte[], int, int)\" because \"this.m_dis\" is null":
+						break;
+					default: // extra log for unknown
+						log.error("ERR-EE " + e.getMessage());
+					case "Connection reset", "Socket closed":
+						RunReport.runError(e);
+						log.error(e);
+						break;
+				}
+			} else {
+				log.error(e);
 			}
 		} else {
 			RunReport.runError("NULL Error");
@@ -176,7 +182,7 @@ public class IBWrapper implements EWrapper {
 	 *****************************************************************/
 
 	public void tickPrice(int tickerId, int field, double price, TickAttrib attribs) {
-		logIn("tickPrice");
+		trace("tickPrice");
 		log.debug("tickPrice tickerId = " + tickerId +
 				", field = " + field +
 				", price = " + price +
@@ -184,60 +190,62 @@ public class IBWrapper implements EWrapper {
 		PortfolioManager.mainPortfolioManager().priceUpdateManager().tickPrice(tickerId, field, price);
 	}
 
-//	@Override
+	@Override
+	public void tickSize(int i, int i1, Decimal decimal) {
+		
+	}
+
+	//	@Override
 	public void tickSize(int i, int i1, long l) {
-		logIn("tickSize iil");
+		trace("tickSize iil");
 		log.debug("tickSize i = " + i + ", i1 = " + i1 + ", l = " + l);
 	}
 
-//	@Override
+	@Override
 	public void tickOptionComputation(int i, int i1, int i2, double v, double v1, double v2, double v3, double v4, double v5, double v6, double v7) {
-		logIn("tickOptionComputation");
 		log.debug("tickOptionComputation " + "i = " + i + ", i1 = " + i1 + ", i2 = " + i2 + ", v = " + v + ", v1 = " + v1 + ", v2 = " + v2 + ", v3 = " + v3 + ", v4 = " + v4 + ", v5 = " + v5 + ", v6 = " + v6 + ", v7 = " + v7);
 	}
 
 	public void tickSize(int tickerId, int field, int size) {
-		logIn("tickSize");
 		log.debug("tickSize tickerId = " + tickerId +
 				", field = " + field +
 				", size = " + size);
 	}
 
 	public void tickGeneric(int tickerId, int tickType, double value) {
-		logIn("tickGeneric");
 		log.debug("tickGeneric tickerId = " + tickerId +
 				", tickType = " + tickType +
 				", value = " + value);
 	}
 
 	public void tickString(int tickerId, int tickType, String value) {
-		logIn("tickString");
 		log.debug("tickString tickerId = " + tickerId +
 				", tickType = " + tickType +
 				", value = " + value);
 	}	
 
 	public void tickSnapshotEnd(int tickerId) {
-		logIn("tickSnapshotEnd");
+		log.debug("IBWrapper.tickSnapshotEnd " + "tickerId = " + tickerId);
 		PortfolioManager.mainPortfolioManager().priceUpdateManager().tickSnapshotEnd(tickerId);
 	}	
 
-	public void tickOptionComputation(int tickerId, int field, double impliedVol,
-			double delta, double optPrice, double pvDividend,
-			double gamma, double vega, double theta, double undPrice) {
-		logIn("tickOptionComputation");
-	}	
+//	public void tickOptionComputation(int tickerId, int field, double impliedVol,
+//			double delta, double optPrice, double pvDividend,
+//			double gamma, double vega, double theta, double undPrice) {
+//		log.debug("IBWrapper.tickOptionComputation " + "tickerId = " + tickerId + ", field = " + field + ", impliedVol = " + impliedVol + ", delta = " + delta + ", optPrice = " + optPrice + ", pvDividend = " + pvDividend + ", gamma = " + gamma + ", vega = " + vega + ", theta = " + theta + ", undPrice = " + undPrice);
+//	}	
 
 	public void tickEFP(int tickerId, int tickType, double basisPoints,
 			String formattedBasisPoints, double impliedFuture, int holdDays,
 			String futureLastTradeDate, double dividendImpact, double dividendsToLastTradeDate) {
-		logIn("tickEFP");
+		log.debug("IBWrapper.tickEFP " + "tickerId = " + tickerId + ", tickType = " + tickType + ", basisPoints = " + basisPoints + ", formattedBasisPoints = " + formattedBasisPoints + ", impliedFuture = " + impliedFuture + ", holdDays = " + holdDays + ", futureLastTradeDate = " + futureLastTradeDate + ", dividendImpact = " + dividendImpact + ", dividendsToLastTradeDate = " + dividendsToLastTradeDate);
 	}
 
-	public void orderStatus(int orderId, String status, double filled, double remaining,
-			double avgFillPrice, int permId, int parentId, double lastFillPrice,
-			int clientId, String whyHeld, double mktCapPrice) {
-		logIn("orderStatus");
+	@Override
+	public void orderStatus(int orderId, String status, Decimal filled, Decimal remaining, 
+							double avgFillPrice, int permId, int parentId, double lastFillPrice, 
+							int clientId, String whyHeld, double mktCapPrice) {
+		trace("orderStatus");
 		log.debug("orderStatus orderId = " + orderId +
 				", status = " + status +
 				", filled = " + filled +
@@ -249,26 +257,26 @@ public class IBWrapper implements EWrapper {
 				", clientId = " + clientId +
 				", whyHeld = " + whyHeld +
 				", mktCapPrice = " + mktCapPrice);
-		OrderStatusController.getMain().orderStatus(orderId,status,filled,remaining,avgFillPrice,permId,parentId,
+		orderStatusController.orderStatus(orderId,status,filled.value().doubleValue(),remaining.value().doubleValue(),avgFillPrice,permId,parentId,
 				lastFillPrice,clientId,whyHeld,mktCapPrice);
 	}
 
 	public void openOrder(int orderId, Contract contract, Order order, OrderState orderState) {
-		logIn("openOrder");
+		trace("openOrder");
 		log.debug("openOrder orderId = " + orderId +
 				", contract = " + PortfolioUtils.contractString(contract) +
 				", order = " + order +
 				", orderState = " + orderState);
-		OrderStatusController.getMain().openOrder(orderId, contract, order, orderState);
+		orderStatusController.openOrder(orderId, contract, order, orderState);
 	}
 
 	public void openOrderEnd() {
-		logIn("openOrderEnd");
-		OrderStatusController.getMain().openOrderEnd();
+		trace("openOrderEnd");
+		orderStatusController.openOrderEnd();
 	}
 
 	public void updateAccountValue(String key, String value, String currency, String accountName) {
-		logIn("updateAccountValue");
+		trace("updateAccountValue");
 		log.debug("updateAccountValue key = " + key +
 				", value = " + value +
 				", currency = " + currency +
@@ -276,9 +284,10 @@ public class IBWrapper implements EWrapper {
 		PortfolioManager.mainPortfolioManager().accountManager().updateAccountValue(key, value, currency, accountName);
 	}
 
-	public void updatePortfolio(Contract contract, double position, double marketPrice, double marketValue,
+	@Override
+	public void updatePortfolio(Contract contract, Decimal position, double marketPrice, double marketValue,
 			double averageCost, double unrealizedPNL, double realizedPNL, String accountName) {
-		logIn("updatePortfolio");
+		trace("updatePortfolio");
 		log.debug("updatePortfolio contract = " + PortfolioUtils.contractString(contract) +
 				", position = " + position +
 				", marketPrice = " + marketPrice +
@@ -287,82 +296,92 @@ public class IBWrapper implements EWrapper {
 				", unrealizedPNL = " + unrealizedPNL +
 				", realizedPNL = " + realizedPNL +
 				", accountName = " + accountName);
-		PortfolioManager.mainPortfolioManager().accountManager().updatePortfolio(contract, position, marketPrice, marketValue, averageCost,
+		PortfolioManager.mainPortfolioManager().accountManager().updatePortfolio(contract, position.value().doubleValue(), marketPrice, marketValue, averageCost,
 				unrealizedPNL, realizedPNL, accountName);
 	}
 
 	public void updateAccountTime(String timeStamp) {
-		logIn("updateAccountTime");
+		trace("updateAccountTime");
 		log.debug("updateAccountTime " + "timeStamp = " + timeStamp);
 		PortfolioManager.mainPortfolioManager().accountManager().updateAccountTime(timeStamp);
 	}
 
 	public void accountDownloadEnd(String accountName) {
-		logIn("accountDownloadEnd");
+		trace("accountDownloadEnd");
 		log.debug("accountDownloadEnd " + "accountName = " + accountName);
 		PortfolioManager.mainPortfolioManager().accountManager().accountDownloadEnd(accountName);
 	}
 
 	public void nextValidId(int orderId) {
-		logIn("nextValidId");
+		trace("nextValidId");
 		log.debug("nextValidId " + "orderId = " + orderId);
 		IBOrderExecutor.nextValidId(orderId);
 	}
 
 	public void contractDetails(int reqId, ContractDetails contractDetails) {
-		logIn("contractDetails");
+		trace("contractDetails");
 	}
 
 	public void contractDetailsEnd(int reqId) {
-		logIn("contractDetailsEnd");
+		trace("contractDetailsEnd");
 	}
 
 	public void bondContractDetails(int reqId, ContractDetails contractDetails) {
-		logIn("bondContractDetails");
+		trace("bondContractDetails");
 	}
 
 	public void execDetails(int reqId, Contract contract, Execution execution) {
-		logIn("execDetails");
+		trace("execDetails");
 	}
 
 	public void execDetailsEnd(int reqId) {
-		logIn("execDetailsEnd");
+		trace("execDetailsEnd");
+	}
+
+	@Override
+	public void updateMktDepth(int i, int i1, int i2, int i3, double v, Decimal decimal) {
+		log.debug("IBWrapper.updateMktDepth " + "i = " + i + ", i1 = " + i1 + ", i2 = " + i2 + ", i3 = " + i3 + ", v = " + v + ", decimal = " + decimal);
+	}
+
+	@Override
+	public void updateMktDepthL2(int i, int i1, String s, int i2, int i3, double v, Decimal decimal, boolean b) {
+		log.debug("IBWrapper.updateMktDepthL2 " + "i = " + i + ", i1 = " + i1 + ", s = " + s + ", i2 = " + i2 + ", i3 = " + i3 + ", v = " + v + ", decimal = " + decimal + ", b = " + b);
 	}
 
 //	@Override
-	public void updateMktDepth(int i, int i1, int i2, int i3, double v, long l) {
-		log.debug("updateMktDepth " + "i = " + i + ", i1 = " + i1 + ", i2 = " + i2 + ", i3 = " + i3 + ", v = " + v + ", l = " + l);
-	}
-
+//	public void updateMktDepth(int i, int i1, int i2, int i3, double v, long l) {
+//		log.debug("updateMktDepth " + "i = " + i + ", i1 = " + i1 + ", i2 = " + i2 + ", i3 = " + i3 + ", v = " + v + ", l = " + l);
+//	}
+//
 //	@Override
-	public void updateMktDepthL2(int i, int i1, String s, int i2, int i3, double v, long l, boolean b) {
-		log.debug("updateMktDepthL2 " + "i = " + i + ", i1 = " + i1 + ", s = " + s + ", i2 = " + i2 + ", i3 = " + i3 + ", v = " + v + ", l = " + l + ", b = " + b);
-	}
-
-	public void updateMktDepth(int tickerId, int position, int operation, int side, double price, int size) {
-		logIn("updateMktDepth");
-	}
-
-	public void updateMktDepthL2(int tickerId, int position, String marketMaker, int operation,
-			int side, double price, int size, boolean isSmartDepth) {
-		logIn("updateMktDepthL2");
-	}
+//	public void updateMktDepthL2(int i, int i1, String s, int i2, int i3, double v, long l, boolean b) {
+//		log.debug("updateMktDepthL2 " + "i = " + i + ", i1 = " + i1 + ", s = " + s + ", i2 = " + i2 + ", i3 = " + i3 + ", v = " + v + ", l = " + l + ", b = " + b);
+//	}
+//
+//	public void updateMktDepth(int tickerId, int position, int operation, int side, double price, int size) {
+//		trace("updateMktDepth");
+//	}
+//
+//	public void updateMktDepthL2(int tickerId, int position, String marketMaker, int operation,
+//			int side, double price, int size, boolean isSmartDepth) {
+//		trace("updateMktDepthL2");
+//	}
 
 	public void updateNewsBulletin(int msgId, int msgType, String message, String origExchange) {
-		logIn("updateNewsBulletin");
+		trace("updateNewsBulletin");
 	}
 
 	public void managedAccounts(String accountsList) {
-		logIn("managedAccounts");
+		trace("managedAccounts");
 		PortfolioManager.mainPortfolioManager().accountManager().managedAccounts(accountsList);
 	}
 
 	public void receiveFA(int faDataType, String xml) {
-		logIn("receiveFA");
+		trace("receiveFA");
 	}
 
 	public void historicalData(int reqId, Bar bar) {
-		logIn("historicalData");
+		trace("historicalData");
 		log.debug("historicalData " +
 				"reqId = " + reqId +
 				", bar = " + bar);
@@ -370,122 +389,113 @@ public class IBWrapper implements EWrapper {
 	}
 
 	public void scannerParameters(String xml) {
-		logIn("scannerParameters");
+		trace("scannerParameters");
 	}
 
 	public void scannerData(int reqId, int rank, ContractDetails contractDetails, String distance,
 			String benchmark, String projection, String legsStr) {
-		logIn("scannerData");
+		trace("scannerData");
 	}
 
 	public void scannerDataEnd(int reqId) {
-		logIn("scannerDataEnd");
+		trace("scannerDataEnd");
 	}
 
-	public void realtimeBar(int reqId, long time, double open, double high, double low, double close, 
-			long volume, double wap, int count) {
-		logIn("realtimeBar");
+	@Override
+	public void realtimeBar(int i, long l, double v, double v1, double v2, double v3, Decimal decimal, Decimal decimal1, int i1) {
+
 	}
+
+//	public void realtimeBar(int reqId, long time, double open, double high, double low, double close, 
+//			long volume, double wap, int count) {
+//		trace("realtimeBar");
+//	}
 
 	public void currentTime(long millis) {
-		logIn("currentTime");
+		trace("currentTime");
 	}
 
 	public void fundamentalData(int reqId, String data) {
-		logIn("fundamentalData");    	
+		trace("fundamentalData");    	
 	}
 
 	public void deltaNeutralValidation(int reqId, DeltaNeutralContract deltaNeutralContract) {
-		logIn("deltaNeutralValidation");    	
+		trace("deltaNeutralValidation");    	
 	}
 
 	public void marketDataType(int reqId, int marketDataType) {
-		logIn("marketDataType");
+		trace("marketDataType");
 	}
 
 	public void commissionReport(CommissionReport commissionReport) {
-		logIn("commissionReport");
+		trace("commissionReport");
 	}
 
-	
-	public void position(String account, Contract contract, double pos, double avgCost) {
-		logIn("position");
+	@Override
+	public void position(String account, Contract contract, Decimal pos, double avgCost) {
+		trace("position");
 	}
 	
 	public void positionEnd() {
-		logIn("positionEnd");
+		trace("positionEnd");
 	}
 	
 	public void accountSummary( int reqId, String account, String tag, String value, String currency) {
-		logIn("accountSummary");
+		trace("accountSummary");
 	}
 
 	public void accountSummaryEnd( int reqId) {
-		logIn("accountSummaryEnd");
+		trace("accountSummaryEnd");
 	}
 
 	public void verifyMessageAPI( String apiData) {
-		logIn("verifyMessageAPI");
+		trace("verifyMessageAPI");
 	}
 
 	public void verifyCompleted( boolean isSuccessful, String errorText){
-		logIn("verifyCompleted");
+		trace("verifyCompleted");
 	}
 
 	public void verifyAndAuthMessageAPI( String apiData, String xyzChallenge) {
-		logIn("verifyAndAuthMessageAPI");
+		trace("verifyAndAuthMessageAPI");
 	}
 
 	public void verifyAndAuthCompleted( boolean isSuccessful, String errorText){
-		logIn("verifyAndAuthCompleted");
+		trace("verifyAndAuthCompleted");
 	}
 
 	public void displayGroupList( int reqId, String groups){
-		logIn("displayGroupList");
+		trace("displayGroupList");
 	}
 
 	public void displayGroupUpdated( int reqId, String contractInfo){
-		logIn("displayGroupUpdated");
+		trace("displayGroupUpdated");
 	}
 
-	public void positionMulti( int reqId, String account, String modelCode, Contract contract, double pos, double avgCost) {
-		logIn("positionMulti");
-	}
+//	public void positionMulti( int reqId, String account, String modelCode, Contract contract, double pos, double avgCost) {
+//		trace("positionMulti");
+//	}
 	
 	public void positionMultiEnd( int reqId) {
-		logIn("positionMultiEnd");
+		trace("positionMultiEnd");
 	}
 	
 	public void accountUpdateMulti( int reqId, String account, String modelCode, String key, String value, String currency) {
-		logIn("accountUpdateMulti");
+		trace("accountUpdateMulti");
 	}
 
 	public void accountUpdateMultiEnd( int reqId) {
-		logIn("accountUpdateMultiEnd");
+		trace("accountUpdateMultiEnd");
 	}
 
 	/* ***************************************************************
 	 * Helpers
 	 *****************************************************************/
-	protected void logIn(String method) {
+	protected void trace(String method) {
 		log.trace(method);
 	}
 
-	protected static void consoleMsg(String str) {
-		log.debug(Thread.currentThread().getName() + " (" + tsStr() + "): " + str);
-	}
-
-	protected static String tsStr() {
-		synchronized (m_df) {
-			return m_df.format(new Date());			
-		}
-	}
-
-	protected static void sleepSec(int sec) {
-		sleep(sec * 1000);
-	}
-
-	private static void sleep(int msec) {
+	private void sleep(int msec) {
 		try {
 			Thread.sleep(msec);
 		} catch (InterruptedException e) {
@@ -493,16 +503,7 @@ public class IBWrapper implements EWrapper {
 		}
 	}
 
-	protected void swStart() {
-		ts = System.currentTimeMillis();
-	}
-
-	protected void swStop() {
-		long dt = System.currentTimeMillis() - ts;
-		log.debug("[API]" + " Time=" + dt);
-	}
-
-	private static void attachDisconnectHook(final IBWrapper ut) {
+	private void attachDisconnectHook(final IBWrapper ut) {
 		Runtime.getRuntime().addShutdownHook(new Thread(ut::disconnect));
 	}
 	
@@ -511,28 +512,28 @@ public class IBWrapper implements EWrapper {
 	}
 
 	@Override
-	public void securityDefinitionOptionalParameter(int reqId, String exchange, int underlyingConId, String tradingClass,
-			String multiplier, Set<String> expirations, Set<Double> strikes) {
-		// TODO Auto-generated method stub
-		
+	public void positionMulti(int i, String s, String s1, Contract contract, Decimal decimal, double v) {
+		log.debug("IBWrapper.positionMulti " + "i = " + i + ", s = " + s + ", s1 = " + s1 + ", contract = " + contract + ", decimal = " + decimal + ", v = " + v);
+	}
+
+	@Override
+	public void securityDefinitionOptionalParameter(int reqId, String exchange, int underlyingConId, String tradingClass, String multiplier, Set<String> expirations, Set<Double> strikes) {
+		log.debug("IBWrapper.securityDefinitionOptionalParameter " + "reqId = " + reqId + ", exchange = " + exchange + ", underlyingConId = " + underlyingConId + ", tradingClass = " + tradingClass + ", multiplier = " + multiplier + ", expirations = " + expirations + ", strikes = " + strikes);
 	}
 
 	@Override
 	public void securityDefinitionOptionalParameterEnd(int reqId) {
-		// TODO Auto-generated method stub
-		
+		log.debug("IBWrapper.securityDefinitionOptionalParameterEnd " + "reqId = " + reqId);		
 	}
 
 	@Override
 	public void softDollarTiers(int reqId, SoftDollarTier[] tiers) {
-		// TODO Auto-generated method stub
-		
+		log.debug("IBWrapper.softDollarTiers " + "reqId = " + reqId + ", tiers = " + Arrays.deepToString(tiers));
 	}
 
     @Override
     public void familyCodes(FamilyCode[] familyCodes) {
-        // TODO Auto-generated method stub
-
+		log.debug("IBWrapper.familyCodes " + "familyCodes = " + java.util.Arrays.deepToString(familyCodes));
     }
 
     @Override
@@ -563,63 +564,52 @@ public class IBWrapper implements EWrapper {
 
 	@Override
 	public void mktDepthExchanges(DepthMktDataDescription[] depthMktDataDescriptions) {
-		// TODO Auto-generated method stub
-		
+		log.debug("IBWrapper.mktDepthExchanges " + "depthMktDataDescriptions = " + Arrays.deepToString(depthMktDataDescriptions));
 	}
 
 	@Override
-	public void tickNews(int tickerId, long timeStamp, String providerCode, String articleId, String headline,
-			String extraData) {
-		// TODO Auto-generated method stub
-		
+	public void tickNews(int tickerId, long timeStamp, String providerCode, String articleId, String headline, String extraData) {
+		log.debug("IBWrapper.tickNews " + "tickerId = " + tickerId + ", timeStamp = " + timeStamp + ", providerCode = " + providerCode + ", articleId = " + articleId + ", headline = " + headline + ", extraData = " + extraData);		
 	}
 
 	@Override
 	public void smartComponents(int reqId, Map<Integer, Entry<String, Character>> theMap) {
-		// TODO Auto-generated method stub
-		
+		log.debug("IBWrapper.smartComponents " + "reqId = " + reqId + ", theMap = " + theMap);
 	}
 
 	@Override
 	public void tickReqParams(int tickerId, double minTick, String bboExchange, int snapshotPermissions) {
-		// TODO Auto-generated method stub
-		
+		log.debug("IBWrapper.tickReqParams " + "tickerId = " + tickerId + ", minTick = " + minTick + ", bboExchange = " + bboExchange + ", snapshotPermissions = " + snapshotPermissions);		
 	}
 
 	@Override
 	public void newsProviders(NewsProvider[] newsProviders) {
-		// TODO Auto-generated method stub
-
+		log.debug("IBWrapper.newsProviders " + "newsProviders = " + Arrays.deepToString(newsProviders));
 	}
 
 	@Override
 	public void newsArticle(int requestId, int articleType, String articleText) {
-		// TODO Auto-generated method stub
-		
+		log.debug("IBWrapper.newsArticle " + "requestId = " + requestId + ", articleType = " + articleType + ", articleText = " + articleText);		
 	}
 
 	@Override
 	public void historicalNews(int requestId, String time, String providerCode, String articleId, String headline) {
-		// TODO Auto-generated method stub
-		
+		log.debug("IBWrapper.historicalNews " + "requestId = " + requestId + ", time = " + time + ", providerCode = " + providerCode + ", articleId = " + articleId + ", headline = " + headline);
 	}
 
 	@Override
 	public void historicalNewsEnd(int requestId, boolean hasMore) {
-		// TODO Auto-generated method stub
-		
+		log.debug("IBWrapper.historicalNewsEnd " + "requestId = " + requestId + ", hasMore = " + hasMore);		
 	}
 
 	@Override
 	public void headTimestamp(int reqId, String headTimestamp) {
-		// TODO Auto-generated method stub
 		PortfolioManager.mainPortfolioManager().getHistoryManager().headTimestamp(reqId, headTimestamp);
 	}
 
 	@Override
 	public void histogramData(int reqId, List<HistogramEntry> items) {
-		// TODO Auto-generated method stub
-		
+		log.debug("IBWrapper.histogramData " + "reqId = " + reqId + ", items = " + items);
 	}
 
     @Override
@@ -632,113 +622,117 @@ public class IBWrapper implements EWrapper {
 
     @Override
     public void pnl(int reqId, double dailyPnL, double unrealizedPnL, double realizedPnL) {
-        // TODO Auto-generated method stub
-        
+		log.debug("IBWrapper.pnl " + "reqId = " + reqId + ", dailyPnL = " + dailyPnL + ", unrealizedPnL = " + unrealizedPnL + ", realizedPnL = " + realizedPnL);
     }
 
 	@Override
+    public void pnlSingle(int reqId, Decimal pos, double dailyPnL, double unrealizedPnL, double realizedPnL, double value) {
+//	public void pnlSingle(int i, Decimal decimal, double v, double v1, double v2, double v3) {
+		log.debug("IBWrapper.pnlSingle " + "reqId = " + reqId + ", pos = " + pos + ", dailyPnL = " + dailyPnL + ", unrealizedPnL = " + unrealizedPnL + ", realizedPnL = " + realizedPnL + ", value = " + value);
+	}
+
+	@Override
 	public void rerouteMktDataReq(int reqId, int conId, String exchange) {
-		// TODO Auto-generated method stub
-		
+		log.debug("IBWrapper.rerouteMktDataReq " + "reqId = " + reqId + ", conId = " + conId + ", exchange = " + exchange);
 	}
 
 	@Override
 	public void rerouteMktDepthReq(int reqId, int conId, String exchange) {
-		// TODO Auto-generated method stub
-		
+		log.debug("IBWrapper.rerouteMktDepthReq " + "reqId = " + reqId + ", conId = " + conId + ", exchange = " + exchange);
 	}
 
 	@Override
 	public void marketRule(int marketRuleId, PriceIncrement[] priceIncrements) {
-		// TODO Auto-generated method stub
-		
+		log.debug("IBWrapper.marketRule " + "marketRuleId = " + marketRuleId + ", priceIncrements = " + Arrays.deepToString(priceIncrements));		
 	}
 
-    @Override
-    public void pnlSingle(int reqId, int pos, double dailyPnL, double unrealizedPnL, double realizedPnL, double value) {
-        // TODO Auto-generated method stub
-        
-    }
 
     @Override
     public void historicalTicks(int reqId, List<HistoricalTick> ticks, boolean last) {
-        // TODO Auto-generated method stub
-		log.debug("historicalTicks " + "reqId = " + reqId + ", ticks = " + ticks + ", last = " + last);
+		log.debug("IBWrapper.historicalTicks " + "reqId = " + reqId + ", ticks = " + ticks + ", last = " + last);
     }
 
     @Override
     public void historicalTicksBidAsk(int reqId, List<HistoricalTickBidAsk> ticks, boolean done) {
-        // TODO Auto-generated method stub
 		log.debug("historicalTicksBidAsk " + "reqId = " + reqId + ", ticks = " + ticks + ", done = " + done);
     }
 
 
     @Override
     public void historicalTicksLast(int reqId, List<HistoricalTickLast> ticks, boolean done) {
-        // TODO Auto-generated method stub
 		log.debug("historicalTicksLast " + "reqId = " + reqId + ", ticks = " + ticks + ", done = " + done);
     }
 
-//	@Override
-	public void tickByTickAllLast(int i, int i1, long l, double v, long l1, TickAttribLast tickAttribLast, String s, String s1) {
-		log.debug("tickByTickAllLast " + "i = " + i + ", i1 = " + i1 + ", l = " + l + ", v = " + v + ", l1 = " + l1 + ", tickAttribLast = " + tickAttribLast + ", s = " + s + ", s1 = " + s1);
-	}
-
-//	@Override
-	public void tickByTickBidAsk(int i, long l, double v, double v1, long l1, long l2, TickAttribBidAsk tickAttribBidAsk) {
-		log.debug("tickByTickBidAsk " + "i = " + i + ", l = " + l + ", v = " + v + ", v1 = " + v1 + ", l1 = " + l1 + ", l2 = " + l2 + ", tickAttribBidAsk = " + tickAttribBidAsk);
+	@Override
+	public void tickByTickAllLast(int i, int i1, long l, double v, Decimal decimal, TickAttribLast tickAttribLast, String s, String s1) {
+		log.debug("IBWrapper.tickByTickAllLast " + "i = " + i + ", i1 = " + i1 + ", l = " + l + ", v = " + v + ", decimal = " + decimal + ", tickAttribLast = " + tickAttribLast + ", s = " + s + ", s1 = " + s1);
 	}
 
 	@Override
-    public void tickByTickAllLast(int reqId, int tickType, long time, double price, int size, TickAttribLast tickAttribLast,
-            String exchange, String specialConditions) {
-        // TODO Auto-generated method stub
-    }
+	public void tickByTickBidAsk(int i, long l, double v, double v1, Decimal decimal, Decimal decimal1, TickAttribBidAsk tickAttribBidAsk) {
+		log.debug("IBWrapper.tickByTickBidAsk " + "i = " + i + ", l = " + l + ", v = " + v + ", v1 = " + v1 + ", decimal = " + decimal + ", decimal1 = " + decimal1 + ", tickAttribBidAsk = " + tickAttribBidAsk);
+	}
 
-    @Override
-    public void tickByTickBidAsk(int reqId, long time, double bidPrice, double askPrice, int bidSize, int askSize,
-            TickAttribBidAsk tickAttribBidAsk) {
-        // TODO Auto-generated method stub
-    }
+//	@Override
+//	public void tickByTickAllLast(int i, int i1, long l, double v, long l1, TickAttribLast tickAttribLast, String s, String s1) {
+//		log.debug("tickByTickAllLast " + "i = " + i + ", i1 = " + i1 + ", l = " + l + ", v = " + v + ", l1 = " + l1 + ", tickAttribLast = " + tickAttribLast + ", s = " + s + ", s1 = " + s1);
+//	}
+
+//	@Override
+//	public void tickByTickBidAsk(int i, long l, double v, double v1, long l1, long l2, TickAttribBidAsk tickAttribBidAsk) {
+//		log.debug("tickByTickBidAsk " + "i = " + i + ", l = " + l + ", v = " + v + ", v1 = " + v1 + ", l1 = " + l1 + ", l2 = " + l2 + ", tickAttribBidAsk = " + tickAttribBidAsk);
+//	}
+//
+//	@Override
+//    public void tickByTickAllLast(int reqId, int tickType, long time, double price, int size, TickAttribLast tickAttribLast,
+//            String exchange, String specialConditions) {
+//        // TODO Auto-generated method stub
+//    }
+//
+//    @Override
+//    public void tickByTickBidAsk(int reqId, long time, double bidPrice, double askPrice, int bidSize, int askSize,
+//            TickAttribBidAsk tickAttribBidAsk) {
+//        // TODO Auto-generated method stub
+//    }
 
     @Override
     public void tickByTickMidPoint(int reqId, long time, double midPoint) {
-        // TODO Auto-generated method stub
-    }
+		log.debug("IBWrapper.tickByTickMidPoint " + "reqId = " + reqId + ", time = " + time + ", midPoint = " + midPoint);
+	}
 
     @Override
     public void orderBound(long orderId, int apiClientId, int apiOrderId) {
-        // TODO Auto-generated method stub
+		log.debug("IBWrapper.orderBound " + "orderId = " + orderId + ", apiClientId = " + apiClientId + ", apiOrderId = " + apiOrderId);
     }
 
     @Override
     public void completedOrder(Contract contract, Order order, OrderState orderState) {
-        // TODO Auto-generated method stub
+		log.debug("IBWrapper.completedOrder " + "contract = " + contract + ", order = " + order + ", orderState = " + orderState);
     }
 
     @Override
     public void completedOrdersEnd() {
-        // TODO Auto-generated method stub
+		log.debug("IBWrapper.completedOrdersEnd");
     }
 
-//	@Override
+	@Override
 	public void replaceFAEnd(int i, String s) {
 		log.debug("replaceFAEnd " + "i = " + i + ", s = " + s);
 	}
 
-//	@Override
+	@Override
 	public void wshMetaData(int i, String s) {
 		log.debug("wshMetaData " + "i = " + i + ", s = " + s);
 	}
 
-//	@Override
+	@Override
 	public void wshEventData(int i, String s) {
 		log.debug("wshEventData " + "i = " + i + ", s = " + s);
 	}
 
-	public EJavaSignal getSignal() {
-		return m_signal;
-	}
+//	public EJavaSignal getSignal() {
+//		return m_signal;
+//	}
 
 	public void patientlyConnect() throws ConnectionException {
 		long start = System.currentTimeMillis();

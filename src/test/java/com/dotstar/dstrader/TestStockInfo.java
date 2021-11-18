@@ -10,6 +10,7 @@ import com.dotstar.dstrader.portfolio.model.StockOrder;
 import com.dotstar.dstrader.portfolio.model.TickType;
 import com.dotstar.dstrader.portfolio.orders.SimpleRebalancingStock;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
+import com.ib.client.Decimal;
 import com.ib.client.Order;
 import org.testng.Assert;
 import org.testng.annotations.DataProvider;
@@ -100,7 +101,7 @@ public class TestStockInfo {
             return;
         }
         Assert.assertEquals(order.action().name(), action);
-        Assert.assertEquals(order.totalQuantity(), quantity);
+        Assert.assertEquals(order.totalQuantity(), Decimal.get(quantity));
 
         // test validate order
         Portfolio portfolio = new Portfolio();
