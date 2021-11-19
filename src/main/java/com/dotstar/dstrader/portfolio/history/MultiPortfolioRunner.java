@@ -24,18 +24,20 @@ import java.util.List;
 public class MultiPortfolioRunner {
     static Logger log = LogManager.getLogger("MultiPortfolioRunner");
     private List<PortfolioManager> portfolioManagers = new ArrayList<>();
-    private IBWrapper ib;
+    private IBWrapper ibWrapper;
 
-    public MultiPortfolioRunner(IBWrapper ib) {
-        this.ib = ib;
+    public MultiPortfolioRunner(IBWrapper ibWrapper) {
+        this.ibWrapper = ibWrapper;
     }
 
     public void addPortfolioFile(String fileName) throws ConfigurationException, IOException, MissingSymbolException, CannotCreateStockInfo {
-        portfolioManagers.add(new PortfolioManager(ib, fileName));
+        PortfolioManager portfolioManager = new PortfolioManager(ibWrapper);
+        portfolioManager.addPortfolio(fileName);
+        portfolioManagers.add(portfolioManager);
     }
 
     public void addPortfolio(Portfolio portfolio) throws MissingSymbolException, ConfigurationException, IOException, CannotCreateStockInfo {
-        portfolioManagers.add(new PortfolioManager(ib, true, portfolio));
+        portfolioManagers.add(new PortfolioManager(ibWrapper, portfolio));
     }
 
     @SneakyThrows
@@ -45,7 +47,7 @@ public class MultiPortfolioRunner {
         Exception ex = null;
         for (PortfolioManager portfolioManager : portfolioManagers) {
             log.debug("Simulating " + portfolioManager.getFileName());
-            portfolioManager.makeMain();
+//            portfolioManager.makeMain();
             try {
                 portfolioManager.getHistoryManager().simulatePeriod(startDate, endDate);
             } catch (Exception e) {

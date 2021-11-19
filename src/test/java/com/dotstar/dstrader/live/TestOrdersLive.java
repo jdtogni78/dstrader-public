@@ -1,6 +1,8 @@
-package com.dotstar.dstrader;
+package com.dotstar.dstrader.live;
 
 
+import com.dotstar.dstrader.IBWrapper;
+import com.dotstar.dstrader.standalone.TestUtils;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.model.Plan;
@@ -66,12 +68,12 @@ public class TestOrdersLive {
             NoPriceException, InterruptedException {
         Configurator.setRootLevel(Level.DEBUG);
         IBWrapper ibWrapper = new IBWrapper();
-        PortfolioManager pm = new PortfolioManager(ibWrapper);
-        Portfolio p = PortfolioManager.mainPortfolioManager().getPortfolio();
+        PortfolioManager pm = ibWrapper.getPortfolioManager();
+        Portfolio p = pm.getPortfolio();
 
         p.deleteAllStocks();
 
-        StockInfo stockInfo = TestUtils.createStockInfo(symbol, type);
+        StockInfo stockInfo = TestUtils.createStockInfo(pm, symbol, type);
         p.add(stockInfo);
 
         ibWrapper.port = ibWrapper.tws_live_port;

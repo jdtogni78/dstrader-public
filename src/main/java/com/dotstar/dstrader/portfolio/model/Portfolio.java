@@ -298,6 +298,15 @@ public class Portfolio extends PortfolioConfig {
         RunReport.log.info("### Report Finished");
     }
 
+    public synchronized void reportValue() {
+        RunReport.log.info("### Report Portfolio " + name);
+        RunReport.log.info("## Value");
+        RunReport.log.info("Cash," + currencyFormat.format(cashValue));
+        RunReport.log.info("Market Value," + currencyFormat.format(totalMarketValue));
+        stocks.forEach(StockInfo::reportCSV);
+        RunReport.log.info("### Report Finished");
+    }
+
     public void setGrossPositionValue(double value) {
         this.grossPositionValue = value;
     }

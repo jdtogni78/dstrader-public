@@ -1,5 +1,6 @@
-package com.dotstar.dstrader;
+package com.dotstar.dstrader.standalone;
 
+import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.portfolio.*;
 import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.model.*;
@@ -75,7 +76,7 @@ public class TestSimpleRebalanceStrategy {
     public void testRebalancePlan(Object[][] stocks, double totalMarketValue, double expectedTotalCost) {
         LocalDate dt = LocalDate.now().plusDays(-1);
         IBWrapper ibWrapper = new IBWrapper();
-        PortfolioManager pm = new PortfolioManager(ibWrapper);
+        PortfolioManager pm = ibWrapper.getPortfolioManager();
         Portfolio p = pm.getPortfolio();
         p.getRunState().setRebalancePeriod(10);
         p.getRunState().setLastRebalance(dt);
@@ -161,7 +162,7 @@ public class TestSimpleRebalanceStrategy {
     @Test(expectedExceptions = HasOpenOrderException.class, dataProvider = "openStatuses")
     public void testPlanExecutionHasOpenOrders(String status) throws Exception {
         IBWrapper ibWrapper = new IBWrapper();
-        PortfolioManager portfolioManager = new PortfolioManager(ibWrapper);
+        PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
         OrderStatusController osc = ibWrapper.getOrderStatusController();
         osc.orderStatus(1, status, 1,1,1,1,1,1,1,
                 null, 1);
@@ -239,7 +240,7 @@ public class TestSimpleRebalanceStrategy {
         LocalDateTime dt = today.plusDays(-1);
 
         IBWrapper ibWrapper = new IBWrapper();
-        PortfolioManager portfolioManager = new PortfolioManager(ibWrapper);
+        PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
         Portfolio portfolio = portfolioManager.getPortfolio();
 
         portfolio.getRunState().setProcessingDateTime(dt);

@@ -1,5 +1,7 @@
-package com.dotstar.dstrader;
+package com.dotstar.dstrader.standalone;
 
+import com.dotstar.dstrader.IBWrapper;
+import com.dotstar.dstrader.RunReport;
 import org.apache.logging.log4j.Logger;
 import org.testng.annotations.Test;
 

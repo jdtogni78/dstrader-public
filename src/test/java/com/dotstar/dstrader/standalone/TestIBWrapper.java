@@ -1,5 +1,6 @@
-package com.dotstar.dstrader;
+package com.dotstar.dstrader.standalone;
 
+import com.dotstar.dstrader.IBWrapper;
 import org.testng.annotations.Test;
 
 @Test

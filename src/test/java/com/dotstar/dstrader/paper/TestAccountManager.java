@@ -1,5 +1,6 @@
-package com.dotstar.dstrader;
+package com.dotstar.dstrader.paper;
 
+import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.portfolio.AccountManager;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.exceptions.NoAccountException;
@@ -9,6 +10,7 @@ import com.dotstar.dstrader.portfolio.orders.OrderStatusController;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.model.RunnableWithException;
 import org.testng.Assert;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import java.io.IOException;
@@ -48,28 +50,34 @@ public class TestAccountManager {
     @Test(enabled = false)
     public void testUpdateAccountList() throws RunnableException, NoAccountException {
         IBWrapper ib = new IBWrapper();
-        PortfolioManager portfolioManager = new PortfolioManager(ib);
+        PortfolioManager portfolioManager = ib.getPortfolioManager();
         portfolioManager.accountManager().accountListTimeout = 2*1000; // TODO create setter & restore
         ib.reconnect();
         portfolioManager.accountManager().updateAccountList();
         Assert.assertNotNull(portfolioManager.accountManager().getAccount());
     }
 
-    @Test(enabled = false)
-    public void testUpdateCurrentAccount() throws RunnableException, NoAccountException {
-        IBWrapper ib = new IBWrapper();
-        PortfolioManager portfolioManager = new PortfolioManager(ib);
-        portfolioManager.getPortfolio().setAccountName("DU0000001");
+    @DataProvider(name="multiRuns")
+    public Object[][] dpMultiRuns() {
+        return new Object[][]{{1},{2},{3},{4},{5},{1},{2},{3},{4},{5},{1},{2},{3},{4},{5}};
+    }
 
-        ib.port = IBWrapper.ib_paper_port;
-        ib.connect();
+    @Test(dataProvider = "multiRuns")
+    public void testUpdateCurrentAccount(int test) throws RunnableException, NoAccountException {
+        IBWrapper ibWrapper = new IBWrapper();
+        PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
+        portfolioManager.getPortfolio().setAccountName("DU0000001");
+//        portfolioManager.getPortfolio().setAccountName("U0000005");
+//        ibWrapper.port = IBWrapper.tws_live_port;
+        ibWrapper.connect();
 
         portfolioManager.accountManager().accountUpdateTimeout = 20*1000;// TODO create setter & restore
         portfolioManager.accountManager().updateCurrentAccount();
+        portfolioManager.getPortfolio().reportValue();
         Assert.assertTrue(portfolioManager.accountManager().isAccountComplete(), "isAccountComplete");
         System.out.println(portfolioManager.getPortfolio().jsonStocks());
 
-        ib.disconnect();
+        ibWrapper.disconnect();
     }
 
     public void testUniqueOrderUpdates() throws URISyntaxException, IOException {

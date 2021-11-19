@@ -1,6 +1,7 @@
-package com.dotstar.dstrader;
+package com.dotstar.dstrader.paper;
 
 //import ibcalpha.ibc.IbcGateway;
+import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.portfolio.exceptions.ConnectionException;
 import org.testng.Assert;
 import org.testng.annotations.BeforeMethod;

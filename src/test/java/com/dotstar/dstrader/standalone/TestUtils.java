@@ -1,8 +1,8 @@
-package com.dotstar.dstrader;
+package com.dotstar.dstrader.standalone;
 
+import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
-import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.model.StockOrder;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
@@ -56,14 +56,14 @@ public class TestUtils {
         return history;
     }
 
-    public static StockInfo createStockInfo(String symbol, String type) throws CannotCreateStockInfo {
+    public static StockInfo createStockInfo(PortfolioManager portfolioManager, String symbol, String type) throws CannotCreateStockInfo {
         StockInfo si = StockInfo.builder()
                 .symbol(symbol)
                 .type(Types.SecType.valueOf(type))
                 .build();
         si.afterLoad();
-        if (PortfolioManager.mainPortfolioManager()!=null) {
-            PortfolioManager.mainPortfolioManager().getPortfolio().add(si);
+        if (portfolioManager!=null) {
+            portfolioManager.getPortfolio().add(si);
         }
         return si;
     }
@@ -91,14 +91,14 @@ public class TestUtils {
     }
 
 
-    public static StockOrder createStockOrder(String symbol, int quantity) throws CannotCreateStockInfo {
-        StockInfo stockInfo = createStockInfo(symbol, "STK");
+    public static StockOrder createStockOrder(PortfolioManager portfolioManager, String symbol, int quantity) throws CannotCreateStockInfo {
+        StockInfo stockInfo = createStockInfo(portfolioManager, symbol, "STK");
         Order order = createOrder(quantity);
         return new StockOrder(stockInfo, order);
     }
 
-    public static StockOrder createStockOrder(String symbol, String type, int quantity) throws CannotCreateStockInfo {
-        StockInfo stockInfo = createStockInfo(symbol, type);
+    public static StockOrder createStockOrder(PortfolioManager portfolioManager, String symbol, String type, int quantity) throws CannotCreateStockInfo {
+        StockInfo stockInfo = createStockInfo(portfolioManager, symbol, type);
         Order order = createOrder(quantity);
         return new StockOrder(stockInfo, order);
     }

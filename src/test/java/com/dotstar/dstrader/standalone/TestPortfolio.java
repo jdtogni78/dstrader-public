@@ -1,5 +1,6 @@
-package com.dotstar.dstrader;
+package com.dotstar.dstrader.standalone;
 
+import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
@@ -123,20 +124,10 @@ public class TestPortfolio {
         Assert.assertEquals(portfolio.getCashTarget(), 0.6);
     }
 
-    //TODO restore this
-//    public void testGrowthPortfolio() throws Exception {
-//        PortfolioManager portfolioManager = new PortfolioManager("portfolios/portfolio_growth_simple.json");
-//        IBWrapper.reconnect();
-//        portfolioManager.getHistoryManager().findEarliestTrade();
-//        portfolioManager.getPortfolio().getStocks().forEach(stockInfo -> {
-//            Assert.assertNotNull(stockInfo.getHeadTimestamp(), "no head timestamp for " + stockInfo.getSymbol());
-//        });
-//
-//    }
-
     public void testStateFiles() throws Exception {
         IBWrapper ibWrapper = new IBWrapper();
-        PortfolioManager portfolioManager1 = new PortfolioManager(ibWrapper, "portfolios/portfolio_growth_simple.json");
+        PortfolioManager portfolioManager1 = ibWrapper.getPortfolioManager();
+        portfolioManager1.addPortfolio("portfolios/portfolio_growth_simple.json");
         String fileName = "testStateFiles.state";
         RunState runState = portfolioManager1.getPortfolio().getRunState();
 
@@ -150,7 +141,8 @@ public class TestPortfolio {
 
         portfolioManager1.exportState(fileName);
 
-        PortfolioManager portfolioManager2 = new PortfolioManager(ibWrapper, "portfolios/portfolio_growth_simple.json");
+        PortfolioManager portfolioManager2 = new PortfolioManager(ibWrapper);
+        portfolioManager2.addPortfolio("portfolios/portfolio_growth_simple.json");
         portfolioManager2.restoreState(fileName);
         RunState runState2 = portfolioManager2.getPortfolio().getRunState();
         runState2.calculateNextUpdate();
@@ -163,8 +155,8 @@ public class TestPortfolio {
 
     public void testSomethigIsWrong() throws CannotCreateStockInfo, NoPortfolioException {
         boolean ret;
-
-        Portfolio p = new Portfolio();
+        PortfolioManager portfolioManager = new PortfolioManager(null);
+        Portfolio p = portfolioManager.getPortfolio();
         RunState runState = p.getRunState();
 
         LocalDateTime nowDT = LocalDateTime.now();
@@ -202,7 +194,7 @@ public class TestPortfolio {
         // lets reset
         p.setCashTarget(0.9);
         p.setCashValue(900);
-        StockInfo stockInfo = TestUtils.createStockInfo("IAU", "STK");
+        StockInfo stockInfo = TestUtils.createStockInfo(portfolioManager, "IAU", "STK");
         stockInfo.setPosition(10);
         stockInfo.setPrice(10);
         stockInfo.setTargetShare(0.1);
@@ -260,9 +252,10 @@ public class TestPortfolio {
     }
 
     private void createTestCompleteness(double cash, double stockValue, double gross, double net) throws Exception {
-        Portfolio p = new Portfolio();
+        PortfolioManager portfolioManager = new PortfolioManager(null);
+        Portfolio p = portfolioManager.getPortfolio();
         p.setCashValue(cash);
-        StockInfo si = TestUtils.createStockInfo("IAU", "STK");
+        StockInfo si = TestUtils.createStockInfo(portfolioManager, "IAU", "STK");
         si.setPosition(1);
         si.setPrice(stockValue);
         p.add(si);

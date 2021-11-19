@@ -1,6 +1,7 @@
-package com.dotstar.dstrader;
+package com.dotstar.dstrader.paper;
 
-import com.dotstar.dstrader.portfolio.PortfolioManager;
+import com.dotstar.dstrader.IBWrapper;
+import com.dotstar.dstrader.standalone.TestUtils;
 import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.model.Plan;
 import com.dotstar.dstrader.portfolio.model.StockOrder;
@@ -25,12 +26,11 @@ public class TestOrderStatus {
 
     @Test(expectedExceptions = Exception.class)
     public void testOrderPending() throws Exception {
-        PortfolioManager pm = new PortfolioManager(ibWrapper);
-        ibWrapper.port = 4002;
+        ibWrapper.port = IBWrapper.ib_paper_port;
         ibWrapper.connect();
         ibWrapper.mainClient().reqGlobalCancel();
         IBOrderExecutor executor = new IBOrderExecutor(ibWrapper);
-        StockOrder stockOrder = TestUtils.createStockOrder("SPXL", 1);
+        StockOrder stockOrder = TestUtils.createStockOrder(ibWrapper.getPortfolioManager(), "SPXL", 1);
         executor.placeOrder(stockOrder);
         OrderStatusController osc = ibWrapper.getOrderStatusController();
         osc.setOrderExecutionTimeout(3*1000);
@@ -45,7 +45,6 @@ public class TestOrderStatus {
     }
 
     public void testPlanFilled() throws Exception {
-        new PortfolioManager(ibWrapper);
         ibWrapper.reconnect();
         ibWrapper.mainClient().reqGlobalCancel();
         OrderStatusController osc = ibWrapper.getOrderStatusController();
@@ -53,7 +52,7 @@ public class TestOrderStatus {
         osc.updateOpenOrders();
 
         IBOrderExecutor executor = new IBOrderExecutor(ibWrapper);
-        StockOrder stockOrder = TestUtils.createStockOrder("SPY", 1);
+        StockOrder stockOrder = TestUtils.createStockOrder(ibWrapper.getPortfolioManager(), "SPY", 1);
         executor.placeOrder(stockOrder);
 
         Plan plan = new Plan();

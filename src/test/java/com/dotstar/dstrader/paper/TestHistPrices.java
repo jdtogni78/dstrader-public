@@ -1,5 +1,6 @@
-package com.dotstar.dstrader;
+package com.dotstar.dstrader.paper;
 
+import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.history.HistoryManager;
 import com.dotstar.dstrader.portfolio.history.PriceCache;
@@ -73,14 +74,7 @@ public class TestHistPrices {
     }
 
     public void histPricesPaper(IBWrapper ibWrapper, String symbol, String type, String start, String end, int historySize) throws Exception {
-        PortfolioManager portfolioManager = null;
-        try {
-            portfolioManager = new PortfolioManager(ibWrapper);
-        } catch (Exception e) {
-            e.printStackTrace();
-            Assert.fail();
-        }
-
+        PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
         ibWrapper.connect();
         Assert.assertTrue(ibWrapper.mainClient().isConnected(), "Is connected");
         System.out.println("Connected");

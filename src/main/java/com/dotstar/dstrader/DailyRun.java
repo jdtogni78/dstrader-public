@@ -70,9 +70,10 @@ public class DailyRun {
         try {
             String body = PortfolioUtils.loadFromFile("logs/run_report.log");
             String[] files = new String[] {"logs/dstrader.log", "logs/tws.log"};
+            PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
             SendMail.sendMail(new String[]{"redacted2@users.noreply"},
                     "[DSTrader][" + runtime + "] Daily Run - " + status + " - " +
-                            PortfolioManager.mainPortfolioManager().getPortfolio().getName() + " - " +
+                            portfolioManager.getPortfolio().getName() + " - " +
                             PortfolioUtils.dateTimeDashFormatter.format(LocalDateTime.now()),
                     body, files);
         } catch (MessagingException | IOException e) {
@@ -86,7 +87,8 @@ public class DailyRun {
                                      String afterCSVFileName, String afterJsonFileName, boolean validateHours)
             throws Exception {
 
-        PortfolioManager portfolioManager = new PortfolioManager(ibWrapper, fileName);
+        PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
+        portfolioManager.addPortfolio(fileName);
         try {
             portfolioManager.restoreState(stateFileName);
         } catch (Exception e) {

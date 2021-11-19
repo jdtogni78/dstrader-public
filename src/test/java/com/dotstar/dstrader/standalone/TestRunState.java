@@ -1,4 +1,4 @@
-package com.dotstar.dstrader;
+package com.dotstar.dstrader.standalone;
 
 import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
 import com.dotstar.dstrader.portfolio.exceptions.ConfigurationException;

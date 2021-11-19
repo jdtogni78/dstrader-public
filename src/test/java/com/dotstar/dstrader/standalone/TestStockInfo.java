@@ -1,5 +1,6 @@
-package com.dotstar.dstrader;
+package com.dotstar.dstrader.standalone;
 
+import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
 import com.dotstar.dstrader.portfolio.exceptions.InsufficientCashException;
 import com.dotstar.dstrader.portfolio.exceptions.InvalidOrderActionException;
@@ -180,7 +181,8 @@ public class TestStockInfo {
     }
 
     public void testFundVSStockOrderCalculation() throws CannotCreateStockInfo {
-        StockInfo stock = TestUtils.createStockInfo("SOXL", "STK");
+        PortfolioManager portfolioManager = new PortfolioManager(null);
+        StockInfo stock = TestUtils.createStockInfo(portfolioManager, "SOXL", "STK");
         double price = 10.0;
         stock.setPrice(price);
         double targetShare = 0.100005; // allows testing rounding
@@ -193,7 +195,7 @@ public class TestStockInfo {
         Assert.assertEquals(sos.getCost(), 100.0);
         Assert.assertEquals(sos.getQuantity(), price);
 
-        StockInfo fund  = TestUtils.createStockInfo("FTBFX", "FUND");
+        StockInfo fund  = TestUtils.createStockInfo(portfolioManager, "FTBFX", "FUND");
         fund.setPrice(price);
         fund.setTargetShare(targetShare);
         Order of = SimpleRebalancingStock.rebalance(fund, totalMarketValue);

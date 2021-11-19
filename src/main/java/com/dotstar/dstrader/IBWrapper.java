@@ -18,9 +18,9 @@ import java.util.Map.Entry;
 
 
 public class IBWrapper implements EWrapper {
-	public int port = 4002;
 	public static final int ib_paper_port = 4002;
 	public static final int tws_live_port = 7497;
+	public int port = ib_paper_port;
 
     public static Logger log = LogManager.getLogger("IBWrapper");
 
@@ -39,9 +39,14 @@ public class IBWrapper implements EWrapper {
 	private int patienceStep = 1000;
 	private OrderStatusController orderStatusController = new OrderStatusController(this);
 	private int clientId;
+	private PortfolioManager portfolioManager;
+	private boolean shouldDisconnect = false;
 
 	public OrderStatusController getOrderStatusController() {
 		return orderStatusController;
+	}
+	public PortfolioManager getPortfolioManager() {
+		return portfolioManager;
 	}
 
 	public EClient mainClient() {
@@ -73,6 +78,7 @@ public class IBWrapper implements EWrapper {
 
 	private static int lastId=1;
 	public IBWrapper() {
+		this.portfolioManager = new PortfolioManager(this);
 		this.clientId = lastId++;
 		attachDisconnectHook(this);
 		wrapper = this;
@@ -83,6 +89,7 @@ public class IBWrapper implements EWrapper {
 	}
 
 	public void connect() {
+		shouldDisconnect = false;
 //		String host = System.getProperty("jts.host");
 		String host = "127.0.0.1";
 		host = host != null ? host : "";
@@ -92,7 +99,11 @@ public class IBWrapper implements EWrapper {
         final EReader reader = new EReader(m_client, m_signal);
         
         reader.start();
-       
+		try {
+			Thread.sleep(30);
+		} catch (InterruptedException e) {
+			e.printStackTrace();
+		}
 		new Thread(() -> {
             while (m_client.isConnected()) {
                 m_signal.waitForSignal();
@@ -106,7 +117,15 @@ public class IBWrapper implements EWrapper {
 	}
 
 	public void disconnect() {
-		m_client.eDisconnect();
+		shouldDisconnect = true;
+		client().eDisconnect();
+		while (client().isConnected()) {
+			try {
+				Thread.sleep(100);
+			} catch (InterruptedException e) {
+				e.printStackTrace();
+			}
+		}
 	}
 
 	/* ***************************************************************
@@ -126,6 +145,7 @@ public class IBWrapper implements EWrapper {
 					case "Connection reset", "Socket closed":
 						RunReport.runError(e);
 						log.error(e);
+						reconnectIfNeeded();
 						break;
 				}
 			} else {
@@ -133,6 +153,13 @@ public class IBWrapper implements EWrapper {
 			}
 		} else {
 			RunReport.runError("NULL Error");
+		}
+	}
+
+	private void reconnectIfNeeded() {
+		log.debug("Reconnecting? " + (!shouldDisconnect));
+		if (!shouldDisconnect) {
+			reconnect();
 		}
 	}
 
@@ -176,6 +203,7 @@ public class IBWrapper implements EWrapper {
 
 	public void connectionClosed() {
 		log.debug("--------------------- CLOSED ---------------------");
+		reconnectIfNeeded();
 	}	
 
 	/* ***************************************************************
@@ -188,7 +216,7 @@ public class IBWrapper implements EWrapper {
 				", field = " + field +
 				", price = " + price +
 				", attribs = " + attribs);
-		PortfolioManager.mainPortfolioManager().priceUpdateManager().tickPrice(tickerId, field, price);
+		portfolioManager.priceUpdateManager().tickPrice(tickerId, field, price);
 	}
 
 	@Override
@@ -227,7 +255,7 @@ public class IBWrapper implements EWrapper {
 
 	public void tickSnapshotEnd(int tickerId) {
 		log.debug("IBWrapper.tickSnapshotEnd " + "tickerId = " + tickerId);
-		PortfolioManager.mainPortfolioManager().priceUpdateManager().tickSnapshotEnd(tickerId);
+		portfolioManager.priceUpdateManager().tickSnapshotEnd(tickerId);
 	}	
 
 //	public void tickOptionComputation(int tickerId, int field, double impliedVol,
@@ -263,7 +291,6 @@ public class IBWrapper implements EWrapper {
 	}
 
 	public void openOrder(int orderId, Contract contract, Order order, OrderState orderState) {
-		trace("openOrder");
 		log.debug("openOrder orderId = " + orderId +
 				", contract = " + PortfolioUtils.contractString(contract) +
 				", order = " + order +
@@ -277,18 +304,16 @@ public class IBWrapper implements EWrapper {
 	}
 
 	public void updateAccountValue(String key, String value, String currency, String accountName) {
-		trace("updateAccountValue");
 		log.debug("updateAccountValue key = " + key +
 				", value = " + value +
 				", currency = " + currency +
 				", accountName = " + accountName);
-		PortfolioManager.mainPortfolioManager().accountManager().updateAccountValue(key, value, currency, accountName);
+		portfolioManager.accountManager().updateAccountValue(key, value, currency, accountName);
 	}
 
 	@Override
 	public void updatePortfolio(Contract contract, Decimal position, double marketPrice, double marketValue,
 			double averageCost, double unrealizedPNL, double realizedPNL, String accountName) {
-		trace("updatePortfolio");
 		log.debug("updatePortfolio contract = " + PortfolioUtils.contractString(contract) +
 				", position = " + position +
 				", marketPrice = " + marketPrice +
@@ -297,24 +322,21 @@ public class IBWrapper implements EWrapper {
 				", unrealizedPNL = " + unrealizedPNL +
 				", realizedPNL = " + realizedPNL +
 				", accountName = " + accountName);
-		PortfolioManager.mainPortfolioManager().accountManager().updatePortfolio(contract, position.value().doubleValue(), marketPrice, marketValue, averageCost,
+		portfolioManager.accountManager().updatePortfolio(contract, position.value().doubleValue(), marketPrice, marketValue, averageCost,
 				unrealizedPNL, realizedPNL, accountName);
 	}
 
 	public void updateAccountTime(String timeStamp) {
-		trace("updateAccountTime");
 		log.debug("updateAccountTime " + "timeStamp = " + timeStamp);
-		PortfolioManager.mainPortfolioManager().accountManager().updateAccountTime(timeStamp);
+		portfolioManager.accountManager().updateAccountTime(timeStamp);
 	}
 
 	public void accountDownloadEnd(String accountName) {
-		trace("accountDownloadEnd");
 		log.debug("accountDownloadEnd " + "accountName = " + accountName);
-		PortfolioManager.mainPortfolioManager().accountManager().accountDownloadEnd(accountName);
+		portfolioManager.accountManager().accountDownloadEnd(accountName);
 	}
 
 	public void nextValidId(int orderId) {
-		trace("nextValidId");
 		log.debug("nextValidId " + "orderId = " + orderId);
 		IBOrderExecutor.nextValidId(orderId);
 	}
@@ -374,7 +396,7 @@ public class IBWrapper implements EWrapper {
 
 	public void managedAccounts(String accountsList) {
 		trace("managedAccounts");
-		PortfolioManager.mainPortfolioManager().accountManager().managedAccounts(accountsList);
+		portfolioManager.accountManager().managedAccounts(accountsList);
 	}
 
 	public void receiveFA(int faDataType, String xml) {
@@ -386,7 +408,7 @@ public class IBWrapper implements EWrapper {
 		log.debug("historicalData " +
 				"reqId = " + reqId +
 				", bar = " + bar);
-		PortfolioManager.mainPortfolioManager().getHistoryManager().historicalData(reqId, bar);
+		portfolioManager.getHistoryManager().historicalData(reqId, bar);
 	}
 
 	public void scannerParameters(String xml) {
@@ -560,7 +582,7 @@ public class IBWrapper implements EWrapper {
 				"reqId = " + reqId +
 				", startDateStr = " + startDateStr +
 				", endDateStr = " + endDateStr);
-		PortfolioManager.mainPortfolioManager().getHistoryManager().historicalDataEnd(reqId, startDateStr, endDateStr);
+		portfolioManager.getHistoryManager().historicalDataEnd(reqId, startDateStr, endDateStr);
 	}
 
 	@Override
@@ -605,7 +627,7 @@ public class IBWrapper implements EWrapper {
 
 	@Override
 	public void headTimestamp(int reqId, String headTimestamp) {
-		PortfolioManager.mainPortfolioManager().getHistoryManager().headTimestamp(reqId, headTimestamp);
+		portfolioManager.getHistoryManager().headTimestamp(reqId, headTimestamp);
 	}
 
 	@Override
@@ -618,7 +640,7 @@ public class IBWrapper implements EWrapper {
 		log.debug("historicalDataUpdate " +
 				"reqId = " + reqId +
 				", bar = " + bar);
-        PortfolioManager.mainPortfolioManager().getHistoryManager().historicalDataUpdate(reqId, bar);
+        portfolioManager.getHistoryManager().historicalDataUpdate(reqId, bar);
     }
 
     @Override
@@ -756,5 +778,9 @@ public class IBWrapper implements EWrapper {
 		if (!mainClient().isConnected()) {
 			connect();
 		}
+	}
+
+	public void setPortfolioManager(PortfolioManager portfolioManager) {
+		this.portfolioManager = portfolioManager;
 	}
 }

@@ -19,7 +19,7 @@ import java.io.IOException;
 public class PortfolioManager {
     static Logger log = LogManager.getLogger("PortfolioManager");
 
-    private static PortfolioManager main;
+//    private static PortfolioManager main;
     private final IBWrapper ibWrapper;
     private Portfolio portfolio;
 
@@ -28,14 +28,11 @@ public class PortfolioManager {
     private transient final SimpleRebalanceStrategy simpleRebalanceStrategy;
     private transient final HistoryManager historyManager;
 
-    private String fileName;
+    private final String fileName;
 
-    public PortfolioManager(IBWrapper ibWrapper, boolean isMain, Portfolio portfolio) {
-        if (main == null || isMain) {
-            main = this;
-        }
-
+    public PortfolioManager(IBWrapper ibWrapper, Portfolio portfolio) {
         this.ibWrapper = ibWrapper;
+        this.ibWrapper.setPortfolioManager(this);
         this.portfolio = portfolio;
         fileName = portfolio.getName();
         priceUpdateManager = new PriceUpdateManager(ibWrapper, portfolio);
@@ -44,21 +41,12 @@ public class PortfolioManager {
         historyManager = new HistoryManager(this);
     }
 
-    public PortfolioManager(IBWrapper ibWrapper, String fileName) throws ConfigurationException, IOException, MissingSymbolException, CannotCreateStockInfo {
-        this(ibWrapper, true, Portfolio.createPortfolio(fileName));
-        this.fileName = fileName;
-    }
-
     public PortfolioManager(IBWrapper ibWrapper) {
-        this(ibWrapper, true, new Portfolio());
+        this(ibWrapper, new Portfolio());
     }
 
-    public void makeMain() {
-        main = this;
-    }
-
-    public static PortfolioManager mainPortfolioManager() {
-        return main;
+    public void addPortfolio(String fileName) throws ConfigurationException, IOException, MissingSymbolException, CannotCreateStockInfo {
+        portfolio = Portfolio.createPortfolio(fileName);
     }
 
     public PriceUpdateManager priceUpdateManager() {
@@ -107,4 +95,5 @@ public class PortfolioManager {
     public IBWrapper getIBWrapper() {
         return ibWrapper;
     }
+
 }

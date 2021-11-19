@@ -1,4 +1,4 @@
-package com.dotstar.dstrader;
+package com.dotstar.dstrader.standalone;
 
 import com.dotstar.dstrader.portfolio.history.PriceCache;
 import com.ib.client.Bar;

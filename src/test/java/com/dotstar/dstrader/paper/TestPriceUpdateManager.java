@@ -1,5 +1,7 @@
-package com.dotstar.dstrader;
+package com.dotstar.dstrader.paper;
 
+import com.dotstar.dstrader.IBWrapper;
+import com.dotstar.dstrader.standalone.TestUtils;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
 import com.dotstar.dstrader.portfolio.exceptions.ConnectionException;
@@ -19,7 +21,7 @@ public class TestPriceUpdateManager {
 
     public TestPriceUpdateManager() {
         ibWrapper = new IBWrapper();
-        portfolioManager = new PortfolioManager(ibWrapper);
+        portfolioManager = ibWrapper.getPortfolioManager();
     }
 
     @DataProvider(name="noPrices")
@@ -61,7 +63,7 @@ public class TestPriceUpdateManager {
 
     private void updateMissingPrices(String symbol, String type, boolean expected)
             throws CannotCreateStockInfo, ConnectionException {
-        StockInfo si = TestUtils.createStockInfo(symbol, type);
+        StockInfo si = TestUtils.createStockInfo(portfolioManager, symbol, type);
 
         System.out.println(portfolioManager.getPortfolio().jsonStocks());
 

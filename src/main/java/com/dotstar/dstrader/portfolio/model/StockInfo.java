@@ -252,6 +252,10 @@ public class StockInfo {
         RunReport.log.info(stringBuilder);
     }
 
+    public void reportCSV() {
+        RunReport.log.info(symbol + "," + currencyFormat.format(getMarketValue()));
+    }
+
     public void addPriceInfo(int field, double price) {
         priceInfo.put(field, price);
     }

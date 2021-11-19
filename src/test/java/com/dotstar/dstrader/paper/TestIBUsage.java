@@ -1,7 +1,7 @@
-package com.dotstar.ib;
+package com.dotstar.dstrader.paper;
 
 import com.dotstar.dstrader.IBWrapper;
-import com.dotstar.dstrader.TestUtils;
+import com.dotstar.dstrader.standalone.TestUtils;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
 import com.dotstar.dstrader.portfolio.history.PriceCache;
@@ -29,7 +29,7 @@ public class TestIBUsage {
     public void setup() {
         try {
             ibWrapper = new IBWrapper();
-            portfolioManager = new PortfolioManager(ibWrapper);
+            portfolioManager = ibWrapper.getPortfolioManager();
         } catch (Exception e) {
             e.printStackTrace();
             Assert.fail();
@@ -65,7 +65,7 @@ public class TestIBUsage {
 
     @Test(dataProvider = "prices", enabled = false)
     public void testHeadTimestamp(String symbol, String type) throws Exception {
-        StockInfo stockInfo = TestUtils.createStockInfo(symbol, type);
+        StockInfo stockInfo = TestUtils.createStockInfo(portfolioManager, symbol, type);
         Assert.assertNull(stockInfo.getHeadTimestamp());
         portfolioManager.getHistoryManager().findEarliestTrade();
         log.info(stockInfo.getHeadTimestamp());
@@ -103,8 +103,8 @@ public class TestIBUsage {
     @Test(dataProvider = "prices2018")
     public void testHistoricalData2018(String symbol, String type, int days) {
         try {
-            portfolioManager = new PortfolioManager(ibWrapper);
-            TestUtils.createStockInfo(symbol, type);
+            portfolioManager = ibWrapper.getPortfolioManager();
+            TestUtils.createStockInfo(portfolioManager, symbol, type);
 //            portfolioManager.makeMain();
             LocalDateTime when = LocalDate.parse("2018-10-30").atTime(10,0);
             portfolioManager.getHistoryManager().fetchHistory(when, 5);
