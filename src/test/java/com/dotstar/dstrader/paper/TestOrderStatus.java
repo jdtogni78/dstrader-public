@@ -17,17 +17,13 @@ import java.time.LocalDateTime;
 
 @Test
 public class TestOrderStatus {
-    private IBWrapper ibWrapper;
 
-    @BeforeMethod
-    public void setup() {
-        ibWrapper = new IBWrapper();
-    }
-
-    @Test(expectedExceptions = Exception.class)
-    public void testOrderPending() throws Exception {
-        ibWrapper.port = IBWrapper.ib_paper_port;
+    @Test(expectedExceptions = SkipException.class)
+    public void testOrderFilled() throws Exception {
+        IBWrapper ibWrapper = new IBWrapper();
         ibWrapper.connect();
+        Assert.assertTrue(ibWrapper.mainClient().isConnected(), "Is connected");
+
         ibWrapper.mainClient().reqGlobalCancel();
         IBOrderExecutor executor = new IBOrderExecutor(ibWrapper);
         StockOrder stockOrder = TestUtils.createStockOrder(ibWrapper.getPortfolioManager(), "SPXL", 1);
@@ -40,12 +36,17 @@ public class TestOrderStatus {
         } catch (MarketIsClosedException e) {
             e.printStackTrace();
             ibWrapper.mainClient().reqGlobalCancel();
+            ibWrapper.disconnect();
             throw new SkipException("CANNOT TEST ORDER OUT OF TRADING HOURS");
         }
+        ibWrapper.disconnect();
     }
 
     public void testPlanFilled() throws Exception {
-        ibWrapper.reconnect();
+        IBWrapper ibWrapper = new IBWrapper();
+        ibWrapper.connect();
+        Assert.assertTrue(ibWrapper.mainClient().isConnected(), "Is connected");
+
         ibWrapper.mainClient().reqGlobalCancel();
         OrderStatusController osc = ibWrapper.getOrderStatusController();
 
@@ -63,10 +64,7 @@ public class TestOrderStatus {
                 1, 1, 1, 1, 1,1,1,null,1);
         osc.waitForPlanOrderStatus(plan, OrderStatus.Filled);
         ibWrapper.mainClient().reqGlobalCancel();
+        ibWrapper.disconnect();
     }
 
-    // no exception
-    public void testOrderReportNullPlan() {
-        ibWrapper.getOrderStatusController().report(null);
-    }
 }

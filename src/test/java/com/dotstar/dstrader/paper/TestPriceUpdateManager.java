@@ -8,6 +8,7 @@ import com.dotstar.dstrader.portfolio.exceptions.ConnectionException;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import org.testng.Assert;
+import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
@@ -15,13 +16,9 @@ import java.util.stream.Collectors;
 
 @Test
 public class TestPriceUpdateManager {
-    private final IBWrapper ibWrapper;
-    private final PortfolioManager portfolioManager;
     private int timeout = 5*1000;
 
     public TestPriceUpdateManager() {
-        ibWrapper = new IBWrapper();
-        portfolioManager = ibWrapper.getPortfolioManager();
     }
 
     @DataProvider(name="noPrices")
@@ -32,7 +29,7 @@ public class TestPriceUpdateManager {
     }
     @Test(dataProvider = "noPrices")
     public void testFailedPrices(String symbol, String type) throws CannotCreateStockInfo, ConnectionException {
-        updateMissingPrices(symbol, type, false);
+        updateMissingPrices(symbol, type, false).disconnect();
     }
 
     @DataProvider(name="prices")
@@ -54,15 +51,17 @@ public class TestPriceUpdateManager {
                 {"LTC", "CRYPTO"},
         };
     }
-    @Test(dataProvider = "prices", enabled = false) // TODO need to move away from singletons
+    @Test(dataProvider = "prices") // TODO need to move away from singletons
     public void testPrices(String symbol, String type) throws Exception {
-        updateMissingPrices(symbol, type, true);
-        portfolioManager.getHistoryManager().findEarliestTrade();
+        IBWrapper ibWrapper = updateMissingPrices(symbol, type, true);
+        ibWrapper.getPortfolioManager().getHistoryManager().findEarliestTrade();
+        ibWrapper.disconnect();
     }
 
-
-    private void updateMissingPrices(String symbol, String type, boolean expected)
+    private IBWrapper updateMissingPrices(String symbol, String type, boolean expected)
             throws CannotCreateStockInfo, ConnectionException {
+        IBWrapper ibWrapper = new IBWrapper();
+        PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
         StockInfo si = TestUtils.createStockInfo(portfolioManager, symbol, type);
 
         System.out.println(portfolioManager.getPortfolio().jsonStocks());
@@ -76,7 +75,7 @@ public class TestPriceUpdateManager {
 
                 portfolioManager.priceUpdateManager().startUpdateMissingPrices();
 
-                PortfolioUtils.waitResponse(() -> {return si.getPrice() > 0;}, timeout);
+                PortfolioUtils.waitResponse(() -> si.getPrice() > 0, timeout);
                 //Assert.assertEquals(portfolioManager.hasError(si.getId()), !expected);
             }
         }
@@ -85,6 +84,7 @@ public class TestPriceUpdateManager {
         System.out.println("si.getPriceInfo() = " + si.getPriceInfo().keySet().stream().map(String::valueOf).collect(Collectors.joining(",")));
         Assert.assertEquals(si.getPrice() > 0, expected, "has price");
         portfolioManager.getPortfolio().delete(si);
+        return ibWrapper;
     }
 
 }

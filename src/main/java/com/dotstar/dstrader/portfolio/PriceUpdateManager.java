@@ -31,7 +31,7 @@ public class PriceUpdateManager {
     public void startUpdateMissingPrices() throws ConnectionException {
         for (StockInfo stockInfo : portfolio.getStocks()) {
             if (stockInfo.getPrice() == 0) {
-                ib.validateConnection();
+                ib.reconnect();
                 RunReport.log.info("Requesting prices for " + stockInfo.getSymbol());
                 ib.mainClient().reqMktData(stockInfo.getId(), stockInfo.getContract(), "", true,
                         false, null);
@@ -110,4 +110,7 @@ public class PriceUpdateManager {
         return snapshotComplete.contains(tickerId);
     }
 
+    public void setPortfolio(Portfolio portfolio) {
+        this.portfolio = portfolio;
+    }
 }

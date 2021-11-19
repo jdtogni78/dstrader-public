@@ -3,7 +3,6 @@ package com.dotstar.dstrader.paper;
 import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.standalone.TestUtils;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
-import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
 import com.dotstar.dstrader.portfolio.history.PriceCache;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.orders.OrderStatusController;
@@ -11,34 +10,23 @@ import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.testng.Assert;
-import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-@Test(enabled = true)
+@Test()
 public class TestIBUsage {
     private static final Logger log = LogManager.getLogger("TestIBUsage");
 
-    PortfolioManager portfolioManager;
-    private IBWrapper ibWrapper;
-
-    @BeforeMethod
-    public void setup() {
-        try {
-            ibWrapper = new IBWrapper();
-            portfolioManager = ibWrapper.getPortfolioManager();
-        } catch (Exception e) {
-            e.printStackTrace();
-            Assert.fail();
-        }
-
-        ibWrapper.port = IBWrapper.tws_live_port;
+    private IBWrapper setup() {
+        IBWrapper ibWrapper = new IBWrapper();
+//        ibWrapper.port = IBWrapper.tws_live_port;
         ibWrapper.connect();
         Assert.assertTrue(ibWrapper.mainClient().isConnected(), "Is connected");
         System.out.println("Connected");
+        return ibWrapper;
     }
 
 
@@ -65,20 +53,13 @@ public class TestIBUsage {
 
     @Test(dataProvider = "prices", enabled = false)
     public void testHeadTimestamp(String symbol, String type) throws Exception {
+        IBWrapper ibWrapper = setup();
+        PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
         StockInfo stockInfo = TestUtils.createStockInfo(portfolioManager, symbol, type);
         Assert.assertNull(stockInfo.getHeadTimestamp());
         portfolioManager.getHistoryManager().findEarliestTrade();
         log.info(stockInfo.getHeadTimestamp());
         Assert.assertNotNull(stockInfo.getHeadTimestamp());
-    }
-
-    public void testDate () {
-        String d = "20181025  16:00:00";
-        LocalDate date = LocalDate.parse(d,PortfolioUtils.dateTimeFormatter);
-        System.out.println("date = " + date);
-
-        String d2 = "20181025";
-        LocalDate date2 = LocalDate.parse(d2, PortfolioUtils.dateNumbersOnlyFormatter);
     }
 
 
@@ -103,6 +84,8 @@ public class TestIBUsage {
     @Test(dataProvider = "prices2018")
     public void testHistoricalData2018(String symbol, String type, int days) {
         try {
+            IBWrapper ibWrapper = setup();
+            PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
             portfolioManager = ibWrapper.getPortfolioManager();
             TestUtils.createStockInfo(portfolioManager, symbol, type);
 //            portfolioManager.makeMain();
@@ -112,6 +95,7 @@ public class TestIBUsage {
             System.out.println(portfolioManager.getHistoryManager().jsonStringPriceCache());
             // we expect 4 as start was a tue, so no data for sat
             Assert.assertEquals(PriceCache.mainCache().getHistorySize(symbol, when, when.plusDays(5)), days);
+            ibWrapper.disconnect();
         } catch (Exception e) {
             e.printStackTrace();
             Assert.fail();
@@ -143,19 +127,15 @@ public class TestIBUsage {
 //        IBWrapper.mainClient().reqGlobalCancel();
 //    }
 
-    @Test(enabled = false)
-    public void testAccountUpdate() throws RunnableException {
-        // TEST GETTING REAL DATA
-        portfolioManager.accountManager().updateCurrentAccount();
-    }
-
     // TODO Fix
     public void testOrderStatus() {
         try {
+            IBWrapper ibWrapper = setup();
             OrderStatusController osc = ibWrapper.getOrderStatusController();
             osc.updateOpenOrders();
             System.out.println(PortfolioUtils.jsonString(osc.getOrderUpdates()));
             Assert.assertFalse(osc.hasOpenOrders(), "has open orders");
+            ibWrapper.disconnect();
         } catch (Exception e) {
             e.printStackTrace();
             Assert.fail("Exception as no updates");

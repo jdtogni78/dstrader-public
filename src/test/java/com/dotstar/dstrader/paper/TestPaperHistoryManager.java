@@ -34,5 +34,6 @@ public class TestPaperHistoryManager {
         hm.simulateRebalancePeriod(start, 2);
         PortfolioUtils.exportAsJSONToOut("history_test1.json", hm.getHistory());
         ibWrapper.mainClient().reqGlobalCancel();
+        ibWrapper.disconnect();
     }
 }

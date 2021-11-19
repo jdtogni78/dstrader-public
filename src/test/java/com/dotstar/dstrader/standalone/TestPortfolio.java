@@ -229,6 +229,7 @@ public class TestPortfolio {
         try {
             createTestCompleteness(cash, stockValue, gross, net);
         } catch (Exception e) {
+            System.out.println("e.getMessage() = " + e.getMessage());
             Assert.assertTrue(e.getMessage().startsWith(msg));
             throw e;
         }

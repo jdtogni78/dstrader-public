@@ -21,11 +21,11 @@ public class AccountManager {
     static Logger log = LogManager.getLogger("AccountManager");
 
     private List<String> accountsList;
-    private final Portfolio portfolio;
+    private Portfolio portfolio;
     private boolean accountComplete;
     private transient String accountUpdateTime;
     private int accountTimeUpdates;
-    private final int maxAccountTimeUpdates = 2;
+    private final int maxAccountTimeUpdates = 5;
     public int accountUpdateTimeout = 6*60*1000;
     public int accountListTimeout = 6*60*1000;
     private String zoneId = "America/Los_Angeles";
@@ -100,9 +100,9 @@ public class AccountManager {
 
     public synchronized void updatePortfolio(Contract contract, double position, double marketPrice, double marketValue,
                                              double averageCost, double unrealizedPNL, double realizedPNL, String accountName) {
-        log.debug("UpdatePortfolio. "+PortfolioUtils.contractString(contract)
-                +": Position: "+position+", MarketPrice: "+marketPrice+", MarketValue: "+marketValue+", AverageCost: "+averageCost
-                +", UnrealizedPNL: "+unrealizedPNL+", RealizedPNL: "+realizedPNL+", AccountName: "+accountName);
+//        log.debug("UpdatePortfolio. "+PortfolioUtils.contractString(contract)
+//                +": Position: "+position+", MarketPrice: "+marketPrice+", MarketValue: "+marketValue+", AverageCost: "+averageCost
+//                +", UnrealizedPNL: "+unrealizedPNL+", RealizedPNL: "+realizedPNL+", AccountName: "+accountName);
 
         if (!validateAccount(accountName)) {
             log.debug(">> Skip account " + accountName);
@@ -171,6 +171,7 @@ public class AccountManager {
             accountTimeUpdates--;
         }
         accountUpdateTime = timeStamp;
+        // Increased the max to avoid early end
         if (accountTimeUpdates == 0) {
             accountComplete = true;
             stopUpdateCurrentAccount(portfolio.getAccountName());
@@ -265,4 +266,7 @@ public class AccountManager {
         this.zoneId = zoneId;
     }
 
+    public void setPortfolio(Portfolio portfolio) {
+        this.portfolio = portfolio;
+    }
 }

@@ -147,8 +147,11 @@ public class OrderStatusController {
 //[Thread-3] DEBUG IBWrapper  - openOrder
 //    open order: orderId=4 action=BUY quantity=1.0 conid=756733 symbol=SPY secType=STK exchange=SMART currency=USD localSymbol=SPY tradingClass=SPY type=MKT lmtPrice=0.0 auxPrice=0.0
 //    TIF=DAY origin=0 clientId=1 parentId=0 permId=799559793 discretionaryAmt=0.0 triggerMethod=0 ocaType=3 account=DU0000001 clearingIntent=IB dontUseAutoPriceForHedge parentPermId=0 status=PreSubmitted
-
     public boolean waitForPlanOrderStatus(Plan plan, OrderStatus os) {
+        return waitForPlanOrderStatus(plan, new Object[]{os});
+    }
+
+    public boolean waitForPlanOrderStatus(Plan plan, Object[] os) {
         BooleanSupplier end = () -> allOrdersHaveStatus(plan, os);
         PortfolioUtils.waitResponse(end, orderExecutionTimeout);
 
@@ -178,10 +181,14 @@ public class OrderStatusController {
         return true;
     }
 
-    private boolean allOrdersHaveStatus(Plan plan, OrderStatus status) {
+    private boolean allOrdersHaveStatus(Plan plan, Object[] statuses) {
         boolean allFilled = true;
         for (StockOrder stockOrder : plan.getOrders()) {
-            allFilled &= orderHasStatus(stockOrder.order.orderId(), status);
+            boolean any = false;
+            for (Object status : statuses) {
+                any |= orderHasStatus(stockOrder.order.orderId(), (OrderStatus)status);
+            }
+            allFilled &= any;
         }
         return allFilled;
     }

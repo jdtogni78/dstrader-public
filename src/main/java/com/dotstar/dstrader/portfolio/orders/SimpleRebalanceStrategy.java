@@ -16,7 +16,7 @@ public class SimpleRebalanceStrategy {
 
     static Logger log = LogManager.getLogger("AdjustmentManager");
 
-    private final Portfolio portfolio;
+    private Portfolio portfolio;
     protected final OrderStatusController orderStatusController;
     protected OrderExecutor executor;
 
@@ -139,4 +139,7 @@ public class SimpleRebalanceStrategy {
         return ordersPlacedCount;
     }
 
+    public void setPortfolio(Portfolio portfolio) {
+        this.portfolio = portfolio;
+    }
 }

@@ -24,9 +24,6 @@ public class IBWrapper implements EWrapper {
 
     public static Logger log = LogManager.getLogger("IBWrapper");
 
-	private static final int MAX_MESSAGES = 1000000;
-	private final static SimpleDateFormat m_df = new SimpleDateFormat("HH:mm:ss"); 
-
 	// main client
 	private EJavaSignal m_signal = new EJavaSignal();
 	private EClientSocket m_client = new EClientSocket(this, m_signal);
@@ -52,13 +49,6 @@ public class IBWrapper implements EWrapper {
 	public EClient mainClient() {
 		return this.client();
 	}
-//	public IBWrapper this {
-//		if (wrapper == null) {
-//			wrapper = new IBWrapper();
-//			wrapper.connect();
-//		}
-//		return wrapper;
-//	}
 
 	public void validateConnection() throws ConnectionException {
 		if (!this.client().isConnected()) {
@@ -84,7 +74,7 @@ public class IBWrapper implements EWrapper {
 		wrapper = this;
 
 		// TODO: FISHY, sometimes it fails w message too long
-		//
+		// TODO: must be kept enabled for fractional transactions
 //		m_client.disableUseV100Plus();
 	}
 
@@ -93,7 +83,6 @@ public class IBWrapper implements EWrapper {
 //		String host = System.getProperty("jts.host");
 		String host = "127.0.0.1";
 		host = host != null ? host : "";
-//		m_client.eConnect(host, 7497, clientId);
 		m_client.eConnect(host, port, clientId);
 
         final EReader reader = new EReader(m_client, m_signal);

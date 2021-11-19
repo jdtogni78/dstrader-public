@@ -25,22 +25,20 @@ public class TestHistPrices {
     public Object[][] dpHistPricesPaper() {
         return new Object[][]{
                 //symb, datatype
-//                {"SPY", "STK",   "1993-01-29", "1993-07-01", 107},
-//                {"SPY", "STK",   "1993-07-01", "1994-01-01", 128},
                 {"SPY", "STK",   "1993-01-29", "1993-07-01", 106},
-                {"SPY", "STK",   "1993-07-01", "1994-01-01", 127},
-                {"TECL", "STK",  "2010-01-01", "2010-01-05",   2},
+//                {"SPY", "STK",   "1993-07-01", "1994-01-01", 127},
+//                {"TECL", "STK",  "2010-01-01", "2010-01-05",   2},
                 {"SPXL", "STK",  "2008-01-01", "2009-01-01",  38},
                 {"SOXL", "STK",  "2010-01-01", "2010-07-01",  79},
-                {"SOXL", "STK",  "2010-07-01", "2011-01-01", 127},
-                {"TECL", "STK",  "2008-01-01", "2009-01-01",  10},
-                {"IAU",  "STK",  "2005-01-01", "2005-07-01", 108},
+//                {"SOXL", "STK",  "2010-07-01", "2011-01-01", 127},
+//                {"TECL", "STK",  "2008-01-01", "2009-01-01",  10},
+//                {"IAU",  "STK",  "2005-01-01", "2005-07-01", 108},
                 {"IAU",  "STK",  "2005-07-01", "2006-01-01", 126},
                 {"FTBFX","FUND", "2003-01-01", "2004-01-01",  21},
                 {"BTC", "CRYPTO", "2021-11-15", "2021-11-17", 2},
-                {"ETH", "CRYPTO", "2021-11-15", "2021-11-17", 2},
-                {"LTC", "CRYPTO", "2021-11-15", "2021-11-17", 2},
-                {"BCH", "CRYPTO", "2021-11-15", "2021-11-17", 2}, // Your API version does not support fractional size rules. Please upgrade to a minimum version 163.
+//                {"ETH", "CRYPTO", "2021-11-15", "2021-11-17", 2},
+//                {"LTC", "CRYPTO", "2021-11-15", "2021-11-17", 2},
+//                {"BCH", "CRYPTO", "2021-11-15", "2021-11-17", 2}, // Your API version does not support fractional size rules. Please upgrade to a minimum version 163.
         };
     }
 
@@ -52,28 +50,7 @@ public class TestHistPrices {
         histPricesPaper(ibWrapper, symbol, type, start, end, historySize);
     }
 
-    @DataProvider(name="histPricesLive")
-    public Object[][] dpHistPricesLive() {
-        return new Object[][]{
-                //symb, datatype, NEED v100
-                {"FTBFX","FUND", "2003-01-01", "2004-01-01",  21},
-                {"BTC", "CRYPTO", "2021-11-15", "2021-11-17", 2},
-                {"ETH", "CRYPTO", "2021-11-15", "2021-11-17", 2},
-                {"LTC", "CRYPTO", "2021-11-15", "2021-11-17", 2},
-                {"BCH", "CRYPTO", "2021-11-15", "2021-11-17", 2}, // Your API version does not support fractional size rules. Please upgrade to a minimum version 163.
-//                {"IVV", "STK",  "2000-05-09", "2001-01-01", 156}, // No market data permissions for NYSE STK
-        };
-    }
-
-
-    @Test(dataProvider = "histPricesLive")
-    public void testHistPricesLive(String symbol, String type, String start, String end, int historySize) throws Exception {
-        IBWrapper ibWrapper = new IBWrapper();
-        ibWrapper.port = IBWrapper.tws_live_port;
-        histPricesPaper(ibWrapper, symbol, type, start, end, historySize);
-    }
-
-    public void histPricesPaper(IBWrapper ibWrapper, String symbol, String type, String start, String end, int historySize) throws Exception {
+    private void histPricesPaper(IBWrapper ibWrapper, String symbol, String type, String start, String end, int historySize) throws Exception {
         PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
         ibWrapper.connect();
         Assert.assertTrue(ibWrapper.mainClient().isConnected(), "Is connected");
@@ -95,6 +72,7 @@ public class TestHistPrices {
         int count = PriceCache.mainCache().getHistorySize(symbol, startDate, endDate);
         Assert.assertEquals(count, historySize);
 //        portfolioManager.getPortfolio().delete(stockInfo);
+        ibWrapper.disconnect();
     }
 
 }

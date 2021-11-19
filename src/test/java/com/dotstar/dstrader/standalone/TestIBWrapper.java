@@ -12,4 +12,11 @@ public class TestIBWrapper {
 
         // should only log on IBWrapper
     }
+
+    // no exception
+    public void testOrderReportNullPlan() {
+        IBWrapper ibWrapper = new IBWrapper();
+        ibWrapper.getOrderStatusController().report(null);
+    }
+
 }

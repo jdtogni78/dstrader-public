@@ -32,12 +32,16 @@ public class PortfolioManager {
 
     public PortfolioManager(IBWrapper ibWrapper, Portfolio portfolio) {
         this.ibWrapper = ibWrapper;
-        this.ibWrapper.setPortfolioManager(this);
+        if (ibWrapper != null) {
+            this.ibWrapper.setPortfolioManager(this);
+            simpleRebalanceStrategy = new SimpleRebalanceStrategy(ibWrapper, portfolio);
+        } else {
+            simpleRebalanceStrategy = null;
+        }
         this.portfolio = portfolio;
         fileName = portfolio.getName();
         priceUpdateManager = new PriceUpdateManager(ibWrapper, portfolio);
         accountManager = new AccountManager(ibWrapper, portfolio);
-        simpleRebalanceStrategy = new SimpleRebalanceStrategy(ibWrapper, portfolio);
         historyManager = new HistoryManager(this);
     }
 
@@ -47,6 +51,9 @@ public class PortfolioManager {
 
     public void addPortfolio(String fileName) throws ConfigurationException, IOException, MissingSymbolException, CannotCreateStockInfo {
         portfolio = Portfolio.createPortfolio(fileName);
+        priceUpdateManager.setPortfolio(portfolio);
+        accountManager.setPortfolio(portfolio);
+        simpleRebalanceStrategy.setPortfolio(portfolio);
     }
 
     public PriceUpdateManager priceUpdateManager() {

@@ -1,18 +1,26 @@
 package com.dotstar.dstrader.standalone;
 
+import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
-import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
+import com.dotstar.dstrader.portfolio.exceptions.*;
+import com.dotstar.dstrader.portfolio.model.Plan;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.model.StockOrder;
+import com.dotstar.dstrader.portfolio.orders.IBOrderExecutor;
+import com.dotstar.dstrader.portfolio.orders.OrderStatusController;
+import com.dotstar.dstrader.portfolio.orders.SimpleRebalancingStock;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.history.PortfolioHistory;
+import com.dotstar.dstrader.portfolio.utils.TradingHours;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.ib.client.Decimal;
 import com.ib.client.Order;
+import com.ib.client.OrderStatus;
 import com.ib.client.Types;
 import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.core.config.Configurator;
 import org.testng.Assert;
 
 import java.io.IOException;
@@ -111,4 +119,100 @@ public class TestUtils {
         return order;
     }
 
+    public static void rebalancingOrder(boolean live, String symbol, String type, boolean fill) throws RunnableException, CannotCreateStockInfo,
+            InvalidOrderActionException, InsufficientCashException, OrderIdException, NoAccountException,
+            NoPriceException, InterruptedException {
+        Configurator.setRootLevel(Level.DEBUG);
+        IBWrapper ibWrapper = new IBWrapper();
+
+        PortfolioManager pm = ibWrapper.getPortfolioManager();
+        Portfolio p = pm.getPortfolio();
+
+        if (live) {
+            ibWrapper.port = ibWrapper.tws_live_port;
+            p.setAccountName("U0000005");
+        } else {
+            ibWrapper.port = IBWrapper.ib_paper_port;
+            p.setAccountName("DU0000001");
+        }
+
+        p.deleteAllStocks();
+
+        StockInfo stockInfo = TestUtils.createStockInfo(pm, symbol, type);
+        p.add(stockInfo);
+
+
+        ibWrapper.connect();
+        // remove left overs
+        ibWrapper.mainClient().reqGlobalCancel();
+
+        pm.accountManager().updateAccountList();
+        pm.accountManager().updateCurrentAccount();
+        pm.priceUpdateManager().updateMissingPrices();
+
+        p.deleteAllStocks();
+
+        IBOrderExecutor executor = new IBOrderExecutor(ibWrapper);
+        p.add(stockInfo);
+
+        Plan plan = new Plan();
+        Order order;
+        double change;
+        double qty;
+        if (stockInfo.getType() == Types.SecType.FUND || stockInfo.getType() == Types.SecType.CRYPTO) {
+            change = 10.0;
+            qty = change / stockInfo.getPrice();
+        } else {
+            change = stockInfo.getPrice();
+            qty = 1;
+        }
+        order = SimpleRebalancingStock.createRebalancingOrder(
+                stockInfo.getType(), change, qty);
+        StockOrder stockOrder = new StockOrder(stockInfo, order);
+        plan.add(stockOrder);
+
+        OrderStatusController osc = ibWrapper.getOrderStatusController();
+        osc.setOrderExecutionTimeout(10*1000);
+
+        // Order one
+        executor.placeOrder(stockOrder);
+
+        boolean isOpen = true;
+        try {
+            TradingHours.validateTradingHours(LocalDateTime.now());
+        } catch (MarketIsClosedException e) {
+            isOpen = false;
+        }
+
+        if (fill && isOpen) {
+            Assert.assertTrue(osc.waitForPlanOrderStatus(plan, OrderStatus.Filled));
+        } else {
+            boolean submitted = osc.waitForPlanOrderStatus(plan, new Object[]{OrderStatus.Submitted, OrderStatus.PreSubmitted});
+            Assert.assertTrue(submitted);
+            IBOrderExecutor exec = new IBOrderExecutor(ibWrapper);
+            for (StockOrder so: plan.getOrders()) {
+                exec.cancelOrder(so);
+            }
+        }
+
+        // Now revert
+        order = SimpleRebalancingStock.createRebalancingOrder(
+                stockInfo.getType(), - change, qty);
+        stockOrder = new StockOrder(stockInfo, order);
+        executor.placeOrder(stockOrder);
+
+        if (fill && isOpen) {
+            Assert.assertTrue(osc.waitForPlanOrderStatus(plan, OrderStatus.Filled));
+        } else {
+            boolean submitted = osc.waitForPlanOrderStatus(plan, new Object[]{OrderStatus.Submitted, OrderStatus.PreSubmitted});
+            Assert.assertTrue(submitted);
+            IBOrderExecutor exec = new IBOrderExecutor(ibWrapper);
+            for (StockOrder so: plan.getOrders()) {
+                exec.cancelOrder(so);
+            }
+        }
+
+        ibWrapper.disconnect();
+        Thread.sleep(300);
+    }
 }
