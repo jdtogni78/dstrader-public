@@ -163,7 +163,7 @@ public class Portfolio extends PortfolioConfig {
 
     protected void validate(double totalTarget) throws ConfigurationException {
         validate();
-        if (totalTarget != 1.0) {
+        if (Math.abs(totalTarget - 1.0) > 0.01) {
             String msg = "Target needs to add to 100%, found " +
                     PortfolioUtils.percentFormat.format(totalTarget);
             log.error(msg);
