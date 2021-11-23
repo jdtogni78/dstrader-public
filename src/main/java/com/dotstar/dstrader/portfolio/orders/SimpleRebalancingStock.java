@@ -10,15 +10,32 @@ public class SimpleRebalancingStock {
     public static Order rebalance(StockInfo stockInfo, double totalMarketValue) {
         double targetValue = stockInfo.getTargetShare() * totalMarketValue;
         double change = targetValue - stockInfo.getMarketValue();
+        double quantity = 0;
+        int qty = 1;
 
-        int quantity = (int) (change > 0 ?
-                Math.floor(change/stockInfo.getPrice()) :
-                Math.round(change/stockInfo.getPrice()));
-        SimpleRebalanceStrategy.log.debug("rebalance mktVal="+stockInfo.getMarketValue()+" tgtVal="+targetValue+" change="+change+" price="+stockInfo.getPrice()+
-                " multiplier="+stockInfo.getMultiplier()+" qty="+quantity);
+        Types.SecType type = stockInfo.getType();
+        if (type == Types.SecType.CRYPTO || type == Types.SecType.FUND) {
+            quantity = change / stockInfo.getPrice();
+        } else {
+            quantity = qty = (int) (change > 0 ?
+                    Math.floor(change / stockInfo.getPrice()) :
+                    Math.round(change / stockInfo.getPrice()));
+        }
 
-        if (quantity == 0) { return null; }
+        SimpleRebalanceStrategy.log.debug("rebalance" +
+                " symbol=" + stockInfo.getSymbol() +
+                " mktVal=" + stockInfo.getMarketValue() +
+                " tgtVal=" + targetValue +
+                " change=" + change +
+                " price=" + stockInfo.getPrice() +
+                " multiplier=" + stockInfo.getMultiplier() +
+                " qty=" + quantity);
 
+        if (qty == 0 || ( stockInfo.getPortfolio() != null &&
+                Math.abs(change) < stockInfo.getPortfolio().getMinimumOrder() ) ) {
+            SimpleRebalanceStrategy.log.debug("no order for " + stockInfo.getSymbol());
+            return null;
+        }
         Order order = createRebalancingOrder(stockInfo.getType(), change, quantity);
 
         return order;

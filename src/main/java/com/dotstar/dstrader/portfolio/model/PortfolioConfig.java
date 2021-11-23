@@ -14,6 +14,7 @@ public class PortfolioConfig {
     static final Logger log = LogManager.getLogger("PortfolioConfig");
     private String tag;
     private double maxSingleOrder;
+    private double minimumOrder=10.0;
 
     public double getCashReserveTarget() {
         return cashReserveTarget;
@@ -73,5 +74,9 @@ public class PortfolioConfig {
 
     public void setMaxSingleOrder(double maxSingleOrder) {
         this.maxSingleOrder = maxSingleOrder;
+    }
+
+    public double getMinimumOrder() {
+        return minimumOrder;
     }
 }

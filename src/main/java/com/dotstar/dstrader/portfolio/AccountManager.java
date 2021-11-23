@@ -143,6 +143,7 @@ public class AccountManager {
 
 
     public void startUpdateCurrentAccount(String accountName) {
+        log.trace("AccountManager.startUpdateCurrentAccount " + "accountName = " + accountName);
         if (portfolio.getAccountName() == null) {
             log.debug("startUpdateCurrentAccount Missing account");
             return;

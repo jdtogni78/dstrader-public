@@ -79,7 +79,7 @@ public class PortfolioUtils {
     }
 
     public static void waitAndRetry(IBWrapper ib, BooleanSupplier cond, RunnableWithException start, int timeout) throws RunnableException {
-        waitAndRetry(ib, cond,start,timeout,retries);
+        waitAndRetry(ib, cond, start, timeout, retries);
     }
 
     public static void waitAndRetry(IBWrapper ib, BooleanSupplier cond, RunnableWithException start) throws RunnableException {
@@ -106,18 +106,28 @@ public class PortfolioUtils {
     }
 
     public static void exportAsJSONToOut(String fileName, Object object) throws IOException, URISyntaxException {
-        String content = PortfolioUtils.jsonString(object);
+        String content = PortfolioUtils.jsonPrettyString(object);
         PortfolioUtils.writeToOut(fileName, content, true);
     }
 
     public static void exportAsJSONtoFile(String fileName, Object object) throws IOException {
-        String content = PortfolioUtils.jsonString(object);
+        String content = PortfolioUtils.jsonPrettyString(object);
         PortfolioUtils.write(fileName, content, true);
     }
 
     public static String jsonString(Object object) {
         Gson gson = new GsonBuilder()
                 .serializeNulls()
+                .registerTypeAdapter(LocalDate.class, new LocalDateAdapter())
+                .registerTypeAdapter(LocalDateTime.class, new LocalDateTimeAdapter())
+                .create();
+        return gson.toJson(object);
+    }
+
+    public static String jsonPrettyString(Object object) {
+        Gson gson = new GsonBuilder()
+                .serializeNulls()
+                .setPrettyPrinting()
                 .registerTypeAdapter(LocalDate.class, new LocalDateAdapter())
                 .registerTypeAdapter(LocalDateTime.class, new LocalDateTimeAdapter())
                 .create();

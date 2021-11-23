@@ -213,6 +213,6 @@ public class TestUtils {
         }
 
         ibWrapper.disconnect();
-        Thread.sleep(300);
+        Thread.sleep(500);
     }
 }

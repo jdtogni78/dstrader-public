@@ -11,6 +11,7 @@ import com.dotstar.dstrader.portfolio.model.StockOrder;
 import com.dotstar.dstrader.portfolio.orders.IBOrderExecutor;
 import com.dotstar.dstrader.portfolio.orders.OrderStatusController;
 import com.dotstar.dstrader.portfolio.orders.SimpleRebalancingStock;
+import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.utils.TradingHours;
 import com.dotstar.dstrader.standalone.TestUtils;
 import com.ib.client.Order;
@@ -39,6 +40,7 @@ public class TestOrdersLive {
     public void testRebalancingOrder(String symbol, String type) throws RunnableException, CannotCreateStockInfo,
             InvalidOrderActionException, InsufficientCashException, OrderIdException, NoAccountException,
             NoPriceException, InterruptedException {
+        PortfolioUtils.setTimeout(2*1000);
         Configurator.setRootLevel(Level.DEBUG);
         TestUtils.rebalancingOrder(true, symbol, type, true);
     }
@@ -55,6 +57,7 @@ public class TestOrdersLive {
     public void testRebalancingOrderEOD(String symbol, String type) throws RunnableException, CannotCreateStockInfo,
             InvalidOrderActionException, InsufficientCashException, OrderIdException, NoAccountException,
             NoPriceException, InterruptedException {
+        PortfolioUtils.setTimeout(2*1000);
         Configurator.setRootLevel(Level.DEBUG);
         TestUtils.rebalancingOrder(true, symbol, type, false);
     }

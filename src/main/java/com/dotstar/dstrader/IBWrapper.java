@@ -89,7 +89,8 @@ public class IBWrapper implements EWrapper {
         
         reader.start();
 		try {
-			Thread.sleep(30);
+			// TODO some tests were failing, hanging on socket issues, not sure
+			Thread.sleep(100);
 		} catch (InterruptedException e) {
 			e.printStackTrace();
 		}

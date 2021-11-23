@@ -3,6 +3,7 @@ package com.dotstar.dstrader;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
 import com.dotstar.dstrader.portfolio.model.Plan;
+import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.utils.SendMail;
@@ -67,17 +68,23 @@ public class DailyRun {
                 ibWrapper.disconnect();
         }
 
-        try {
-            String body = PortfolioUtils.loadFromFile("logs/run_report.log");
-            String[] files = new String[] {"logs/dstrader.log", "logs/tws.log"};
-            PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
-            SendMail.sendMail(new String[]{"redacted2@users.noreply"},
-                    "[DSTrader][" + runtime + "] Daily Run - " + status + " - " +
-                            portfolioManager.getPortfolio().getName() + " - " +
-                            PortfolioUtils.dateTimeDashFormatter.format(LocalDateTime.now()),
-                    body, files);
-        } catch (MessagingException | IOException e) {
-            e.printStackTrace();
+        Portfolio p = ibWrapper.getPortfolioManager().getPortfolio();
+        if (p.neededUpdate() || !status.equals("Success")) {
+            try {
+                String reasons = p.getReasons();
+                String body = reasons + PortfolioUtils.loadFromFile("logs/run_report.log");
+                String[] files = new String[]{"logs/dstrader.log", "logs/tws.log"};
+
+                SendMail.sendMail(new String[]{"redacted2@users.noreply"},
+                        "[DSTrader][" + runtime + "] Daily Run - " + status + " - " +
+                                p.getName() + " - " +
+                                PortfolioUtils.dateTimeDashFormatter.format(LocalDateTime.now()),
+                        body, files);
+            } catch (MessagingException | IOException e) {
+                e.printStackTrace();
+            }
+        } else {
+            RunReport.log.info("No updates to portfolio: wont send email");
         }
         RunReport.log.info("End of daily run");
     }

@@ -8,8 +8,6 @@ import com.google.gson.Gson;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.apache.logging.log4j.core.Appender;
-import org.apache.logging.log4j.core.appender.RollingFileAppender;
 
 import java.io.IOException;
 import java.net.URISyntaxException;
@@ -33,6 +31,14 @@ public class Portfolio extends PortfolioConfig {
     private double alertTargetDeviation = 0.1;
     private double grossPositionValue;
     private double netLiquidation;
+
+    // run status
+    private boolean wasDueByDate;
+    private boolean neededRebalance;
+    private boolean wasRebalancedRecently;
+    private boolean wasTooDistant;
+    private boolean neededUpdate;
+    private ArrayList rebalanceStocks = new ArrayList();
 
     public double getCashValue() {
         return cashValue;
@@ -116,18 +122,24 @@ public class Portfolio extends PortfolioConfig {
     }
 
     public boolean needsUpdate() {
-        return runState.isDueByDate() || needsRebalance();
+        wasDueByDate = runState.isDueByDate();
+        neededUpdate = wasDueByDate || needsRebalance();
+        return neededUpdate;
     }
 
     public boolean needsRebalance() {
         boolean ret = false;
-        double totalMarketValue = updateTotalMarketValue();
         for (StockInfo stockInfo : getStocks()) {
-            ret = ret || stockInfo.needsRebalance();
+            boolean rebalance = stockInfo.needsRebalance();
+            ret = ret || rebalance;
+            if (rebalance) {
+                rebalanceStocks.add(stockInfo.getSymbol());
+            }
         }
         if (ret) {
             log.debug("needs rebalance");
         }
+        neededRebalance = ret;
         return ret;
     }
 
@@ -226,16 +238,16 @@ public class Portfolio extends PortfolioConfig {
 
     public boolean validateRebalance() throws NoPortfolioException {
         // if there was a recent rebalance
-        boolean isRebalancedRecently = getRunState().isRebalancedRecently();
+        wasRebalancedRecently = getRunState().isRebalancedRecently();
         // if portfolio is % too far from expected
         double dist = distanceToTarget();
-        boolean isPortfolioCloseEnough = dist < getAlertTargetDeviation();
+        wasTooDistant = dist >= getAlertTargetDeviation();
 
         // we will not stop, but should report!
         // TODO Improve reporting of these error
-        boolean ret = !isRebalancedRecently || isPortfolioCloseEnough;
-        log.debug("validateRebalance dist=" + dist + " dev=" + getAlertTargetDeviation() + " recent=" + isRebalancedRecently +
-                 " && closeEnough=" + isPortfolioCloseEnough +
+        boolean ret = !wasRebalancedRecently || !wasTooDistant;
+        log.debug("validateRebalance dist=" + dist + " dev=" + getAlertTargetDeviation() + " recent=" + wasRebalancedRecently +
+                 " && tooDistant=" + wasTooDistant +
                 " >> " + ret);
         return ret;
     }
@@ -358,4 +370,32 @@ public class Portfolio extends PortfolioConfig {
         this.accountName = accountName;
     }
 
+    public boolean wasDueByDate() {
+        return wasDueByDate;
+    }
+
+    public boolean neededRebalance() {
+        return neededRebalance;
+    }
+
+    public boolean neededUpdate() {
+        return neededRebalance;
+    }
+
+    public boolean wasRebalancedRecently() {
+        return wasRebalancedRecently;
+    }
+
+    public boolean wasTooDistant() {
+        return wasTooDistant;
+    }
+
+    public String getReasons() {
+        StringBuilder s = new StringBuilder();
+        if (wasDueByDate) s.append("Was due by date");
+        if (wasTooDistant) s.append("Was too distant");
+        if (neededRebalance) s.append("Needed rebalance: " + String.join(", ", rebalanceStocks));
+        if (wasRebalancedRecently) s.append("Was rebalanced recently");
+        return s.toString();
+    }
 }

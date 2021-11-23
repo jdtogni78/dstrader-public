@@ -1,1 +1,116 @@
-{"history":{"2021-01-01T10:00":[{"name":"/Users/dtogni/dev/dstrader/target/test-classes/portfolio1.json","accountName":"test1a","stocks":[{"id":100,"symbol":"SPXL","type":"STK","position":1.0,"price":100.0,"priceType":null,"targetShare":0.4,"deviationTrigger":0.1,"multiplier":1.0,"priceInfo":{}},{"id":101,"symbol":"IAU","type":"STK","position":1.0,"price":50.0,"priceType":null,"targetShare":0.1,"deviationTrigger":0.05,"multiplier":1.0,"priceInfo":{}}],"totalMarketValue":250.0,"cashValue":100.0,"monthlyDeposit":0.0,"isSimulation":false,"alertTargetDeviation":0.1,"grossPositionValue":0.0,"netLiquidation":0.0,"cashReserveTarget":0.02,"cashTarget":0.5,"runState":{"lastRebalance":"2000-01-01","processingDateTimeString":"2021-01-01 10:00:00","rebalancePeriod":30,"recencyThreshold":10},"tag":null,"maxSingleOrder":0.25}],"2021-01-02T10:00":[{"name":"/Users/dtogni/dev/dstrader/target/test-classes/portfolio1.json","accountName":"test1a","stocks":[{"id":100,"symbol":"SPXL","type":"STK","position":1.0,"price":120.0,"priceType":null,"targetShare":0.4,"deviationTrigger":0.1,"multiplier":1.0,"priceInfo":{}},{"id":101,"symbol":"IAU","type":"STK","position":1.0,"price":45.0,"priceType":null,"targetShare":0.1,"deviationTrigger":0.05,"multiplier":1.0,"priceInfo":{}}],"totalMarketValue":265.0,"cashValue":100.0,"monthlyDeposit":0.0,"isSimulation":false,"alertTargetDeviation":0.1,"grossPositionValue":0.0,"netLiquidation":0.0,"cashReserveTarget":0.02,"cashTarget":0.5,"runState":{"lastRebalance":"2000-01-01","processingDateTimeString":"2021-01-02 10:00:00","rebalancePeriod":30,"recencyThreshold":10},"tag":null,"maxSingleOrder":0.25}]}}
+{
+  "history": {
+    "2021-01-01T10:00": [
+      {
+        "name": "/Users/dtogni/dev/dstrader/target/test-classes/portfolio1.json",
+        "accountName": "test1a",
+        "stocks": [
+          {
+            "id": 100,
+            "symbol": "SPXL",
+            "type": "STK",
+            "position": 1.0,
+            "price": 100.0,
+            "priceType": null,
+            "targetShare": 0.4,
+            "deviationTrigger": 0.1,
+            "multiplier": 1.0,
+            "priceInfo": {}
+          },
+          {
+            "id": 101,
+            "symbol": "IAU",
+            "type": "STK",
+            "position": 1.0,
+            "price": 50.0,
+            "priceType": null,
+            "targetShare": 0.1,
+            "deviationTrigger": 0.05,
+            "multiplier": 1.0,
+            "priceInfo": {}
+          }
+        ],
+        "totalMarketValue": 250.0,
+        "cashValue": 100.0,
+        "monthlyDeposit": 0.0,
+        "isSimulation": false,
+        "alertTargetDeviation": 0.1,
+        "grossPositionValue": 0.0,
+        "netLiquidation": 0.0,
+        "wasDueByDate": false,
+        "neededRebalance": false,
+        "wasRebalancedRecently": false,
+        "wasTooDistant": false,
+        "neededUpdate": false,
+        "rebalanceStocks": [],
+        "cashReserveTarget": 0.02,
+        "cashTarget": 0.5,
+        "runState": {
+          "lastRebalance": "2000-01-01",
+          "processingDateTimeString": "2021-01-01 10:00:00",
+          "rebalancePeriod": 30,
+          "recencyThreshold": 10
+        },
+        "tag": null,
+        "maxSingleOrder": 0.25,
+        "minimumOrder": 10.0
+      }
+    ],
+    "2021-01-02T10:00": [
+      {
+        "name": "/Users/dtogni/dev/dstrader/target/test-classes/portfolio1.json",
+        "accountName": "test1a",
+        "stocks": [
+          {
+            "id": 100,
+            "symbol": "SPXL",
+            "type": "STK",
+            "position": 1.0,
+            "price": 120.0,
+            "priceType": null,
+            "targetShare": 0.4,
+            "deviationTrigger": 0.1,
+            "multiplier": 1.0,
+            "priceInfo": {}
+          },
+          {
+            "id": 101,
+            "symbol": "IAU",
+            "type": "STK",
+            "position": 1.0,
+            "price": 45.0,
+            "priceType": null,
+            "targetShare": 0.1,
+            "deviationTrigger": 0.05,
+            "multiplier": 1.0,
+            "priceInfo": {}
+          }
+        ],
+        "totalMarketValue": 265.0,
+        "cashValue": 100.0,
+        "monthlyDeposit": 0.0,
+        "isSimulation": false,
+        "alertTargetDeviation": 0.1,
+        "grossPositionValue": 0.0,
+        "netLiquidation": 0.0,
+        "wasDueByDate": false,
+        "neededRebalance": false,
+        "wasRebalancedRecently": false,
+        "wasTooDistant": false,
+        "neededUpdate": false,
+        "rebalanceStocks": [],
+        "cashReserveTarget": 0.02,
+        "cashTarget": 0.5,
+        "runState": {
+          "lastRebalance": "2000-01-01",
+          "processingDateTimeString": "2021-01-02 10:00:00",
+          "rebalancePeriod": 30,
+          "recencyThreshold": 10
+        },
+        "tag": null,
+        "maxSingleOrder": 0.25,
+        "minimumOrder": 10.0
+      }
+    ]
+  }
+}

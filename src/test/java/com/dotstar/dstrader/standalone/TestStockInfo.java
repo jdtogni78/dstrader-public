@@ -13,6 +13,7 @@ import com.dotstar.dstrader.portfolio.orders.SimpleRebalancingStock;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.ib.client.Decimal;
 import com.ib.client.Order;
+import com.ib.client.Types;
 import org.testng.Assert;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
@@ -58,7 +59,7 @@ public class TestStockInfo {
     @DataProvider(name="rebalancePlan")
     public Object[][] dpRebalancePlan() {
         return new Object[][]{
-                //symb, mktval, tgt%, price, total,  action,  quant
+                //symb, mktval, tgt%, price, total,  action,  qty
                 {"SOXL", 100.0, 0.10,  50.0, 1000.0, "NA",     0},
                 {"SOXL", 125.0, 0.10,  50.0, 1000.0, "NA",     0},
                 {"SOXL", 126.0, 0.10,  50.0, 1000.0, "SELL",   1},
@@ -88,9 +89,33 @@ public class TestStockInfo {
     @Test(dataProvider = "rebalancePlan")
     public void testRebalancePlan(String symbol, double marketValue,
                                   double targetShare, double price, double totalMarketValue,
-                                  String action, double quantity) throws InvalidOrderActionException, InvalidOrderSizeException, InsufficientCashException {
+                                  String action, double quantity) throws InvalidOrderActionException, InvalidOrderSizeException {
+        _rebalancePlan(symbol, "STK", marketValue, targetShare, price, totalMarketValue, action, quantity);
+    }
+
+    @DataProvider(name="rebalancePlanNonStock")
+    public Object[][] dpRebalancePlanNonStock() {
+        return new Object[][]{
+                //symb, type,    mktval, tgt%,    price, total,  action,  qty
+                {"BTC", "CRYPTO", 176.0, 0.10,  10000.0, 1000.0, "SELL",   0.0076},
+                {"BTC", "CRYPTO",   0.0, 0.10,  10000.0, 1000.0, "BUY",    0.01},
+                {"FFF", "FUND",   176.0, 0.10,  10000.0, 1000.0, "SELL",   0.0076},
+                {"FFF", "FUND",     0.0, 0.10,  10000.0, 1000.0, "BUY",    0.01},
+        };
+    }
+    @Test(dataProvider = "rebalancePlanNonStock")
+    public void testRebalancePlanNonStock(String symbol, String type, double marketValue,
+                                          double targetShare, double price, double totalMarketValue,
+                                          String action, double quantity) throws InvalidOrderActionException, InvalidOrderSizeException {
+        _rebalancePlan(symbol, type, marketValue, targetShare, price, totalMarketValue, action, quantity);
+    }
+
+    private void _rebalancePlan(String symbol, String type, double marketValue,
+                               double targetShare, double price, double totalMarketValue,
+                               String action, double quantity) throws InvalidOrderActionException, InvalidOrderSizeException {
         StockInfo stockInfo = StockInfo.builder()
                 .symbol(symbol)
+                .type(Types.SecType.valueOf(type))
                 .targetShare(targetShare)
                 .price(price)
                 .position(marketValue / price)
@@ -102,7 +127,18 @@ public class TestStockInfo {
             return;
         }
         Assert.assertEquals(order.action().name(), action);
-        Assert.assertEquals(order.totalQuantity(), Decimal.get(quantity));
+
+        double change = Math.abs(totalMarketValue * targetShare - marketValue);
+        if (stockInfo.getType() == Types.SecType.CRYPTO) {
+            if (order.action() == Types.Action.BUY) {
+                Assert.assertEquals(order.cashQty(), change);
+            }
+            Assert.assertEquals(order.totalQuantity(), Decimal.get(quantity));
+        } else if (stockInfo.getType() == Types.SecType.FUND) {
+            Assert.assertEquals(order.cashQty(), change);
+        } else {
+            Assert.assertEquals(order.totalQuantity(), Decimal.get(quantity));
+        }
 
         // test validate order
         Portfolio portfolio = new Portfolio();

@@ -20,16 +20,16 @@ public class TestSimpleRebalanceStrategy {
     public Object[][] dpNeedsUpdate() {
         return new Object[][]{
                 //symb, mktval, tgt%, devi,  total, rebal, days, isDue, needs
-                {"SOXL", 110.0, 0.10, 0.01, 1000.0, false,    0, false, false},
-                {"SOXL", 110.0, 0.10, 0.01, 1000.0, false,   -1,  true, true},
-                {"SOXL", 111.0, 0.10, 0.01, 1000.0, true,     0, false, true},
-                {"SOXL", 111.0, 0.10, 0.01, 1000.0, true,    -1,  true, true},
+                {"SOXL", 110.0, 0.10, 0.01, 1000.0, false,    0, false, false, ""},
+                {"SOXL", 110.0, 0.10, 0.01, 1000.0, false,   -1,  true, true,  "Was due by date"},
+                {"SOXL", 111.0, 0.10, 0.01, 1000.0, true,     0, false, true,  "Needed rebalance: SOXL"},
+                {"SOXL", 111.0, 0.10, 0.01, 1000.0, true,    -1,  true, true,  "Was due by date"},
         };
     }
     @Test(dataProvider = "needsUpdate")
     public void testNeedsUpdate(String symbol, double marketValue, double targetShare, double deviation,
             double totalMarketValue, boolean rebalance,
-            int days, boolean isDue, boolean expected) {
+            int days, boolean isDue, boolean expected, String reasons) {
 
         LocalDateTime today = LocalDateTime.parse("2021-01-01T10:00:00");
         LocalDate dt = today.toLocalDate().plusDays(days);
@@ -55,6 +55,7 @@ public class TestSimpleRebalanceStrategy {
         Assert.assertEquals(runState.isDueByDate(), isDue);
         Assert.assertEquals(si.needsRebalance(), rebalance);
         Assert.assertEquals(p.needsUpdate(), expected);
+        Assert.assertEquals(p.getReasons(), reasons);
     }
 
 
