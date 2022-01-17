@@ -54,4 +54,21 @@ public class TestAccountManager {
 
         ibWrapper.disconnect();
     }
+
+    public void testUpdateCurrentAccountRetries() throws RunnableException {
+        IBWrapper ibWrapper = new IBWrapper();
+        PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
+        portfolioManager.getPortfolio().setAccountName("DU0000001");
+        ibWrapper.disconnect();
+
+        RunnableException re = null;
+        try {
+            portfolioManager.accountManager().accountUpdateTimeout = 1;// TODO create setter & restore
+            portfolioManager.accountManager().updateCurrentAccount();
+        } catch (RunnableException e) {
+            re = e;
+        }
+        Assert.assertNotNull(re);
+        Assert.assertEquals(re.getMessage(), "updateCurrentAccount failed multiple times");
+    }
 }

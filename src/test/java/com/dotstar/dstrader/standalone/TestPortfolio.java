@@ -16,6 +16,7 @@ import java.io.IOException;
 import java.net.URISyntaxException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Map;
 
 @Test
 public class TestPortfolio {
@@ -263,6 +264,67 @@ public class TestPortfolio {
         p.setGrossPositionValue(gross);
         p.setNetLiquidation(net);
         p.validateCompleteness();
+    }
+
+    @DataProvider(name="assetsReport")
+    public Object[][] assetsReport() {
+        return new Object[][]{
+                {"2021-01-01T07:35:32", new Object[][]{
+                        // symbol, type, price, shares
+                        {"SPXL2", "STK", 111.11, 10.0},
+                        {"BTC2", "CRYPTO", 50000.01, 0.123456789}, // Will round up
+                        {"ETH3", "CRYPTO", 50000.01, 0.123456784}, // Will round down
+                }},
+                {"2022-01-17T07:35:32", new Object[][]{
+                        // ticker, type, price, shares
+                        {"SPXL2", "STK", 111.11, 10.0},
+                        {"FIPDX2", "FUND", 133.01, 12345678.1234}, // Big number is fine
+                        {"BTC2", "CRYPTO", 600000.01, 0.0}, // Will not have position!
+                        {"ETH3", "CRYPTO", 0.0, 12345678.1234}, // Will not have position!
+                }},
+        };
+    }
+
+    @Test(dataProvider = "assetsReport")
+    public void testAssetReport(String asOf, Object[][] stocks) throws Exception {
+        PortfolioManager portfolioManager = new PortfolioManager(null);
+        Portfolio p = portfolioManager.getPortfolio();
+
+        LocalDateTime date = LocalDateTime.parse(asOf);
+        portfolioManager.getPortfolio().getRunState().setProcessingDateTime(date);
+
+        for (Object[] stock : stocks) {
+            String symbol = (String) stock[0];
+            String type = (String) stock[1];
+            double price = (double) stock[2];
+            double position = (double) stock[3];
+            StockInfo si = TestUtils.createStockInfo(portfolioManager, symbol, type);
+            si.setPrice(price);
+            si.setPosition(position);
+        }
+        Map<String, Object> report = p.getAssetReport(true);
+        System.out.println("report = " + PortfolioUtils.jsonPrettyString(report));
+
+        Assert.assertEquals(report.get("asOf"), PortfolioUtils.dateTimeDashFormatter.format(date));
+        p.getStocks().forEach(stockInfo -> {
+            Map<String, String> data = (Map<String, String>) report.get(stockInfo.getSymbol());
+            double price = 0, position = 0;
+            for (Object[] stock : stocks) {
+                String symbol = (String) stock[0];
+                if (symbol.equals(stockInfo.getSymbol())) {
+                    price = (double) stock[2];
+                    position = (double) stock[3];
+                    break;
+                }
+            }
+            Assert.assertNotNull(data);
+            Assert.assertEquals(data.get("price"), String.format("%.2f", price));
+            if (position == 0.0) {
+                Assert.assertNull(data.get("position"));
+            } else {
+                Assert.assertEquals(data.get("position"), String.format("%.8f", position));
+            }
+        });
     }
 
     // TODO Test things that should change total market value of portfolio

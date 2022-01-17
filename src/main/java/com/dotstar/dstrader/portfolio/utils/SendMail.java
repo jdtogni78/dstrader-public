@@ -94,14 +94,12 @@ public class SendMail {
     }
 
     private Session getGMailSession() {
-        String host = "smtp.gmail.com";
-
         Properties props = System.getProperties();
-        props.put("mail.smtp.starttls.enable", "true");
-        props.put("mail.smtp.host", host);
+        props.put("mail.smtp.host", properties.getProperty("mail.smtp.host"));
+        props.put("mail.smtp.port", properties.getProperty("mail.smtp.port"));
         props.put("mail.smtp.user", properties.getProperty("mail.smtp.user"));
         props.put("mail.smtp.password", properties.getProperty("mail.smtp.password"));
-        props.put("mail.smtp.port", "587");
+        props.put("mail.smtp.starttls.enable", "true");
         props.put("mail.smtp.auth", "true");
         // NOTE: Need to authorize google to use less secure apps
         props.put("mail.smtp.ssl.protocols", "TLSv1.2");

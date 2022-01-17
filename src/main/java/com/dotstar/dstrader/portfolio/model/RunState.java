@@ -145,8 +145,12 @@ public class RunState {
         }
     }
 
+    public long daysSinceRebalance() {
+        return DAYS.between(getLastRebalanceAsDate(), getProcessingDateTime().toLocalDate());
+    }
+
     public boolean isRebalancedRecently() {
-        long diff = DAYS.between(getLastRebalanceAsDate(), getProcessingDateTime().toLocalDate());
+        long diff = daysSinceRebalance();
         boolean ret = diff <= recencyThreshold;
         log.debug("isRebalancedRecently diff=" + diff + " >> " + ret);
         return ret;

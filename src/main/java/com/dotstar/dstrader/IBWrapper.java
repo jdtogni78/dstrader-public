@@ -66,7 +66,7 @@ public class IBWrapper implements EWrapper {
 
 	protected EClientSocket client() { return m_client; }
 
-	private static int lastId=1;
+	private static int lastId = (int) Math.floor(Math.random()*10000.0);
 	public IBWrapper() {
 		this.portfolioManager = new PortfolioManager(this);
 		this.clientId = lastId++;
@@ -83,6 +83,7 @@ public class IBWrapper implements EWrapper {
 //		String host = System.getProperty("jts.host");
 		String host = "127.0.0.1";
 		host = host != null ? host : "";
+		log.debug("Connect " + clientId);
 		m_client.eConnect(host, port, clientId);
 
         final EReader reader = new EReader(m_client, m_signal);
@@ -264,7 +265,6 @@ public class IBWrapper implements EWrapper {
 	public void orderStatus(int orderId, String status, Decimal filled, Decimal remaining, 
 							double avgFillPrice, int permId, int parentId, double lastFillPrice, 
 							int clientId, String whyHeld, double mktCapPrice) {
-		trace("orderStatus");
 		log.debug("orderStatus orderId = " + orderId +
 				", status = " + status +
 				", filled = " + filled +

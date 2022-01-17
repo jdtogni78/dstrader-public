@@ -12,6 +12,7 @@ import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -106,6 +107,40 @@ public class HistoryManager {
                 if (am.getOrdersPlacedCount() > 0) {
                     changeHistory.put(today, portfolio, null);
                 }
+            } else {
+                log.warn("Could not update historical data, will skip today");
+            }
+        }
+    }
+
+    public void sendAssetPricesPeriod(String fundCode, LocalDateTime start, LocalDate end) throws RunnableException, NoPriceException, IOException {
+        int days = (int) DAYS.between(start.toLocalDate(), end);
+        sendAssetPrices(fundCode, start, days);
+    }
+
+    private void sendAssetPrices(String fundCode, LocalDateTime start, int days) throws RunnableException, NoPriceException,
+            IOException {
+        Portfolio portfolio = portfolioManager.getPortfolio();
+        portfolioManager.startSimulation();
+        portfolio.getRunState().setProcessingDateTime(start);
+        portfolio.getRunState().setLastRebalance((String) null);
+
+        fetchHistory(start, days);
+
+        history.clear();
+        changeHistory.clear();
+        for (int day = 0; day < days; day++) {
+            LocalDateTime today = start.plusDays(day);
+            portfolio.getRunState().setProcessingDateTime(today);
+            log.info("*** SIM DAY " + (day+1) + " " + PortfolioUtils.dateNumbersOnlyFormatter.format(today));
+
+            portfolio.resetPrices();
+            if (setHistoricalData(today) && isMarketOpen(today)) {
+                portfolio.adjustMultipliers();
+                portfolio.updateTotalMarketValue();
+                history.put(today, portfolio, "before");
+                portfolio.printBasics(Level.DEBUG);
+                portfolio.sendAssetReport(fundCode, true);
             } else {
                 log.warn("Could not update historical data, will skip today");
             }

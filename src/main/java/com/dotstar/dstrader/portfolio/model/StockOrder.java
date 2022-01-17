@@ -4,6 +4,7 @@ import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.portfolio.exceptions.InvalidOrderActionException;
 import com.dotstar.dstrader.portfolio.exceptions.InvalidOrderSizeException;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
+import com.ib.client.Decimal;
 import com.ib.client.Order;
 import com.ib.client.OrderStatus;
 import com.ib.client.Types;
@@ -35,13 +36,16 @@ public class StockOrder {
     public void report() {
         StockOrder so = this;
         RunReport.log.info(" " + (so.order.orderId()==0?"":so.order.orderId() + " ") +
-                    so.stockInfo.getSymbol() + " " +
-                    so.order.action() + " " +
-                    so.order.orderType() + " " +
-                    numberFormat.format(so.getQuantity()) + " " +
-                    "est price: " + currencyFormat.format(so.stockInfo.getPrice()) + " " +
-                    (so.stockInfo.getMultiplier()!=1? "mult:" + so.stockInfo.getMultiplier() + "x ":"") +
-                    "est total: " + currencyFormat.format(so.getCost())
+                so.stockInfo.getSymbol() + " " +
+                so.order.action() + " " +
+                so.order.orderType() + " " +
+                so.order.tif() + " qty=" +
+                numberFormat.format(so.getQuantity()) + " tQty=" +
+                so.order.totalQuantity() + " cQty=" +
+                so.order.cashQty() + " " +
+                "estPrice=" + currencyFormat.format(so.stockInfo.getPrice()) + " " +
+                (so.stockInfo.getMultiplier()!=1? "mult:" + so.stockInfo.getMultiplier() + "x ":"") +
+                "estTotal=" + currencyFormat.format(so.getCost())
         );
     }
 
@@ -97,18 +101,21 @@ public class StockOrder {
 
     public double getCost() {
         if (stockInfo.getType() == Types.SecType.FUND) {
-            return order.cashQty();
-        } else {
-            return stockInfo.getPriceOf(order.totalQuantity().value().doubleValue());
+            if (order.action() == Types.Action.BUY) {
+                return order.cashQty();
+            }
         }
+        return stockInfo.getPriceOf(order.totalQuantity().value().doubleValue());
     }
 
     public double getQuantity() {
-        if (stockInfo.getType() == Types.SecType.FUND) {
-            return stockInfo.getQuantityFor(order.cashQty());
-        } else {
-            return order.totalQuantity().value().doubleValue();
+        Types.SecType type = stockInfo.getType();
+        if (type == Types.SecType.FUND) {
+            if (order.action() == Types.Action.BUY) {
+                return stockInfo.getQuantityFor(order.cashQty());
+            }
         }
+        return order.totalQuantity().value().doubleValue();
     }
 
     // This makes more sense over all orders

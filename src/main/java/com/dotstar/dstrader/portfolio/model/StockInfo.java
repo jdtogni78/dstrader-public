@@ -28,7 +28,7 @@ public class StockInfo {
     private transient Contract contract;
     protected transient Portfolio portfolio;
 
-    private static int nextId = 100;
+    private static int nextId = (int) Math.floor(Math.random()*10000.0);
     @Builder.Default
     private int id = nextId++;
 

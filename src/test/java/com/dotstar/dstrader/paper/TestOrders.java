@@ -31,23 +31,24 @@ public class TestOrders {
             NoPriceException, InterruptedException {
         PortfolioUtils.setTimeout(2*1000);
         Configurator.setRootLevel(Level.DEBUG);
-        TestUtils.rebalancingOrder(false, symbol, type, true);
+        TestUtils.rebalancingOrder(false, symbol, type, true, false);
     }
 
-//    @DataProvider(name="orderOneEOD")
-//    public Object[][] dpOrderOneEOD() {
-//        return new Object[][]{
+    @DataProvider(name="orderOneEOD")
+    public Object[][] dpOrderOneEOD() {
+        return new Object[][]{
 //                {"FTBFX", "FUND"},// No trading permissions
 //                {"FIPDX", "FUND"},// No trading permissions
-//        };
-//    }
-//
-//    @Test(dataProvider = "orderOneEOD")
-//    public void testRebalancingOrderEOD(String symbol, String type) throws RunnableException, CannotCreateStockInfo,
-//            InvalidOrderActionException, InsufficientCashException, OrderIdException, NoAccountException,
-//            NoPriceException, InterruptedException {
-//        PortfolioUtils.setTimeout(2*1000);
-//        Configurator.setRootLevel(Level.DEBUG);
-//        TestUtils.rebalancingOrder(false, symbol, type, false);
-//    }
+                {"VINIX", "FUND"},// No trading permissions
+        };
+    }
+
+    @Test(dataProvider = "orderOneEOD")
+    public void testRebalancingOrderEOD(String symbol, String type) throws RunnableException, CannotCreateStockInfo,
+            InvalidOrderActionException, InsufficientCashException, OrderIdException, NoAccountException,
+            NoPriceException, InterruptedException {
+        PortfolioUtils.setTimeout(2*1000);
+        Configurator.setRootLevel(Level.DEBUG);
+        TestUtils.rebalancingOrder(false, symbol, type, false, false);
+    }
 }

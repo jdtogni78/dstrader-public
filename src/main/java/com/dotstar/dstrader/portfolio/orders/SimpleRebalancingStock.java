@@ -61,7 +61,13 @@ public class SimpleRebalancingStock {
             }
             order.totalQuantity(qty);
         } else if (type == Types.SecType.FUND) {
-            order.cashQty(change);
+            if (order.action() == Types.Action.BUY) {
+                order.cashQty(change);
+            } else {
+                // ERR-ID 2, 10207, For funds non-zero Order Size cannot contain more than 3 decimals.
+                qty = Decimal.get(Math.floor(Math.abs(quantity)*1000.0)/1000.0);
+                order.totalQuantity(qty);
+            }
             order.tif(Types.TimeInForce.DAY);
         } else {
             order.totalQuantity(qty);

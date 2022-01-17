@@ -102,7 +102,7 @@ public class DailyRun {
             RunReport.runError(e);
         }
 
-        ibWrapper.patientlyConnect();
+        ibWrapper.connect();
 
         portfolioManager.getPortfolio().getRunState().report();
         portfolioManager.getPortfolio().getRunState().setProcessingDateTime(LocalDateTime.now());
@@ -118,7 +118,7 @@ public class DailyRun {
         portfolioManager.getPortfolio().exportAsJsonToOut(beforeJsonFileName);
 
         if (!portfolioManager.getPortfolio().validateRebalance()) {
-            RunReport.runError("PORTFOLIO IS TOO DISTANT FROM TARGET TOO SOON");
+            RunReport.runWarn("PORTFOLIO IS TOO DISTANT FROM TARGET TOO SOON");
         }
 
         SimpleRebalanceStrategy am = portfolioManager.getAdjustmentManager();

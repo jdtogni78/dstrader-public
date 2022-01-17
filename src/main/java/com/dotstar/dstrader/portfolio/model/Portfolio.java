@@ -2,6 +2,7 @@ package com.dotstar.dstrader.portfolio.model;
 
 import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.portfolio.exceptions.*;
+import com.dotstar.dstrader.portfolio.utils.HTTPPost;
 import com.dotstar.dstrader.portfolio.utils.PortfolioPrinter;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.google.gson.Gson;
@@ -12,7 +13,9 @@ import org.apache.logging.log4j.Logger;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import static com.dotstar.dstrader.portfolio.utils.PortfolioUtils.currencyFormat;
@@ -39,6 +42,7 @@ public class Portfolio extends PortfolioConfig {
     private boolean wasTooDistant;
     private boolean neededUpdate;
     private ArrayList rebalanceStocks = new ArrayList();
+    private long daysSinceRebalance;
 
     public double getCashValue() {
         return cashValue;
@@ -239,6 +243,7 @@ public class Portfolio extends PortfolioConfig {
     public boolean validateRebalance() throws NoPortfolioException {
         // if there was a recent rebalance
         wasRebalancedRecently = getRunState().isRebalancedRecently();
+        daysSinceRebalance = getRunState().daysSinceRebalance();
         // if portfolio is % too far from expected
         double dist = distanceToTarget();
         wasTooDistant = dist >= getAlertTargetDeviation();
@@ -246,7 +251,10 @@ public class Portfolio extends PortfolioConfig {
         // we will not stop, but should report!
         // TODO Improve reporting of these error
         boolean ret = !wasRebalancedRecently || !wasTooDistant;
-        log.debug("validateRebalance dist=" + dist + " dev=" + getAlertTargetDeviation() + " recent=" + wasRebalancedRecently +
+        log.debug("validateRebalance dist=" + dist +
+                " days=" + daysSinceRebalance +
+                " dev=" + getAlertTargetDeviation() +
+                " recent=" + wasRebalancedRecently +
                  " && tooDistant=" + wasTooDistant +
                 " >> " + ret);
         return ret;
@@ -390,12 +398,43 @@ public class Portfolio extends PortfolioConfig {
         return wasTooDistant;
     }
 
+    public long getDaysSinceRebalance() {
+        return daysSinceRebalance;
+    }
+
     public String getReasons() {
         StringBuilder s = new StringBuilder();
-        if (wasDueByDate) s.append("Was due by date");
-        if (wasTooDistant) s.append("Was too distant");
-        if (neededRebalance) s.append("Needed rebalance: " + String.join(", ", rebalanceStocks));
-        if (wasRebalancedRecently) s.append("Was rebalanced recently");
+        if (wasDueByDate) s.append("Was due by date\n");
+        if (wasTooDistant) s.append("Was too distant\n");
+        if (neededRebalance) s.append("Needed rebalance: " + String.join(", ", rebalanceStocks) + "\n");
+        if (wasRebalancedRecently) s.append("Was rebalanced recently\n");
+        s.append("Days since rebalance: " + daysSinceRebalance + "\n");
+        s.append("\n");
         return s.toString();
+    }
+
+    public void sendAssetReport(String code, boolean withPositions) throws IOException {
+        String json = PortfolioUtils.jsonString(getAssetReport(true));
+        log.debug("Send Asset Report: " + json);
+        HTTPPost post = new HTTPPost();
+        post.sendPost(code, json);
+    }
+
+    public Map<String, Object> getAssetReport(boolean withPositions) throws IOException {
+        String asOf = getRunState().getProcessingDateTimeString();
+
+        Map<String, Object> data = new HashMap<>();
+        data.put("asOf", asOf);
+        for (StockInfo stockInfo : stocks) {
+            String price = String.format("%.2f", stockInfo.getPrice());
+            String position = String.format("%.8f", stockInfo.getPosition());
+            if (withPositions && stockInfo.getPosition() != 0) {
+                data.put(stockInfo.getSymbol(), new HashMap<>(Map.of("price", price, "position", position)));
+            } else {
+                data.put(stockInfo.getSymbol(), new HashMap<>(Map.of("price", price)));
+            }
+        }
+
+        return data;
     }
 }

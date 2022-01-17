@@ -119,7 +119,7 @@ public class TestUtils {
         return order;
     }
 
-    public static void rebalancingOrder(boolean live, String symbol, String type, boolean fill) throws RunnableException, CannotCreateStockInfo,
+    public static void rebalancingOrder(boolean live, String symbol, String type, boolean fill, boolean sellOnly) throws RunnableException, CannotCreateStockInfo,
             InvalidOrderActionException, InsufficientCashException, OrderIdException, NoAccountException,
             NoPriceException, InterruptedException {
         Configurator.setRootLevel(Level.DEBUG);
@@ -141,7 +141,6 @@ public class TestUtils {
         StockInfo stockInfo = TestUtils.createStockInfo(pm, symbol, type);
         p.add(stockInfo);
 
-
         ibWrapper.connect();
         // remove left overs
         ibWrapper.mainClient().reqGlobalCancel();
@@ -155,12 +154,11 @@ public class TestUtils {
         IBOrderExecutor executor = new IBOrderExecutor(ibWrapper);
         p.add(stockInfo);
 
-        Plan plan = new Plan();
         Order order;
         double change;
         double qty;
         if (stockInfo.getType() == Types.SecType.FUND || stockInfo.getType() == Types.SecType.CRYPTO) {
-            change = 10.0;
+            change = 170.07;
             qty = change / stockInfo.getPrice();
         } else {
             change = stockInfo.getPrice();
@@ -169,13 +167,9 @@ public class TestUtils {
         order = SimpleRebalancingStock.createRebalancingOrder(
                 stockInfo.getType(), change, qty);
         StockOrder stockOrder = new StockOrder(stockInfo, order);
-        plan.add(stockOrder);
 
         OrderStatusController osc = ibWrapper.getOrderStatusController();
         osc.setOrderExecutionTimeout(10*1000);
-
-        // Order one
-        executor.placeOrder(stockOrder);
 
         boolean isOpen = true;
         try {
@@ -184,14 +178,22 @@ public class TestUtils {
             isOpen = false;
         }
 
-        if (fill && isOpen) {
-            Assert.assertTrue(osc.waitForPlanOrderStatus(plan, OrderStatus.Filled));
-        } else {
-            boolean submitted = osc.waitForPlanOrderStatus(plan, new Object[]{OrderStatus.Submitted, OrderStatus.PreSubmitted});
-            Assert.assertTrue(submitted);
-            IBOrderExecutor exec = new IBOrderExecutor(ibWrapper);
-            for (StockOrder so: plan.getOrders()) {
-                exec.cancelOrder(so);
+        // Order one
+        if (!sellOnly) {
+            Plan plan = new Plan();
+            plan.add(stockOrder);
+            plan.reportPlan();
+            executor.placeOrder(stockOrder);
+
+            if (fill && isOpen) {
+                Assert.assertTrue(osc.waitForPlanOrderStatus(plan, OrderStatus.Filled));
+            } else {
+                boolean submitted = osc.waitForPlanOrderStatus(plan, new Object[]{OrderStatus.Submitted, OrderStatus.PreSubmitted});
+                Assert.assertTrue(submitted);
+                IBOrderExecutor exec = new IBOrderExecutor(ibWrapper);
+                for (StockOrder so : plan.getOrders()) {
+                    exec.cancelOrder(so);
+                }
             }
         }
 
@@ -199,6 +201,10 @@ public class TestUtils {
         order = SimpleRebalancingStock.createRebalancingOrder(
                 stockInfo.getType(), - change, qty);
         stockOrder = new StockOrder(stockInfo, order);
+        Plan plan = new Plan();
+        plan.add(stockOrder);
+        plan.reportPlan();
+
         executor.placeOrder(stockOrder);
 
         if (fill && isOpen) {

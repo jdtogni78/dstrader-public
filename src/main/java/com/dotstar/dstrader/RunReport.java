@@ -10,6 +10,7 @@ import java.util.List;
 public class RunReport {
     public static Logger log = LogManager.getLogger("RunReport");
     private static List<String> errors = new ArrayList<>();
+    private static List<String> warns = new ArrayList<>();
 
     public static void runError(String msg) {
         log.error(msg);
@@ -23,5 +24,9 @@ public class RunReport {
 
     public static int errorCount() {
         return errors.size();
+    }
+
+    public static void runWarn(String s) {
+        warns.add(s);
     }
 }

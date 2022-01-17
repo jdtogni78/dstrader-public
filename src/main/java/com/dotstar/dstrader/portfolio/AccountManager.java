@@ -26,8 +26,8 @@ public class AccountManager {
     private transient String accountUpdateTime;
     private int accountTimeUpdates;
     private final int maxAccountTimeUpdates = 5;
-    public int accountUpdateTimeout = 6*60*1000;
-    public int accountListTimeout = 6*60*1000;
+    public int accountUpdateTimeout = 2*60*1000;
+    public int accountListTimeout = 2*60*1000;
     private String zoneId = "America/Los_Angeles";
     private IBWrapper ibWrapper;
 
@@ -37,7 +37,18 @@ public class AccountManager {
     }
 
     public void updateCurrentAccount() throws RunnableException {
-        _updateCurrentAccount(true);
+        int retries = 3;
+        while (retries > 0) {
+            try {
+                _updateCurrentAccount(true);
+                retries = 0;
+            } catch (RunnableException e) {
+                retries--;
+                if (retries <= 0) {
+                    throw new RunnableException("updateCurrentAccount failed multiple times", e);
+                }
+            }
+        }
     }
 
     public void _updateCurrentAccount(boolean topLevel) throws RunnableException {
@@ -100,10 +111,6 @@ public class AccountManager {
 
     public synchronized void updatePortfolio(Contract contract, double position, double marketPrice, double marketValue,
                                              double averageCost, double unrealizedPNL, double realizedPNL, String accountName) {
-//        log.debug("UpdatePortfolio. "+PortfolioUtils.contractString(contract)
-//                +": Position: "+position+", MarketPrice: "+marketPrice+", MarketValue: "+marketValue+", AverageCost: "+averageCost
-//                +", UnrealizedPNL: "+unrealizedPNL+", RealizedPNL: "+realizedPNL+", AccountName: "+accountName);
-
         if (!validateAccount(accountName)) {
             log.debug(">> Skip account " + accountName);
             return;
@@ -148,11 +155,14 @@ public class AccountManager {
             log.debug("startUpdateCurrentAccount Missing account");
             return;
         }
+        log.trace("reqAccountUpdates(false, accountName)");
         ibWrapper.mainClient().reqAccountUpdates(false, accountName); // stop previous
+        log.trace("reqAccountUpdates(true, accountName)");
         ibWrapper.mainClient().reqAccountUpdates(true, accountName);
         accountComplete = false;
         accountUpdateTime = null;
         accountTimeUpdates = maxAccountTimeUpdates;
+        log.trace("end AccountManager.startUpdateCurrentAccount " + "accountName = " + accountName);
     }
 
     public void stopUpdateCurrentAccount(String accountName) {
