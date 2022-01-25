@@ -271,12 +271,14 @@ public class TestPortfolio {
         return new Object[][]{
                 {"2021-01-01T07:35:32", new Object[][]{
                         // symbol, type, price, shares
+                        {"CASH", "CSH", 1.0, 0.0},
                         {"SPXL2", "STK", 111.11, 10.0},
                         {"BTC2", "CRYPTO", 50000.01, 0.123456789}, // Will round up
                         {"ETH3", "CRYPTO", 50000.01, 0.123456784}, // Will round down
                 }},
                 {"2022-01-17T07:35:32", new Object[][]{
                         // ticker, type, price, shares
+                        {"CASH", "CSH", 1.0, 222.22},
                         {"SPXL2", "STK", 111.11, 10.0},
                         {"FIPDX2", "FUND", 133.01, 12345678.1234}, // Big number is fine
                         {"BTC2", "CRYPTO", 600000.01, 0.0}, // Will not have position!
@@ -298,20 +300,33 @@ public class TestPortfolio {
             String type = (String) stock[1];
             double price = (double) stock[2];
             double position = (double) stock[3];
-            StockInfo si = TestUtils.createStockInfo(portfolioManager, symbol, type);
-            si.setPrice(price);
-            si.setPosition(position);
+            if (symbol.equals("CASH")) {
+                p.setCashValue(position);
+            } else {
+                StockInfo si = TestUtils.createStockInfo(portfolioManager, symbol, type);
+                si.setPrice(price);
+                si.setPosition(position);
+            }
         }
         Map<String, Object> report = p.getAssetReport(true);
         System.out.println("report = " + PortfolioUtils.jsonPrettyString(report));
 
-        Assert.assertEquals(report.get("asOf"), PortfolioUtils.dateTimeDashFormatter.format(date));
+        Assert.assertEquals(report.get("timestamp"), PortfolioUtils.dateTimeIsoFormatter.format(date));
+        Map<String, Object> stockData = (Map<String, Object>) report.get("symbols");
+        Assert.assertEquals(stockData.size(), p.getStocks().size()+1);
+        Map<String, String> cash = (Map<String, String>) stockData.get("CASH");
+        Assert.assertEquals(cash.get("position"), p.getCashValue());
+        Assert.assertNull(cash.get("type"));
+        Assert.assertNull(cash.get("price"));
+
         p.getStocks().forEach(stockInfo -> {
-            Map<String, String> data = (Map<String, String>) report.get(stockInfo.getSymbol());
+            Map<String, String> data = (Map<String, String>) stockData.get(stockInfo.getSymbol());
             double price = 0, position = 0;
+            String type = "";
             for (Object[] stock : stocks) {
                 String symbol = (String) stock[0];
                 if (symbol.equals(stockInfo.getSymbol())) {
+                    type = (String) stock[1];
                     price = (double) stock[2];
                     position = (double) stock[3];
                     break;
@@ -319,6 +334,7 @@ public class TestPortfolio {
             }
             Assert.assertNotNull(data);
             Assert.assertEquals(data.get("price"), String.format("%.2f", price));
+            Assert.assertEquals(data.get("type"), type);
             if (position == 0.0) {
                 Assert.assertNull(data.get("position"));
             } else {

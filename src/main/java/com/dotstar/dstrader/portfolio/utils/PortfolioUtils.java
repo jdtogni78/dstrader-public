@@ -36,6 +36,7 @@ public class PortfolioUtils {
     public static final DateTimeFormatter dateDashFormatter         = DateTimeFormatter.ofPattern("yyyy-MM-dd");
     public static final DateTimeFormatter dateTimeDashFormatter     = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     public static final DateTimeFormatter timeFormatter             = DateTimeFormatter.ofPattern("HH:mm");
+    public static final DateTimeFormatter dateTimeIsoFormatter      = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
 
     //    private static DecimalFormat df2 = new DecimalFormat("#.##");
     public static NumberFormat currencyFormat = NumberFormat.getCurrencyInstance(new Locale("en", "US"));

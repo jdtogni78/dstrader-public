@@ -413,28 +413,42 @@ public class Portfolio extends PortfolioConfig {
         return s.toString();
     }
 
-    public void sendAssetReport(String code, boolean withPositions) throws IOException {
-        String json = PortfolioUtils.jsonString(getAssetReport(true));
+    public void sendAssetReport(String code, boolean withPositions) throws IOException, URISyntaxException {
+        String json = PortfolioUtils.jsonString(getAssetReport(withPositions));
         log.debug("Send Asset Report: " + json);
         HTTPPost post = new HTTPPost();
         post.sendPost(code, json);
     }
 
     public Map<String, Object> getAssetReport(boolean withPositions) throws IOException {
-        String asOf = getRunState().getProcessingDateTimeString();
+        Map<String, Object> mainData = new HashMap<>();
+        String asOf = PortfolioUtils.dateTimeIsoFormatter.format(getRunState().getProcessingDateTime());
+        mainData.put("timestamp", asOf);
 
         Map<String, Object> data = new HashMap<>();
-        data.put("asOf", asOf);
+        mainData.put("symbols", data);
+        if (withPositions) {
+            data.put("CASH", new HashMap<>(Map.of("position", cashValue)));
+        }
+
         for (StockInfo stockInfo : stocks) {
             String price = String.format("%.2f", stockInfo.getPrice());
             String position = String.format("%.8f", stockInfo.getPosition());
+            String type = stockInfo.getType().name();
             if (withPositions && stockInfo.getPosition() != 0) {
-                data.put(stockInfo.getSymbol(), new HashMap<>(Map.of("price", price, "position", position)));
+                data.put(stockInfo.getSymbol(), new HashMap<>(Map.of(
+                        "price", price,
+                        "position", position,
+                        "type", type
+                )));
             } else {
-                data.put(stockInfo.getSymbol(), new HashMap<>(Map.of("price", price)));
+                data.put(stockInfo.getSymbol(), new HashMap<>(Map.of(
+                        "price", price,
+                        "type", type
+                )));
             }
         }
 
-        return data;
+        return mainData;
     }
 }

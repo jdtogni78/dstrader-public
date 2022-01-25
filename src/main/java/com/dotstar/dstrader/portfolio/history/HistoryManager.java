@@ -13,6 +13,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
+import java.net.URISyntaxException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -113,13 +114,13 @@ public class HistoryManager {
         }
     }
 
-    public void sendAssetPricesPeriod(String fundCode, LocalDateTime start, LocalDate end) throws RunnableException, NoPriceException, IOException {
+    public void sendAssetPricesPeriod(String fundCode, LocalDateTime start, LocalDate end) throws RunnableException, NoPriceException, IOException, URISyntaxException {
         int days = (int) DAYS.between(start.toLocalDate(), end);
         sendAssetPrices(fundCode, start, days);
     }
 
     private void sendAssetPrices(String fundCode, LocalDateTime start, int days) throws RunnableException, NoPriceException,
-            IOException {
+            IOException, URISyntaxException {
         Portfolio portfolio = portfolioManager.getPortfolio();
         portfolioManager.startSimulation();
         portfolio.getRunState().setProcessingDateTime(start);
@@ -135,7 +136,7 @@ public class HistoryManager {
             log.info("*** SIM DAY " + (day+1) + " " + PortfolioUtils.dateNumbersOnlyFormatter.format(today));
 
             portfolio.resetPrices();
-            if (setHistoricalData(today) && isMarketOpen(today)) {
+            if (setHistoricalData(today, true) && isMarketOpen(today)) {
                 portfolio.adjustMultipliers();
                 portfolio.updateTotalMarketValue();
                 history.put(today, portfolio, "before");
@@ -153,6 +154,10 @@ public class HistoryManager {
     }
 
     private boolean setHistoricalData(LocalDateTime today) throws NoPriceException {
+        return this.setHistoricalData(today, false);
+    }
+
+    private boolean setHistoricalData(LocalDateTime today, boolean suppressNoPrices) throws NoPriceException {
         if (priceCache.hasDataFor(today)) {
             for (StockInfo stockInfo : portfolioManager.getPortfolio().getStocks()) {
                 String symbol = stockInfo.getSymbol();
@@ -167,7 +172,9 @@ public class HistoryManager {
                     price = priceCache.get(today.minusDays(noPriceFor), symbol);
                 }
                 if (price == null || price == 0) {
-                    throw new NoPriceException("Missing price for " + symbol + " at " + today);
+                    if (!suppressNoPrices) {
+                        throw new NoPriceException("Missing price for " + symbol + " at " + today);
+                    }
                 } else {
                     stockInfo.setPrice(price);
                 }
