@@ -1,6 +1,8 @@
 package com.dotstar.dstrader.paper;
 
 import com.dotstar.dstrader.IBWrapper;
+import com.dotstar.dstrader.portfolio.exceptions.ConfigurationException;
+import com.dotstar.dstrader.portfolio.exceptions.MissingSymbolException;
 import com.dotstar.dstrader.standalone.TestUtils;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
@@ -28,7 +30,8 @@ public class TestPriceUpdateManager {
         };
     }
     @Test(dataProvider = "noPrices")
-    public void testFailedPrices(String symbol, String type) throws CannotCreateStockInfo, ConnectionException {
+    public void testFailedPrices(String symbol, String type)
+            throws CannotCreateStockInfo, ConnectionException, MissingSymbolException, ConfigurationException {
         updateMissingPrices(symbol, type, false).disconnect();
     }
 
@@ -40,12 +43,13 @@ public class TestPriceUpdateManager {
                 {"SPXL", "STK"},
                 {"SOXL", "STK"},
                 {"TECL", "STK"},
-                {"FTBFX","FUND"},
+//                {"FTBFX","FUND"},
+                {"IUSB", "STK"},
                 {"TSLA", "STK"},
                 {"IVV",  "STK"},
                 {"VOO",  "STK"},
                 {"SPY",  "STK"},
-                {"BTC", "CRYPTO"},
+//                {"BTC", "CRYPTO"},
                 {"BCH", "CRYPTO"},
                 {"ETH", "CRYPTO"},
                 {"LTC", "CRYPTO"},
@@ -59,7 +63,7 @@ public class TestPriceUpdateManager {
     }
 
     private IBWrapper updateMissingPrices(String symbol, String type, boolean expected)
-            throws CannotCreateStockInfo, ConnectionException {
+            throws CannotCreateStockInfo, ConnectionException, MissingSymbolException, ConfigurationException {
         IBWrapper ibWrapper = new IBWrapper();
         PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
         StockInfo si = TestUtils.createStockInfo(portfolioManager, symbol, type);

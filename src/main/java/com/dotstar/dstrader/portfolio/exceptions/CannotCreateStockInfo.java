@@ -4,4 +4,7 @@ public class CannotCreateStockInfo extends Exception {
     public CannotCreateStockInfo(String message) {
         super(message);
     }
+    public CannotCreateStockInfo(String message, Exception cause) {
+        super(message, cause);
+    }
 }

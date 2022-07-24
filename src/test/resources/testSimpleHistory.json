@@ -43,6 +43,7 @@
         "wasTooDistant": false,
         "neededUpdate": false,
         "rebalanceStocks": [],
+        "daysSinceRebalance": 0,
         "cashReserveTarget": 0.02,
         "cashTarget": 0.5,
         "runState": {
@@ -99,6 +100,7 @@
         "wasTooDistant": false,
         "neededUpdate": false,
         "rebalanceStocks": [],
+        "daysSinceRebalance": 0,
         "cashReserveTarget": 0.02,
         "cashTarget": 0.5,
         "runState": {

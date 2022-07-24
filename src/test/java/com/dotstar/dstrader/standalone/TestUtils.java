@@ -36,7 +36,7 @@ public class TestUtils {
         PortfolioHistory history = new PortfolioHistory();
         LocalDateTime dt = LocalDate.parse("2021-01-01").atTime(10,0);
 
-        Portfolio portfolio = Portfolio.createPortfolio(PortfolioUtils.resourcePath("portfolio1.json"));
+        Portfolio portfolio = Portfolio.createPortfolioFromFile(PortfolioUtils.resourcePath("portfolio1.json"));
         portfolio.setCashValue(100);
 
         StockInfo spxl = portfolio.getStockInfoBySymbol("SPXL");
@@ -64,12 +64,12 @@ public class TestUtils {
         return history;
     }
 
-    public static StockInfo createStockInfo(PortfolioManager portfolioManager, String symbol, String type) throws CannotCreateStockInfo {
+    public static StockInfo createStockInfo(PortfolioManager portfolioManager, String symbol, String type) throws CannotCreateStockInfo, MissingSymbolException, ConfigurationException {
         StockInfo si = StockInfo.builder()
                 .symbol(symbol)
                 .type(Types.SecType.valueOf(type))
                 .build();
-        si.afterLoad();
+        si.afterLoad(false);
         if (portfolioManager!=null) {
             portfolioManager.getPortfolio().add(si);
         }
@@ -99,13 +99,15 @@ public class TestUtils {
     }
 
 
-    public static StockOrder createStockOrder(PortfolioManager portfolioManager, String symbol, int quantity) throws CannotCreateStockInfo {
+    public static StockOrder createStockOrder(PortfolioManager portfolioManager, String symbol, int quantity)
+            throws CannotCreateStockInfo, MissingSymbolException, ConfigurationException {
         StockInfo stockInfo = createStockInfo(portfolioManager, symbol, "STK");
         Order order = createOrder(quantity);
         return new StockOrder(stockInfo, order);
     }
 
-    public static StockOrder createStockOrder(PortfolioManager portfolioManager, String symbol, String type, int quantity) throws CannotCreateStockInfo {
+    public static StockOrder createStockOrder(PortfolioManager portfolioManager, String symbol, String type, int quantity)
+            throws CannotCreateStockInfo, MissingSymbolException, ConfigurationException {
         StockInfo stockInfo = createStockInfo(portfolioManager, symbol, type);
         Order order = createOrder(quantity);
         return new StockOrder(stockInfo, order);
@@ -119,9 +121,16 @@ public class TestUtils {
         return order;
     }
 
-    public static void rebalancingOrder(boolean live, String symbol, String type, boolean fill, boolean sellOnly) throws RunnableException, CannotCreateStockInfo,
+    public static void rebalancingOrderAuto(boolean live, String symbol, String type, boolean fill, boolean sellOnly)
+            throws RunnableException, CannotCreateStockInfo,
             InvalidOrderActionException, InsufficientCashException, OrderIdException, NoAccountException,
-            NoPriceException, InterruptedException {
+            NoPriceException, InterruptedException, MissingSymbolException, ConfigurationException {
+        rebalancingOrder(live, symbol, type, fill, sellOnly, 0, 0);
+    }
+
+    public static void rebalancingOrder(boolean live, String symbol, String type, boolean fill, boolean sellOnly, double change, double qty) throws RunnableException, CannotCreateStockInfo,
+            InvalidOrderActionException, InsufficientCashException, OrderIdException, NoAccountException,
+            NoPriceException, InterruptedException, MissingSymbolException, ConfigurationException {
         Configurator.setRootLevel(Level.DEBUG);
         IBWrapper ibWrapper = new IBWrapper();
 
@@ -129,7 +138,7 @@ public class TestUtils {
         Portfolio p = pm.getPortfolio();
 
         if (live) {
-            ibWrapper.port = ibWrapper.tws_live_port;
+            ibWrapper.port = IBWrapper.tws_live_port;
             p.setAccountName("U0000005");
         } else {
             ibWrapper.port = IBWrapper.ib_paper_port;
@@ -155,14 +164,14 @@ public class TestUtils {
         p.add(stockInfo);
 
         Order order;
-        double change;
-        double qty;
-        if (stockInfo.getType() == Types.SecType.FUND || stockInfo.getType() == Types.SecType.CRYPTO) {
-            change = 170.07;
-            qty = change / stockInfo.getPrice();
-        } else {
-            change = stockInfo.getPrice();
-            qty = 1;
+        if (change == 0) {
+            if (stockInfo.getType() == Types.SecType.FUND || stockInfo.getType() == Types.SecType.CRYPTO) {
+                change = 170.07;
+                qty = change / stockInfo.getPrice();
+            } else {
+                change = stockInfo.getPrice();
+                qty = 1;
+            }
         }
         order = SimpleRebalancingStock.createRebalancingOrder(
                 stockInfo.getType(), change, qty);

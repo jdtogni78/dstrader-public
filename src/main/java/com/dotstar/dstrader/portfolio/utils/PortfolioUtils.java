@@ -157,6 +157,14 @@ public class PortfolioUtils {
         return object;
     }
 
+    public static <T> T loadJsonString(String str, Class<T> myClass) throws IOException {
+        Gson gson = new Gson();
+        Reader reader = new StringReader(str);
+        T object = gson.fromJson(reader, myClass);
+        reader.close();
+        return object;
+    }
+
     public static String loadFromFile(String fileName) throws IOException {
         File file = new File(fileName);
         if (!file.exists()) {
@@ -183,12 +191,12 @@ public class PortfolioUtils {
 
     public static String resourcePath(String filename) throws URISyntaxException {
         URI uri = PortfolioUtils.class.getResource("/").toURI();
-        String path = Paths.get(uri).toString() + File.separator + filename;
+        String path = Paths.get(uri) + File.separator + filename;
         log.debug("path = " + path);
         return path;
     }
 
-    public static Path outPath(String filename) throws IOException, URISyntaxException {
+    public static Path outPath(String filename) throws IOException {
         Path newFolder = new File("out/").toPath();
         if (!Files.exists(newFolder)) {
             Files.createDirectories(newFolder);

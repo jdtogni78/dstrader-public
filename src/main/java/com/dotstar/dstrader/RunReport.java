@@ -17,9 +17,14 @@ public class RunReport {
         errors.add(msg);
     }
 
-    public static void runError(Exception e) {
+    public static void runError(Throwable e) {
         log.error(e);
         errors.add(e.getMessage());
+        while (e.getCause() != null) {
+            e = e.getCause();
+            log.error(e);
+            errors.add(e.getMessage());
+        }
     }
 
     public static int errorCount() {

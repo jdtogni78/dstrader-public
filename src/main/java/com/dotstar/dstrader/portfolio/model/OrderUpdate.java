@@ -114,7 +114,8 @@ public class OrderUpdate {
 
     public boolean isOpen() {
         switch (status) {
-            case Cancelled, ApiCancelled, Filled -> {
+            // Pending cancel can happen during closed mkt hours and hang for a while
+            case Cancelled, ApiCancelled, Filled, PendingCancel -> {
                 return false;
             }
         }

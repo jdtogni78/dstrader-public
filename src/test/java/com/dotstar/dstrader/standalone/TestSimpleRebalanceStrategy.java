@@ -7,6 +7,7 @@ import com.dotstar.dstrader.portfolio.model.*;
 import com.dotstar.dstrader.portfolio.orders.*;
 import com.ib.client.Decimal;
 import com.ib.client.Order;
+import com.ib.client.Types;
 import org.testng.Assert;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
@@ -20,16 +21,16 @@ public class TestSimpleRebalanceStrategy {
     public Object[][] dpNeedsUpdate() {
         return new Object[][]{
                 //symb, mktval, tgt%, devi,  total, rebal, days, isDue, needs
-                {"SOXL", 110.0, 0.10, 0.01, 1000.0, false,    0, false, false, ""},
-                {"SOXL", 110.0, 0.10, 0.01, 1000.0, false,   -1,  true, true,  "Was due by date"},
-                {"SOXL", 111.0, 0.10, 0.01, 1000.0, true,     0, false, true,  "Needed rebalance: SOXL"},
-                {"SOXL", 111.0, 0.10, 0.01, 1000.0, true,    -1,  true, true,  "Was due by date"},
+                {"SOXL", 110.0, 0.10, 0.01, 1000.0, false,    0, false, false, "Days since rebalance: 0\n\n"},
+                {"SOXL", 110.0, 0.10, 0.01, 1000.0, false,   -1,  true, true,  "Was due by date\nDays since rebalance: 0\n\n"},
+                {"SOXL", 111.0, 0.10, 0.01, 1000.0, true,     0, false, true,  "Needed rebalance: SOXL\nDays since rebalance: 0\n\n"},
+                {"SOXL", 111.0, 0.10, 0.01, 1000.0, true,    -1,  true, true,  "Was due by date\nDays since rebalance: 0\n\n"},
         };
     }
     @Test(dataProvider = "needsUpdate")
     public void testNeedsUpdate(String symbol, double marketValue, double targetShare, double deviation,
             double totalMarketValue, boolean rebalance,
-            int days, boolean isDue, boolean expected, String reasons) {
+            int days, boolean isDue, boolean expected, String reasons) throws MissingSymbolException {
 
         LocalDateTime today = LocalDateTime.parse("2021-01-01T10:00:00");
         LocalDate dt = today.toLocalDate().plusDays(days);
@@ -63,18 +64,22 @@ public class TestSimpleRebalanceStrategy {
     public Object[][] dpRebalancePlan() {
         return new Object[][]{
                            //  {symb, mktval, tgt%, price, action, qty},  total, totcost
-                {new Object[][]{{"SOXL", 100.0, 0.10, 50.0, "NA",   0.0}}, 1000.0, 0.0},
-                {new Object[][]{{"SOXL", 125.0, 0.10, 50.0, "NA",   0.0}}, 1000.0, 0.0},
-                {new Object[][]{{"SOXL", 126.0, 0.10, 50.0, "SELL", 1.0}}, 1000.0, -50.0},
-                {new Object[][]{
-                        {"SOXL", 126.0, 0.10, 50.0, "SELL", 1.0},
-                        {"SPXL",   0.0, 0.10, 50.0,  "BUY", 2.0},
-                    }, 1000.0, 50.0},
+//                {new Object[][]{{"SOXL", "STK", 100.0, 0.10, 50.0, "NA",   0.0}}, 1000.0, 0.0},
+//                {new Object[][]{{"SOXL", "STK", 125.0, 0.10, 50.0, "NA",   0.0}}, 1000.0, 0.0},
+//                {new Object[][]{{"SOXL", "STK", 126.0, 0.10, 50.0, "SELL", 1.0}}, 1000.0, -50.0},
+//                {new Object[][]{
+//                        {"SOXL", "STK", 126.0, 0.10, 50.0, "SELL", 1.0},
+//                        {"SPXL", "STK",   0.0, 0.10, 50.0,  "BUY", 2.0},
+//                    }, 1000.0, 50.0},
+
+//                [main] 2022-05-16 19:51:54,141 INFO  - LTC Pos=5.67880488 Price=$67.47 Market Value=$383.16 Share=1.6% Target=2.0% Dev=0.4%
+//                [main] 2022-05-16 19:51:54,489 INFO  -  LTC BUY MKT IOC qty=-9,223,372,036,854,776,000 tQty= cQty=102.24 estPrice=$67.47 estTotal=-$622,316,825,793,872,700,000.00
+                {new Object[][]{{"LTC", "CRYPTO", 383.16, 0.02, 67.47, "BUY", 1.5153401511783013}}, 24270.29, 102.24/*579964169999*/},
         };
     }
 
     @Test(dataProvider = "rebalancePlan")
-    public void testRebalancePlan(Object[][] stocks, double totalMarketValue, double expectedTotalCost) {
+    public void testRebalancePlan(Object[][] stocks, double totalMarketValue, double expectedTotalCost) throws MissingSymbolException {
         LocalDate dt = LocalDate.now().plusDays(-1);
         IBWrapper ibWrapper = new IBWrapper();
         PortfolioManager pm = ibWrapper.getPortfolioManager();
@@ -86,7 +91,9 @@ public class TestSimpleRebalanceStrategy {
         p.setCashValue(totalMarketValue-allMktValue);
 
         SimpleRebalanceStrategy am = pm.getAdjustmentManager();
-        Plan plan = am.createRebalancePlan();
+        RunState runState = p.getRunState();
+        p.getRunState().setProcessingDateTime(LocalDateTime.now());
+        Plan plan = am.createRebalancePlan(runState.isDueByDate());
         System.out.println(plan.json());
 
         double totalCost=0;
@@ -100,24 +107,26 @@ public class TestSimpleRebalanceStrategy {
             }
             if (!stock[4].equals("NA")) {
                 Assert.assertNotNull(so);
-                Assert.assertEquals(stock[4], so.order.action().toString());
-                Assert.assertEquals(stock[5], so.getQuantity());
+                Assert.assertEquals(stock[5], so.order.action().toString());
+                Assert.assertEquals(stock[6], so.getQuantity());
                 totalCost += (so.order.action().toString().equals("SELL")?-1:1) * so.getCost();
             }
         }
         Assert.assertEquals(totalCost, expectedTotalCost);
     }
 
-    private double createStocks(Object[][] stocks, Portfolio p) {
+    private double createStocks(Object[][] stocks, Portfolio p) throws MissingSymbolException {
         double allMktValue = 0;
         for (Object[] stock : stocks) {
-            String symbol= (String) stock[0];
-            double marketValue = (double) stock[1];
-            double targetShare = (double) stock[2];
-            double price = (double) stock[3];
+            String symbol = (String) stock[0];
+            String type   = (String) stock[1];
+            double marketValue = (double) stock[2];
+            double targetShare = (double) stock[3];
+            double price = (double) stock[4];
 
             StockInfo si = StockInfo.builder()
                     .symbol(symbol)
+                    .type(Types.SecType.valueOf(type))
                     .targetShare(targetShare)
                     .price(price)
                     .position(marketValue/price)
@@ -136,6 +145,7 @@ public class TestSimpleRebalanceStrategy {
                 {"ApiCancelled"},
                 {"Cancelled"},
                 {"Filled"},
+                {"PendingCancel"},
         };
     }
 
@@ -145,7 +155,6 @@ public class TestSimpleRebalanceStrategy {
                 {"ApiPending"},
                 {"Inactive"},
                 {"PendingSubmit"},
-                {"PendingCancel"},
                 {"PreSubmitted"},
                 {"Submitted"},
         };
@@ -283,7 +292,7 @@ public class TestSimpleRebalanceStrategy {
         }
     }
 
-    private Plan createPlan(Object[][] stocks, Portfolio p) {
+    private Plan createPlan(Object[][] stocks, Portfolio p) throws MissingSymbolException {
         Plan plan = new Plan();
 
         for (Object[] stock : stocks) {

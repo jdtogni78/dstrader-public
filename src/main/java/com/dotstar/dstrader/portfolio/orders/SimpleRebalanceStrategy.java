@@ -46,11 +46,11 @@ public class SimpleRebalanceStrategy {
         return plan;
     }
 
-    public Plan createRebalancePlan() {
+    public Plan createRebalancePlan(boolean dueByDate) {
         plan = new Plan();
         double totalMarketValue = portfolio.updateTotalMarketValue();
         for (StockInfo stockInfo : portfolio.getStocks()) {
-            Order order = SimpleRebalancingStock.rebalance(stockInfo, totalMarketValue);
+            Order order = SimpleRebalancingStock.rebalance(stockInfo, totalMarketValue, dueByDate);
             if (order != null) {
                 plan.add(new StockOrder(stockInfo, order));
             }
@@ -73,7 +73,7 @@ public class SimpleRebalanceStrategy {
         if (portfolio.needsUpdate()) {
             portfolio.printBasics(Level.DEBUG);
 
-            createRebalancePlan();
+            createRebalancePlan(runState.isDueByDate());
             plan.reportPlan();
             orderStatusController.reset();
             executePlan(plan);

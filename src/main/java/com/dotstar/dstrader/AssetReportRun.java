@@ -3,6 +3,7 @@ package com.dotstar.dstrader;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.history.HistoryManager;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
+import com.dotstar.dstrader.portfolio.setup_api.TradePortfolio;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.utils.SendMail;
 import org.apache.logging.log4j.LogManager;
@@ -12,6 +13,7 @@ import javax.mail.MessagingException;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 public class AssetReportRun {
     static Logger log = LogManager.getLogger("DailyRun");
@@ -21,38 +23,65 @@ public class AssetReportRun {
         String runtime = "NA";
         IBWrapper ibWrapper = null;
         String fundCode = "NA";
+
+        String usageStr = "Usage: <mode:history|today> <price|position> <fund_code> <portfolio json|API> <runtime> [if history: <start:date> <end:date>] [opt: <tws port>]";
+
+        int paramMode = 0;
+        int paramPosMode = 1;
+        int paramCode = 2;
+        int paramPortfolio = 3;
+        int paramRuntime = 4;
+        int paramStart = 5;
+        int paramEnd = 6;
+        int paramPort = 7;
+
         try {
-            if (args.length < 4) {
-                log.error("Usage: <mode:history|today> <fund_code> <portfolio json> <runtime> [if history: <start:date> <end:date>] [opt: <tws port>]");
+            if (args.length < paramRuntime) {
+                log.error(usageStr);
                 return;
             }
-            String mode = args[0];
-            fundCode = args[1];
-            String fileName = args[2];
-            runtime = args[3];
-            RunReport.log.info("Processing " + fileName + " @ " + runtime);
+            String mode = args[paramMode];
+            String positionMode = args[paramPosMode];
+//            String[] validModes = {"price", "position"};
+//            if (Arrays.stream(validModes).noneMatch(s -> s.equals(positionMode))) {
+//                log.error("Must be: " + validModes);
+//                return;
+//            }
+            fundCode = args[paramCode];
+            runtime = args[paramRuntime];
 
+            String portName = args[paramPortfolio];
+            Portfolio portfolio;
+            if (args[0].equals("API")) {
+                RunReport.log.info("Processing API @ " + runtime);
+                TradePortfolio tradePortfolioAPI = TradePortfolio.createAPIPortfolio();
+                portfolio = Portfolio.createPortfolioFromAPI(tradePortfolioAPI);
+            } else {
+                String fileName = portName;
+                RunReport.log.info("Processing " + fileName + " @ " + runtime);
+                portfolio = Portfolio.createPortfolioFromFile(fileName);
+            }
             ibWrapper = new IBWrapper();
             if (mode.equals("today")) {
-                if (args.length > 4) {
-                    ibWrapper.port = Integer.parseInt(args[4]);
+                if (args.length > paramStart) {
+                    ibWrapper.port = Integer.parseInt(args[paramStart]);
                 }
                 RunReport.log.info("Starting asset report run");
 
-                runDailyLoop(ibWrapper, fundCode, fileName);
+                runDailyLoop(ibWrapper, fundCode, portfolio, positionMode);
             } else {
-                if (args.length < 6) {
-                    log.error("Usage: <mode:history|today> <portfolio json> <runtime> [if history: <start:date> <end:date>] [opt: <tws port>]");
+                if (args.length <= paramEnd) {
+                    log.error(usageStr);
                     return;
                 }
-                String start = args[4];
-                String end = args[5];
-                if (args.length > 6) {
-                    ibWrapper.port = Integer.parseInt(args[6]);
+                if (args.length > paramPort) {
+                    ibWrapper.port = Integer.parseInt(args[paramPort]);
                 }
+                String start = args[paramStart];
+                String end = args[paramEnd];
                 RunReport.log.info("Starting asset report history run");
 
-                historyRun(ibWrapper, fundCode, fileName, start, end);
+                historyRun(ibWrapper, fundCode, portfolio, start, end, positionMode);
             }
 
             status = "Success";
@@ -64,10 +93,10 @@ public class AssetReportRun {
                 ibWrapper.disconnect();
         }
 
-        Portfolio p = ibWrapper.getPortfolioManager().getPortfolio();
-        if (!status.equals("Success")) {
-            try {
-                String reasons = p.getReasons();
+        try {
+            Portfolio p = Objects.requireNonNull(ibWrapper).getPortfolioManager().getPortfolio();
+            if (!status.equals("Success")) {
+                    String reasons = p.getReasons();
                 String body = reasons + PortfolioUtils.loadFromFile("logs/run_report.log");
                 String[] files = new String[]{"logs/dstrader.log", "logs/tws.log"};
 
@@ -76,20 +105,20 @@ public class AssetReportRun {
                                 p.getName() + " - " +
                                 PortfolioUtils.dateTimeDashFormatter.format(LocalDateTime.now()),
                         body, files);
-            } catch (MessagingException | IOException e) {
-                e.printStackTrace();
+            } else {
+                RunReport.log.info("No updates to portfolio: wont send email");
             }
-        } else {
-            RunReport.log.info("No updates to portfolio: wont send email");
+        } catch (MessagingException | IOException e) {
+            e.printStackTrace();
         }
         RunReport.log.info("End of daily run");
     }
 
-    private static void runDailyLoop(IBWrapper ibWrapper, String fundCode, String fileName)
+    private static void runDailyLoop(IBWrapper ibWrapper, String fundCode, Portfolio portfolio, String mode)
             throws Exception {
 
         PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
-        portfolioManager.addPortfolio(fileName);
+        portfolioManager.addPortfolio(portfolio);
 
         ibWrapper.connect();
         portfolioManager.getPortfolio().getRunState().setProcessingDateTime(LocalDateTime.now());
@@ -98,24 +127,23 @@ public class AssetReportRun {
         portfolioManager.accountManager().updateCurrentAccount();
         portfolioManager.priceUpdateManager().updateMissingPrices();
 
-        portfolioManager.getPortfolio().sendAssetReport(fundCode, true);
+        portfolioManager.getPortfolio().sendAssetReport(fundCode, mode);
 
         if (RunReport.errorCount() > 0) {
             throw new Exception("Finished with " + RunReport.errorCount() + " errors.");
         }
     }
 
-    public static void historyRun(IBWrapper ibWrapper, String fundCode, String fileName, String start, String end) throws Exception {
+    public static void historyRun(IBWrapper ibWrapper, String fundCode, Portfolio portfolio, String start, String end, String mode) throws Exception {
         PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
-        portfolioManager.addPortfolio(fileName);
+        portfolioManager.addPortfolio(portfolio);
 
-        Portfolio portfolio = portfolioManager.getPortfolio();
         portfolio.setCashValue(1000.0);
 
         LocalDateTime startDate = LocalDate.parse(start).atTime(10,0);
         LocalDate endDate = LocalDate.parse(end);
 
         HistoryManager hm = portfolioManager.getHistoryManager();
-        hm.sendAssetPricesPeriod(fundCode, startDate, endDate);
+        hm.sendAssetReportPeriod(fundCode, startDate, endDate, mode);
     }
 }

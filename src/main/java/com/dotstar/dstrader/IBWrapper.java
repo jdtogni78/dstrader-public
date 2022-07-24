@@ -9,6 +9,7 @@ import com.dotstar.dstrader.portfolio.orders.OrderStatusController;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.ib.client.*;
+import lombok.SneakyThrows;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -301,6 +302,7 @@ public class IBWrapper implements EWrapper {
 		portfolioManager.accountManager().updateAccountValue(key, value, currency, accountName);
 	}
 
+	@SneakyThrows
 	@Override
 	public void updatePortfolio(Contract contract, Decimal position, double marketPrice, double marketValue,
 			double averageCost, double unrealizedPNL, double realizedPNL, String accountName) {
@@ -561,7 +563,7 @@ public class IBWrapper implements EWrapper {
 			}
 			System.out.print("Contract. ConId: " + c.conid() + ", Symbol: " + c.symbol() + ", SecType: " + c.secType() +
 					", PrimaryExch: " + c.primaryExch() + ", Currency: " + c.currency() +
-					", DerivativeSecTypes:[" + derivativeSecTypesSB.toString() + "]");
+					", DerivativeSecTypes:[" + derivativeSecTypesSB + "]");
 		}
 		System.out.println();
 	}

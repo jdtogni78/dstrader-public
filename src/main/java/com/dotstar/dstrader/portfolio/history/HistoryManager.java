@@ -32,8 +32,9 @@ public class HistoryManager {
     private final PriceCache priceCache = PriceCache.mainCache();
 
     private boolean historyUpdated = false;
-//    String historyType = "MIDPOINT";
+//    private String historyType = "MIDPOINT";
     private String historyType = "TRADES";
+//    private String historyType = "ADJUSTED_LAST";
     private int timeout = 2*1000;
     private int retries = 7;
     private IBWrapper ibWrapper;
@@ -114,12 +115,12 @@ public class HistoryManager {
         }
     }
 
-    public void sendAssetPricesPeriod(String fundCode, LocalDateTime start, LocalDate end) throws RunnableException, NoPriceException, IOException, URISyntaxException {
+    public void sendAssetReportPeriod(String fundCode, LocalDateTime start, LocalDate end, String mode) throws RunnableException, NoPriceException, IOException, URISyntaxException {
         int days = (int) DAYS.between(start.toLocalDate(), end);
-        sendAssetPrices(fundCode, start, days);
+        sendAssetReport(fundCode, start, days, mode);
     }
 
-    private void sendAssetPrices(String fundCode, LocalDateTime start, int days) throws RunnableException, NoPriceException,
+    private void sendAssetReport(String fundCode, LocalDateTime start, int days, String mode) throws RunnableException, NoPriceException,
             IOException, URISyntaxException {
         Portfolio portfolio = portfolioManager.getPortfolio();
         portfolioManager.startSimulation();
@@ -141,7 +142,7 @@ public class HistoryManager {
                 portfolio.updateTotalMarketValue();
                 history.put(today, portfolio, "before");
                 portfolio.printBasics(Level.DEBUG);
-                portfolio.sendAssetReport(fundCode, true);
+                portfolio.sendAssetReport(fundCode, mode);
             } else {
                 log.warn("Could not update historical data, will skip today");
             }
@@ -199,15 +200,14 @@ public class HistoryManager {
             tmpDate = tmpDate.plusDays(365);
         }
         int finalD = d;
-        LocalDateTime finalStart1 = start;
         historyUpdated = false;
-        PortfolioUtils.waitAndRetry(ibWrapper, () -> (historyUpdated), () -> requestPriceHistory(finalStart1, finalD),
+        PortfolioUtils.waitAndRetry(ibWrapper, () -> (historyUpdated), () -> requestPriceHistory(start, finalD),
                 timeout, retries);
 
         validatePrices(start, days);
     }
 
-    private void validatePrices(LocalDateTime start, int days) throws NoPriceException {
+    private void validatePrices(LocalDateTime start, int days) {
         int errors = 0;
 
         for (StockInfo stockInfo : portfolioManager.getPortfolio().getStocks()) {

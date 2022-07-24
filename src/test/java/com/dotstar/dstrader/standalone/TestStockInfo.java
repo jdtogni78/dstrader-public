@@ -1,10 +1,7 @@
 package com.dotstar.dstrader.standalone;
 
 import com.dotstar.dstrader.portfolio.PortfolioManager;
-import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
-import com.dotstar.dstrader.portfolio.exceptions.InsufficientCashException;
-import com.dotstar.dstrader.portfolio.exceptions.InvalidOrderActionException;
-import com.dotstar.dstrader.portfolio.exceptions.InvalidOrderSizeException;
+import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.model.StockOrder;
@@ -40,7 +37,7 @@ public class TestStockInfo {
 
     @Test(dataProvider = "needsRebalance")
     public void testNeedsRebalance(String symbol, double price, double position, double targetShare, double deviation,
-                                   double totalMarketValue, boolean expected) {
+                                   double totalMarketValue, boolean expected) throws MissingSymbolException {
         Portfolio p = new Portfolio();
         p.setCashValue(totalMarketValue - (position*price));
         StockInfo stockInfo = StockInfo.builder()
@@ -89,63 +86,85 @@ public class TestStockInfo {
     @Test(dataProvider = "rebalancePlan")
     public void testRebalancePlan(String symbol, double marketValue,
                                   double targetShare, double price, double totalMarketValue,
-                                  String action, double quantity) throws InvalidOrderActionException, InvalidOrderSizeException {
-        _rebalancePlan(symbol, "STK", marketValue, targetShare, price, totalMarketValue, action, quantity);
+                                  String action, double quantity) throws InvalidOrderActionException, InvalidOrderSizeException, MissingSymbolException {
+        _rebalancePlan(symbol, "STK", marketValue, targetShare, price, totalMarketValue, action, quantity, false);
     }
 
     @DataProvider(name="rebalancePlanNonStock")
     public Object[][] dpRebalancePlanNonStock() {
         return new Object[][]{
                 //symb, type,    mktval, tgt%,    price, total,  action,  qty
-                {"BTC", "CRYPTO", 176.0, 0.10,  10000.0, 1000.0, "SELL",   0.0076},
-                {"BTC", "CRYPTO",   0.0, 0.10,  10000.0, 1000.0, "BUY",    0.01},
-                {"FFF", "FUND",   176.0, 0.10,  10000.0, 1000.0, "SELL",   0.0076},
-                {"FFF", "FUND",     0.0, 0.10,  10000.0, 1000.0, "BUY",    0.01},
+                {"BTC", "CRYPTO", 176.0, 0.10,  10000.0, 1000.0, "SELL",   0.0076, true},
+                {"BTC", "CRYPTO",   0.0, 0.10,  10000.0, 1000.0, "BUY",    0.01  , true},
+                {"FFF", "FUND",   176.0, 0.10,  10000.0, 1000.0, "SELL",   0.0076, true},
+                {"FFF", "FUND",     0.0, 0.10,  10000.0, 1000.0, "BUY",    0.01  , true},
+
+                {"BTC", "CRYPTO", 100.0, 0.10,  10000.0, 1000.0, "NA",     0.0   , false},
+                {"BTC", "CRYPTO", 125.1, 0.10,  10000.0, 1000.0, "SELL",   0.00251,false},
+                {"BTC", "CRYPTO", 125.0, 0.10,  10000.0, 1000.0, "NA",     0.0   , false},
+                {"BTC", "CRYPTO",  75.0, 0.10,  10000.0, 1000.0, "NA",     0.0   , false},
+                {"BTC", "CRYPTO",  74.8, 0.10,  10000.0, 1000.0, "BUY",    0.0026, false},
+
+                {"FFF", "FUND",   100.0, 0.10,  10000.0, 1000.0, "NA",     0.0   , false},
+                {"FFF", "FUND",   125.1, 0.10,  10000.0, 1000.0, "SELL",   0.00251,false},
+                {"FFF", "FUND",   125.0, 0.10,  10000.0, 1000.0, "NA",     0.0   , false},
+                {"FFF", "FUND",    75.0, 0.10,  10000.0, 1000.0, "NA",     0.0   , false},
+                {"FFF", "FUND",    74.8, 0.10,  10000.0, 1000.0, "BUY",    0.0026, false},
         };
     }
     @Test(dataProvider = "rebalancePlanNonStock")
     public void testRebalancePlanNonStock(String symbol, String type, double marketValue,
                                           double targetShare, double price, double totalMarketValue,
-                                          String action, double quantity) throws InvalidOrderActionException, InvalidOrderSizeException {
-        _rebalancePlan(symbol, type, marketValue, targetShare, price, totalMarketValue, action, quantity);
+                                          String action, double quantity, boolean dueByDate) throws InvalidOrderActionException, InvalidOrderSizeException, MissingSymbolException {
+        _rebalancePlan(symbol, type, marketValue, targetShare, price, totalMarketValue, action, quantity, dueByDate);
     }
 
     private void _rebalancePlan(String symbol, String type, double marketValue,
-                               double targetShare, double price, double totalMarketValue,
-                               String action, double quantity) throws InvalidOrderActionException, InvalidOrderSizeException {
+                                double targetShare, double price, double totalMarketValue,
+                                String action, double quantity, boolean dueByDate) throws InvalidOrderActionException, InvalidOrderSizeException, MissingSymbolException {
         StockInfo stockInfo = StockInfo.builder()
                 .symbol(symbol)
                 .type(Types.SecType.valueOf(type))
                 .targetShare(targetShare)
+                .deviationTrigger(targetShare / 2.0)
                 .price(price)
                 .position(marketValue / price)
                 .build();
 
-        Order order = SimpleRebalancingStock.rebalance(stockInfo, totalMarketValue);
+        Portfolio portfolio = new Portfolio();
+        portfolio.setMaxSingleOrder(1.0);
+        portfolio.setCashValue(totalMarketValue - marketValue);
+        stockInfo.setPortfolio(portfolio);
+        portfolio.add(stockInfo);
+        portfolio.updateTotalMarketValue();
+
+        Order order = SimpleRebalancingStock.rebalance(stockInfo, totalMarketValue, dueByDate);
         if (quantity == 0) {
             Assert.assertNull(order);
             return;
         }
+        assert order != null;
         Assert.assertEquals(order.action().name(), action);
 
-        double change = Math.abs(totalMarketValue * targetShare - marketValue);
+        double change = Math.floor(Math.abs(totalMarketValue * targetShare - marketValue)*100.00)/100.00;
         if (stockInfo.getType() == Types.SecType.CRYPTO) {
             if (order.action() == Types.Action.BUY) {
                 Assert.assertEquals(order.cashQty(), change);
+            } else {
+                Assert.assertEquals(order.totalQuantity(), Decimal.get(quantity));
             }
-            Assert.assertEquals(order.totalQuantity(), Decimal.get(quantity));
         } else if (stockInfo.getType() == Types.SecType.FUND) {
-            Assert.assertEquals(order.cashQty(), change);
+            if (order.action() == Types.Action.BUY) {
+                Assert.assertEquals(order.cashQty(), change);
+            } else {
+                // ERR-ID 2, 10207, For funds non-zero Order Size cannot contain more than 3 decimals.
+                Assert.assertEquals(order.totalQuantity(), Decimal.get(Math.floor(quantity*1000.0)/1000.0));
+            }
         } else {
             Assert.assertEquals(order.totalQuantity(), Decimal.get(quantity));
         }
 
         // test validate order
-        Portfolio portfolio = new Portfolio();
-        portfolio.setMaxSingleOrder(1.0);
-        portfolio.setCashValue(totalMarketValue - marketValue);
-        portfolio.add(stockInfo);
-
         StockOrder stockOrder = new StockOrder(stockInfo, order);
         stockOrder.validateOrder();
     }
@@ -188,7 +207,7 @@ public class TestStockInfo {
         Assert.assertEquals(stockInfo.getPrice(), change?2:1);
     }
 
-    public void testMultiplier() {
+    public void testMultiplier() throws MissingSymbolException {
         StockInfo stockInfo = StockInfo.builder()
                 .symbol("IAU")
                 .price(10)
@@ -209,14 +228,14 @@ public class TestStockInfo {
     }
 
     @Test(expectedExceptions = CannotCreateStockInfo.class)
-    public void testNoType() throws CannotCreateStockInfo {
+    public void testNoType() throws CannotCreateStockInfo, ConfigurationException {
         StockInfo stockInfo = StockInfo.builder()
                 .symbol("IAU")
                 .build();
-        stockInfo.afterLoad();
+        stockInfo.afterLoad(false);
     }
 
-    public void testFundVSStockOrderCalculation() throws CannotCreateStockInfo {
+    public void testFundVSStockOrderCalculation() throws CannotCreateStockInfo, MissingSymbolException, ConfigurationException {
         PortfolioManager portfolioManager = new PortfolioManager(null);
         StockInfo stock = TestUtils.createStockInfo(portfolioManager, "SOXL", "STK");
         double price = 10.0;
@@ -225,7 +244,8 @@ public class TestStockInfo {
         stock.setTargetShare(targetShare);
 
         double totalMarketValue = 1000.0;
-        Order os = SimpleRebalancingStock.rebalance(stock, totalMarketValue);
+        boolean dueByDate = false;
+        Order os = SimpleRebalancingStock.rebalance(stock, totalMarketValue, dueByDate);
         StockOrder sos = new StockOrder(stock, os);
 
         Assert.assertEquals(sos.getCost(), 100.0);
@@ -234,7 +254,7 @@ public class TestStockInfo {
         StockInfo fund  = TestUtils.createStockInfo(portfolioManager, "FTBFX", "FUND");
         fund.setPrice(price);
         fund.setTargetShare(targetShare);
-        Order of = SimpleRebalancingStock.rebalance(fund, totalMarketValue);
+        Order of = SimpleRebalancingStock.rebalance(fund, totalMarketValue, dueByDate);
         StockOrder sof = new StockOrder(fund, of);
 
         // cost & quantity are calculated differently

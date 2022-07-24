@@ -100,7 +100,7 @@ public class StockOrder {
     }
 
     public double getCost() {
-        if (stockInfo.getType() == Types.SecType.FUND) {
+        if (stockInfo.getType() == Types.SecType.FUND || stockInfo.getType() == Types.SecType.CRYPTO) {
             if (order.action() == Types.Action.BUY) {
                 return order.cashQty();
             }
@@ -110,7 +110,7 @@ public class StockOrder {
 
     public double getQuantity() {
         Types.SecType type = stockInfo.getType();
-        if (type == Types.SecType.FUND) {
+        if (type == Types.SecType.FUND || type == Types.SecType.CRYPTO) {
             if (order.action() == Types.Action.BUY) {
                 return stockInfo.getQuantityFor(order.cashQty());
             }

@@ -16,7 +16,10 @@ import java.io.IOException;
 import java.net.URISyntaxException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 
 @Test
 public class TestPortfolio {
@@ -32,18 +35,20 @@ public class TestPortfolio {
                 {"portfolio2.json", "test2",
                     new Object[][]{
                         {"SPXL",  0.40, 0.10},
-                        {"FTBFX", 0.25, 0.05},
+                            {"FTBFX", 0.25, 0.05},
+//                            {"IUSB", 0.25, 0.05},
                     }, 0.35, 0.10, 91},
         };
     }
 
     @Test(dataProvider = "portfolios")
-    public void testPortfolio(String fileName, String accountName, Object[][] stocks, double cashTarget, double cashReserveTarget, int rebalancePeriod) throws CannotCreateStockInfo {
-        Portfolio p = null;
+    public void testPortfolio(String fileName, String accountName, Object[][] stocks, double cashTarget, double cashReserveTarget, int rebalancePeriod) throws CannotCreateStockInfo, MissingSymbolException {
+        Portfolio p;
         try {
-            p = Portfolio.createPortfolio(PortfolioUtils.resourcePath(fileName));
+            p = Portfolio.createPortfolioFromFile(PortfolioUtils.resourcePath(fileName));
         } catch (Exception e) {
             e.printStackTrace();
+            throw new CannotCreateStockInfo("Cannot create stock", e);
         }
         System.out.println(p.jsonStocks());
         System.out.println(p.jsonContracts());
@@ -79,13 +84,13 @@ public class TestPortfolio {
 
     @Test(expectedExceptions = MissingSymbolException.class)
     public void testNoSymbol() throws URISyntaxException, MissingSymbolException, CannotCreateStockInfo, ConfigurationException, IOException {
-        Portfolio portfolio = Portfolio.createPortfolio(PortfolioUtils.resourcePath("portfolio1.json"));
+        Portfolio portfolio = Portfolio.createPortfolioFromFile(PortfolioUtils.resourcePath("portfolio1.json"));
         portfolio.getStockInfoBySymbol("SPXL").setSymbol(null);
         portfolio.afterLoad();
     }
 
     public void testLoad() throws URISyntaxException, MissingSymbolException, CannotCreateStockInfo, ConfigurationException, IOException {
-        Portfolio portfolio = Portfolio.createPortfolio(PortfolioUtils.resourcePath("portfolio1.json"));
+        Portfolio portfolio = Portfolio.createPortfolioFromFile(PortfolioUtils.resourcePath("portfolio1.json"));
         Assert.assertEquals(portfolio.getCashTarget(), 0.5);
         Assert.assertEquals(portfolio.getCashReserveTarget(), 0.02);
 
@@ -100,20 +105,20 @@ public class TestPortfolio {
 
     @Test(expectedExceptions = ConfigurationException.class)
     public void testReserve() throws Exception {
-        Portfolio p = Portfolio.createPortfolio(PortfolioUtils.resourcePath("portfolio1.json"));
+        Portfolio p = Portfolio.createPortfolioFromFile(PortfolioUtils.resourcePath("portfolio1.json"));
         p.setCashReserveTarget(p.getCashTarget() + 0.01);
     }
 
     @Test(expectedExceptions = ConfigurationException.class)
     public void testTotalTarget() throws Exception {
-        Portfolio p = Portfolio.createPortfolio(PortfolioUtils.resourcePath("portfolio1.json"));
+        Portfolio p = Portfolio.createPortfolioFromFile(PortfolioUtils.resourcePath("portfolio1.json"));
         p.setCashTarget(1);
         p.afterLoad();
     }
 
     @Test(expectedExceptions = ConfigurationException.class)
     public void testTotals() throws Exception {
-        Portfolio p = Portfolio.createPortfolio(PortfolioUtils.resourcePath("portfolio1.json"));
+        Portfolio p = Portfolio.createPortfolioFromFile(PortfolioUtils.resourcePath("portfolio1.json"));
         p.setCashTarget(p.getCashTarget() + 0.01);
         p.afterLoad();
     }
@@ -128,7 +133,7 @@ public class TestPortfolio {
     public void testStateFiles() throws Exception {
         IBWrapper ibWrapper = new IBWrapper();
         PortfolioManager portfolioManager1 = ibWrapper.getPortfolioManager();
-        portfolioManager1.addPortfolio("portfolios/portfolio_growth_simple.json");
+        portfolioManager1.addPortfolioFile("portfolios/portfolio_growth_simple.json");
         String fileName = "testStateFiles.state";
         RunState runState = portfolioManager1.getPortfolio().getRunState();
 
@@ -143,7 +148,7 @@ public class TestPortfolio {
         portfolioManager1.exportState(fileName);
 
         PortfolioManager portfolioManager2 = new PortfolioManager(ibWrapper);
-        portfolioManager2.addPortfolio("portfolios/portfolio_growth_simple.json");
+        portfolioManager2.addPortfolioFile("portfolios/portfolio_growth_simple.json");
         portfolioManager2.restoreState(fileName);
         RunState runState2 = portfolioManager2.getPortfolio().getRunState();
         runState2.calculateNextUpdate();
@@ -154,7 +159,7 @@ public class TestPortfolio {
         Assert.assertEquals(runState2.getRebalancePeriod(), runState.getRebalancePeriod());
     }
 
-    public void testSomethigIsWrong() throws CannotCreateStockInfo, NoPortfolioException {
+    public void testSomethigIsWrong() throws CannotCreateStockInfo, NoPortfolioException, MissingSymbolException, ConfigurationException {
         boolean ret;
         PortfolioManager portfolioManager = new PortfolioManager(null);
         Portfolio p = portfolioManager.getPortfolio();
@@ -269,14 +274,29 @@ public class TestPortfolio {
     @DataProvider(name="assetsReport")
     public Object[][] assetsReport() {
         return new Object[][]{
-                {"2021-01-01T07:35:32", new Object[][]{
+                {"2021-01-01T07:35:32", "position", new Object[][]{
                         // symbol, type, price, shares
                         {"CASH", "CSH", 1.0, 0.0},
                         {"SPXL2", "STK", 111.11, 10.0},
                         {"BTC2", "CRYPTO", 50000.01, 0.123456789}, // Will round up
                         {"ETH3", "CRYPTO", 50000.01, 0.123456784}, // Will round down
                 }},
-                {"2022-01-17T07:35:32", new Object[][]{
+                {"2022-01-17T07:35:32", "position", new Object[][]{
+                        // ticker, type, price, shares
+                        {"CASH", "CSH", 1.0, 222.22},
+                        {"SPXL2", "STK", 111.11, 10.0},
+                        {"FIPDX2", "FUND", 133.01, 12345678.1234}, // Big number is fine
+                        {"BTC2", "CRYPTO", 600000.01, 0.0}, // Will not have position!
+                        {"ETH3", "CRYPTO", 0.0, 12345678.1234}, // Will not have position!
+                }},
+                {"2021-01-01T07:35:32", "price", new Object[][]{
+                        // symbol, type, price, shares
+                        {"CASH", "CSH", 1.0, 0.0},
+                        {"SPXL2", "STK", 111.11, 10.0},
+                        {"BTC2", "CRYPTO", 50000.01, 0.123456789}, // Will round up
+                        {"ETH3", "CRYPTO", 50000.01, 0.123456784}, // Will round down
+                }},
+                {"2022-01-17T07:35:32", "price", new Object[][]{
                         // ticker, type, price, shares
                         {"CASH", "CSH", 1.0, 222.22},
                         {"SPXL2", "STK", 111.11, 10.0},
@@ -288,7 +308,7 @@ public class TestPortfolio {
     }
 
     @Test(dataProvider = "assetsReport")
-    public void testAssetReport(String asOf, Object[][] stocks) throws Exception {
+    public void testAssetReport(String asOf, String mode, Object[][] stocks) throws Exception {
         PortfolioManager portfolioManager = new PortfolioManager(null);
         Portfolio p = portfolioManager.getPortfolio();
 
@@ -308,19 +328,22 @@ public class TestPortfolio {
                 si.setPosition(position);
             }
         }
-        Map<String, Object> report = p.getAssetReport(true);
+        Map<String, Object> report = p.getAssetReport("myCode", mode);
         System.out.println("report = " + PortfolioUtils.jsonPrettyString(report));
 
         Assert.assertEquals(report.get("timestamp"), PortfolioUtils.dateTimeIsoFormatter.format(date));
-        Map<String, Object> stockData = (Map<String, Object>) report.get("symbols");
-        Assert.assertEquals(stockData.size(), p.getStocks().size()+1);
-        Map<String, String> cash = (Map<String, String>) stockData.get("CASH");
-        Assert.assertEquals(cash.get("position"), p.getCashValue());
-        Assert.assertNull(cash.get("type"));
-        Assert.assertNull(cash.get("price"));
+        ArrayList<HashMap<String, Object>> stockData = (ArrayList<HashMap<String, Object>>) report.get("symbols");
+//        Assert.assertEquals(stockData.size(), p.getStocks().size()+1); TODO: READD
+        if (mode.equals("position")) {
+            HashMap<String, Object> cash = stockData.stream()
+                    .filter(map -> map.get("name").equals("CASH")).findFirst().get();
+            Assert.assertEquals(cash.get("position"), p.getCashValue());
+            Assert.assertEquals(cash.get("type"), "CSH");
+            Assert.assertNull(cash.get("price"));
+        }
 
         p.getStocks().forEach(stockInfo -> {
-            Map<String, String> data = (Map<String, String>) stockData.get(stockInfo.getSymbol());
+            System.out.println("stockInfo = " + stockInfo.getSymbol());
             double price = 0, position = 0;
             String type = "";
             for (Object[] stock : stocks) {
@@ -332,13 +355,22 @@ public class TestPortfolio {
                     break;
                 }
             }
-            Assert.assertNotNull(data);
-            Assert.assertEquals(data.get("price"), String.format("%.2f", price));
-            Assert.assertEquals(data.get("type"), type);
-            if (position == 0.0) {
-                Assert.assertNull(data.get("position"));
+
+            Optional<HashMap<String, Object>> dataOpt = stockData.stream().filter(map -> map.get("name").equals(stockInfo.getSymbol())).findFirst();
+            if (mode.equals("position") && position == 0.0) {
+                Assert.assertTrue(dataOpt.isEmpty());
             } else {
-                Assert.assertEquals(data.get("position"), String.format("%.8f", position));
+                HashMap<String, Object> data = dataOpt.get();
+                Assert.assertNotNull(data);
+                Assert.assertEquals(data.get("type"), type);
+
+                if (mode.equals("price")) {
+                    Assert.assertNull(data.get("position"));
+                    Assert.assertEquals(data.get("price"), String.format("%.2f", price));
+                } else {
+                    Assert.assertNull(data.get("price"));
+                    Assert.assertEquals(data.get("position"), String.format("%.8f", position));
+                }
             }
         });
     }

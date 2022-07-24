@@ -32,18 +32,16 @@ public class MultiPortfolioRunner {
 
     public void addPortfolioFile(String fileName) throws ConfigurationException, IOException, MissingSymbolException, CannotCreateStockInfo {
         PortfolioManager portfolioManager = new PortfolioManager(ibWrapper);
-        portfolioManager.addPortfolio(fileName);
+        portfolioManager.addPortfolioFile(fileName);
         portfolioManagers.add(portfolioManager);
     }
 
-    public void addPortfolio(Portfolio portfolio) throws MissingSymbolException, ConfigurationException, IOException, CannotCreateStockInfo {
+    public void addPortfolio(Portfolio portfolio) {
         portfolioManagers.add(new PortfolioManager(ibWrapper, portfolio));
     }
 
     @SneakyThrows
-    public void simulatePeriod(LocalDateTime startDate, LocalDate endDate) throws InvalidOrderQuantityException,
-            RunnableException, OrderIdException, MarketIsClosedException, InvalidOrderActionException,
-            NoPriceException, HasOpenOrderException, InsufficientCashException, InvalidOrderSizeException {
+    public void simulatePeriod(LocalDateTime startDate, LocalDate endDate) {
         Exception ex = null;
         for (PortfolioManager portfolioManager : portfolioManagers) {
             log.debug("Simulating " + portfolioManager.getFileName());

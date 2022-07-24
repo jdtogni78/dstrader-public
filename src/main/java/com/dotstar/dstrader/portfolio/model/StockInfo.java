@@ -2,10 +2,10 @@ package com.dotstar.dstrader.portfolio.model;
 
 import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
+import com.dotstar.dstrader.portfolio.exceptions.ConfigurationException;
 import com.dotstar.dstrader.portfolio.exceptions.NoPortfolioException;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.ib.client.Contract;
-import com.ib.client.Decimal;
 import com.ib.client.Types;
 import lombok.*;
 import org.apache.logging.log4j.LogManager;
@@ -99,12 +99,16 @@ public class StockInfo {
     }
 
     public boolean needsRebalance() {
+        return this.needsRebalance(1.0);
+    }
+    public boolean needsRebalance(double percent) {
         if (portfolio == null) {
             return false;
         }
         double curShare = portfolio.totalMarketValue == 0 ? 0 : getMarketValue()/portfolio.totalMarketValue;
-        double low = targetShare - deviationTrigger;
-        double high = targetShare + deviationTrigger;
+        double trigger = deviationTrigger * percent;
+        double low = targetShare - trigger;
+        double high = targetShare + trigger;
         double err = 0.0001;
         boolean isLow  = curShare < low - err;
         boolean isHigh = curShare > high + err;
@@ -127,9 +131,13 @@ public class StockInfo {
         return ret;
     }
 
-    public void afterLoad() throws CannotCreateStockInfo {
+    public void afterLoad(boolean checkTarget) throws CannotCreateStockInfo, ConfigurationException {
         if (contract == null) {
             createContract();
+        }
+        if (checkTarget) {
+            if (deviationTrigger <= 0) throw new ConfigurationException("deviationTrigger cannot be zero or negative");
+            if (targetShare <= 0) throw new ConfigurationException("targetShare cannot be zero or negative");
         }
         if (priceInfo == null) {
             priceInfo = new HashMap<>();
@@ -165,9 +173,7 @@ public class StockInfo {
             case STK -> StockContract(symbol);
             case FUND -> MutualFund(symbol);
             case CRYPTO -> CryptoContract(symbol);
-            default -> {
-                throw new CannotCreateStockInfo("Unknown type: " + type);
-            }
+            default -> throw new CannotCreateStockInfo("Unknown type: " + type);
         }
     }
 
@@ -236,9 +242,13 @@ public class StockInfo {
                 " Price=" + currencyFormat.format(price) +
                 " Market Value=" + currencyFormat.format(getMarketValue()));
         try {
-            stringBuilder.append(" Share=" + percentFormat.format(getCurrentShare()) +
-                    " Target=" + percentFormat.format(targetShare) +
-                    " Dev=" + percentFormat.format(deviationTrigger));
+            stringBuilder
+                    .append(" Share=")
+                    .append(percentFormat.format(getCurrentShare()))
+                    .append(" Target=")
+                    .append(percentFormat.format(targetShare))
+                    .append(" Dev=")
+                    .append(percentFormat.format(deviationTrigger));
         } catch (Exception e) {
             e.printStackTrace();
         }

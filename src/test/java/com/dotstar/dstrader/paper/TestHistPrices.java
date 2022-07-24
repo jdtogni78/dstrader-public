@@ -34,8 +34,9 @@ public class TestHistPrices {
 //                {"TECL", "STK",  "2008-01-01", "2009-01-01",  10},
 //                {"IAU",  "STK",  "2005-01-01", "2005-07-01", 108},
                 {"IAU",  "STK",  "2005-07-01", "2006-01-01", 126},
-                {"FTBFX","FUND", "2003-01-01", "2004-01-01",  21},
-                {"BTC", "CRYPTO", "2021-11-15", "2021-11-17", 2},
+//                {"FTBFX","FUND", "2003-01-01", "2004-01-01",  21},
+                {"IUSB", "STK", "2017-01-01", "2018-01-01",  104},
+//                {"BTC", "CRYPTO", "2021-11-15", "2021-11-17", 2}, // No market data permissions for PAXOS CRYPTO
 //                {"ETH", "CRYPTO", "2021-11-15", "2021-11-17", 2},
 //                {"LTC", "CRYPTO", "2021-11-15", "2021-11-17", 2},
 //                {"BCH", "CRYPTO", "2021-11-15", "2021-11-17", 2}, // Your API version does not support fractional size rules. Please upgrade to a minimum version 163.
@@ -58,7 +59,7 @@ public class TestHistPrices {
 
         Types.SecType tp = Types.SecType.valueOf(type);
         StockInfo stockInfo = StockInfo.builder().symbol(symbol).type(tp).build();
-        stockInfo.afterLoad();
+        stockInfo.afterLoad(false);
         portfolioManager.getPortfolio().add(stockInfo);
         LocalDateTime startDate = LocalDate.parse(start).atTime(10,0);
         LocalDateTime endDate   = LocalDate.parse(end).atTime(10,0);

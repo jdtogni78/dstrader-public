@@ -7,10 +7,18 @@ import com.ib.client.Types;
 import org.jetbrains.annotations.NotNull;
 
 public class SimpleRebalancingStock {
-    public static Order rebalance(StockInfo stockInfo, double totalMarketValue) {
+//[Thread-3] 2022-04-14 11:52:54,289 ERROR IBWrapper            - ERR-ID 5, 10207, For funds non-zero Order Size cannot contain more than 3 decimals.
+//[Thread-3] 2022-04-14 11:52:54,290 ERROR RunReport            - Error id=5 code=10207 msg=For funds non-zero Order Size cannot contain more than 3 decimals.
+
+    public static Order rebalance(StockInfo stockInfo, double totalMarketValue, boolean dueByDate) {
+        // do not trade if its not due by date & has not changed much (50% of deviation)
+        if (!dueByDate && !stockInfo.needsRebalance(0.5)) {
+            SimpleRebalanceStrategy.log.info(stockInfo.getSymbol() + " has not changed enough, no order will be created");
+            return null;
+        }
         double targetValue = stockInfo.getTargetShare() * totalMarketValue;
         double change = targetValue - stockInfo.getMarketValue();
-        double quantity = 0;
+        double quantity;
         int qty = 1;
 
         Types.SecType type = stockInfo.getType();
@@ -58,8 +66,9 @@ public class SimpleRebalancingStock {
             order.tif(Types.TimeInForce.IOC);
             if (order.action() == Types.Action.BUY) {
                 order.cashQty(change);
+            } else {
+                order.totalQuantity(qty);
             }
-            order.totalQuantity(qty);
         } else if (type == Types.SecType.FUND) {
             if (order.action() == Types.Action.BUY) {
                 order.cashQty(change);

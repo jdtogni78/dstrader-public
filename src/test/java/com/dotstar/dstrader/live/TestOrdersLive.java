@@ -22,19 +22,22 @@ public class TestOrdersLive {
     }
 
     @Test(dataProvider = "orderOne")
-    public void testRebalancingOrder(String symbol, String type) throws RunnableException, CannotCreateStockInfo,
+    public void testRebalancingOrder(String symbol, String type)
+            throws RunnableException, CannotCreateStockInfo,
             InvalidOrderActionException, InsufficientCashException, OrderIdException, NoAccountException,
-            NoPriceException, InterruptedException {
+            NoPriceException, InterruptedException, MissingSymbolException, ConfigurationException {
         PortfolioUtils.setTimeout(2*1000);
         Configurator.setRootLevel(Level.DEBUG);
-        TestUtils.rebalancingOrder(true, symbol, type, true, false);
+        TestUtils.rebalancingOrderAuto(true, symbol, type, true, false);
     }
 
     @DataProvider(name="orderOneEOD")
     public Object[][] dpOrderOneEOD() {
         return new Object[][]{
-                {"FTBFX", "FUND"},
-                {"FIPDX", "FUND"},
+//                {"FTBFX", "FUND"},
+                {"IUSB", "STK"},
+//                {"FIPDX", "FUND"},
+                {"GTIP", "STK"},
         };
     }
 
@@ -43,12 +46,36 @@ public class TestOrdersLive {
     //ERR-ID 43, 10244, Cash Quantity cannot be used for this order
     //ERR-ID 44, 10244, Cash Quantity cannot be used for this order
     @Test(dataProvider = "orderOneEOD")
-    public void testRebalancingOrderEOD(String symbol, String type) throws RunnableException, CannotCreateStockInfo,
+    public void testRebalancingOrderEOD(String symbol, String type)
+            throws RunnableException, CannotCreateStockInfo,
             InvalidOrderActionException, InsufficientCashException, OrderIdException, NoAccountException,
-            NoPriceException, InterruptedException {
+            NoPriceException, InterruptedException, MissingSymbolException, ConfigurationException {
         PortfolioUtils.setTimeout(2*1000);
         Configurator.setRootLevel(Level.DEBUG);
-        TestUtils.rebalancingOrder(true, symbol, type, false, false);
+        TestUtils.rebalancingOrderAuto(true, symbol, type, false, false);
+    }
+
+    @DataProvider(name="order1")
+    public Object[][] dpOrder1() {
+        return new Object[][]{
+//                {"LTC", "CRYPTO", 102.24579964169999, 1.5153401511783013},
+                {"ETH", "CRYPTO", 417.48, 0.389},
+//                {"BTC", "CRYPTO", 156.24, 0.008},
+//                {"LTC", "CRYPTO", 146.21, 3.175},
+        };
+    }
+//[main] 2022-06-17 12:34:39,329 INFO  -  ETH BUY MKT IOC qty=0.389 tQty= cQty=417.48 estPrice=$1,073.46 estTotal=$417.48
+//[main] 2022-06-17 12:34:39,330 INFO  -  BTC BUY MKT IOC qty=0.008 tQty= cQty=156.24 estPrice=$20,418.15 estTotal=$156.24
+//[main] 2022-06-17 12:34:39,330 INFO  -  LTC BUY MKT IOC qty=3.175 tQty= cQty=146.21 estPrice=$46.04 estTotal=$146.21
+
+    @Test(dataProvider = "order1")
+    public void testRebalancingOrder1(String symbol, String type, double change, double qty)
+            throws RunnableException, CannotCreateStockInfo,
+            InvalidOrderActionException, InsufficientCashException, OrderIdException, NoAccountException,
+            NoPriceException, InterruptedException, MissingSymbolException, ConfigurationException {
+        PortfolioUtils.setTimeout(2*1000);
+        Configurator.setRootLevel(Level.DEBUG);
+        TestUtils.rebalancingOrder(false, symbol, type, true, false, change, qty);
     }
 
 }

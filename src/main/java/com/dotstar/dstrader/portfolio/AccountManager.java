@@ -46,6 +46,8 @@ public class AccountManager {
                 retries--;
                 if (retries <= 0) {
                     throw new RunnableException("updateCurrentAccount failed multiple times", e);
+                } else {
+                    log.warn(e.getMessage() + ": WILL RETRY");
                 }
             }
         }
@@ -54,7 +56,7 @@ public class AccountManager {
     public void _updateCurrentAccount(boolean topLevel) throws RunnableException {
         log.info("Requesting account update");
         accountComplete = false;
-        BooleanSupplier cond = () -> (isAccountComplete());
+        BooleanSupplier cond = this::isAccountComplete;
         RunnableWithException start = () -> {startUpdateCurrentAccount(portfolio.getAccountName());};
         PortfolioUtils.waitAndRetry(ibWrapper, cond, start, accountUpdateTimeout);
 
@@ -89,13 +91,13 @@ public class AccountManager {
         }
 
         if (currency != null && !currency.equals("USD") && !currency.equals("BASE")) {
-            log.error("Invalid currency %s%n", currency);
+            log.error("Invalid currency " + currency);
         }
 
         log.trace("UpdateAccountValue. Key: " + key + ", Value: " + value + ", Currency: " + currency +
                 ", AccountName: " + accountName + " ac "+ isAccountComplete());
         if (currency != null && currency.equals("USD")) {
-            if (accountName.equals(accountName)) {
+            if (portfolio.getAccountName().equals(accountName)) {
                 switch (key) {
                     //TODO VALIDATE THIS IS THE FIELD THAT REPRESENTS MONEY AVAILABLE (SETTLED)
                     case "CashBalance" -> {
@@ -110,7 +112,8 @@ public class AccountManager {
     }
 
     public synchronized void updatePortfolio(Contract contract, double position, double marketPrice, double marketValue,
-                                             double averageCost, double unrealizedPNL, double realizedPNL, String accountName) {
+                                             double averageCost, double unrealizedPNL, double realizedPNL, String accountName)
+            throws MissingSymbolException, ConfigurationException, CannotCreateStockInfo {
         if (!validateAccount(accountName)) {
             log.debug(">> Skip account " + accountName);
             return;
@@ -125,27 +128,24 @@ public class AccountManager {
             stockInfo.setPriceType(TickType.LAST_PRICE);
         } else  {
             portfolio.add(stockInfo = StockInfo.builder()
-                    .symbol(contract.symbol())
-                    .type(contract.secType())
-                    .position(position == 0? marketValue/marketPrice : position) // TODO SKETCHY depending on conn TWS truncates small values
-                    .price(marketPrice)
-                    .priceType(TickType.LAST_PRICE)
-                    .build());
-            try {
-                stockInfo.afterLoad();
-            } catch (CannotCreateStockInfo e) {
-                e.printStackTrace();
-            }
+                            .symbol(contract.symbol())
+                            .type(contract.secType())
+                            .position(position == 0? marketValue/marketPrice : position)
+                            // TODO SKETCHY depending on conn TWS truncates small values
+                            .price(marketPrice)
+                            .priceType(TickType.LAST_PRICE)
+                            .build());
+            stockInfo.afterLoad(false);
         }
     }
 
     private boolean validateAccount(String accountName) {
-        if (!accountName.equals(portfolio.getAccountName())) {
-            RunReport.runError(new ConfigurationException(
-                    "Unexpected current account name " + accountName + ", expected " + portfolio.getAccountName()));
-            return false;
+        if (accountName.equals(portfolio.getAccountName())) {
+            return true;
         }
-        return true;
+        RunReport.runError(new ConfigurationException(
+                "Unexpected current account name " + accountName + ", expected " + portfolio.getAccountName()));
+        return false;
     }
 
 

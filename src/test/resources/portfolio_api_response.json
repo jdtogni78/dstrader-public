@@ -1,0 +1,80 @@
+{
+  "success": true,
+  "data": {
+    "id": 1,
+    "account_name": "acct1",
+    "cash_target": "0.15",
+    "cash_reserve_target": "0.05",
+    "max_single_order": "0.20",
+    "minimum_order": "100.00",
+    "rebalance_period": 90,
+    "updated_at": null,
+    "created_at": "2022-07-23T13:53:53.000000Z",
+    "items": [
+      {
+        "id": 1,
+        "symbol": "SPXL",
+        "type": "STK",
+        "target_share": "0.15",
+        "deviation_trigger": "0.07000"
+      },
+      {
+        "id": 2,
+        "symbol": "SOXL",
+        "type": "STK",
+        "target_share": "0.12",
+        "deviation_trigger": "0.07000"
+      },
+      {
+        "id": 3,
+        "symbol": "TECL",
+        "type": "STK",
+        "target_share": "0.12",
+        "deviation_trigger": "0.07000"
+      },
+      {
+        "id": 4,
+        "symbol": "IAU",
+        "type": "STK",
+        "target_share": "0.15",
+        "deviation_trigger": "0.04000"
+      },
+      {
+        "id": 5,
+        "symbol": "IUSB",
+        "type": "STK",
+        "target_share": "0.10",
+        "deviation_trigger": "0.02000"
+      },
+      {
+        "id": 6,
+        "symbol": "GTIP",
+        "type": "STK",
+        "target_share": "0.10",
+        "deviation_trigger": "0.02000"
+      },
+      {
+        "id": 7,
+        "symbol": "ETH",
+        "type": "CRYPTO",
+        "target_share": "0.05",
+        "deviation_trigger": "0.02500"
+      },
+      {
+        "id": 8,
+        "symbol": "BTC",
+        "type": "CRYPTO",
+        "target_share": "0.03",
+        "deviation_trigger": "0.01500"
+      },
+      {
+        "id": 9,
+        "symbol": "LTC",
+        "type": "CRYPTO",
+        "target_share": "0.02",
+        "deviation_trigger": "0.01000"
+      }
+    ]
+  },
+  "message": "Trade Portfolio retrieved successfully"
+}

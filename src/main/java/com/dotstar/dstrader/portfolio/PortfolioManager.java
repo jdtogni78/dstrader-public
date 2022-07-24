@@ -49,8 +49,12 @@ public class PortfolioManager {
         this(ibWrapper, new Portfolio());
     }
 
-    public void addPortfolio(String fileName) throws ConfigurationException, IOException, MissingSymbolException, CannotCreateStockInfo {
-        portfolio = Portfolio.createPortfolio(fileName);
+    public void addPortfolioFile(String fileName) throws ConfigurationException, IOException, MissingSymbolException, CannotCreateStockInfo {
+        portfolio = Portfolio.createPortfolioFromFile(fileName);
+        addPortfolio(portfolio);
+    }
+
+    public void addPortfolio(Portfolio portfolio) {
         priceUpdateManager.setPortfolio(portfolio);
         accountManager.setPortfolio(portfolio);
         simpleRebalanceStrategy.setPortfolio(portfolio);

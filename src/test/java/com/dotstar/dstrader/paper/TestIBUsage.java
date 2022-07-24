@@ -38,7 +38,8 @@ public class TestIBUsage {
                 {"SPXL", "STK"},
                 {"SOXL", "STK"},
                 {"TECL", "STK"},
-                {"FTBFX","FUND"},
+//                {"FTBFX","FUND"},
+                {"IUSB", "STK"},
                 {"TSLA", "STK"},
                 {"IVV",  "STK"},
                 {"VOO",  "STK"},
@@ -74,7 +75,7 @@ public class TestIBUsage {
                 {"IVV",   "STK", 3},
                 {"SPY",   "STK", 3},
                 {"FTBFX", "FUND", 3}, // No security definition has been found for the request
-//                {"TSLA"}, // No market data permissions for ISLAND STK-
+                {"IUSB",  "STK", 3}, // No security definition has been found for the request
 //                {"BTC", "CRYPTO", 3}, // Historical Market Data Service error message:HMDS query returned no data: BTC.USD@PAXOS Trades
 //                {"BCH", "CRYPTO", 3},
 //                {"ETH", "CRYPTO", 3},
@@ -86,7 +87,6 @@ public class TestIBUsage {
         try {
             IBWrapper ibWrapper = setup();
             PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
-            portfolioManager = ibWrapper.getPortfolioManager();
             TestUtils.createStockInfo(portfolioManager, symbol, type);
 //            portfolioManager.makeMain();
             LocalDateTime when = LocalDate.parse("2018-10-30").atTime(10,0);

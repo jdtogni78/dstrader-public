@@ -1,11 +1,14 @@
 package com.dotstar.dstrader.portfolio.model;
 
 import com.dotstar.dstrader.RunReport;
+import com.dotstar.dstrader.portfolio.setup_api.TradePortfolio;
 import com.dotstar.dstrader.portfolio.exceptions.*;
-import com.dotstar.dstrader.portfolio.utils.HTTPPost;
+import com.dotstar.dstrader.portfolio.utils.HTTPUtils;
 import com.dotstar.dstrader.portfolio.utils.PortfolioPrinter;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.google.gson.Gson;
+import com.ib.client.Types;
+import lombok.SneakyThrows;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -41,7 +44,7 @@ public class Portfolio extends PortfolioConfig {
     private boolean wasRebalancedRecently;
     private boolean wasTooDistant;
     private boolean neededUpdate;
-    private ArrayList rebalanceStocks = new ArrayList();
+    private ArrayList<String> rebalanceStocks = new ArrayList<>();
     private long daysSinceRebalance;
 
     public double getCashValue() {
@@ -52,7 +55,7 @@ public class Portfolio extends PortfolioConfig {
         this.cashValue = cashValue;
     }
 
-    public synchronized void add(StockInfo stockInfo) {
+    public synchronized void add(StockInfo stockInfo) throws MissingSymbolException {
         if (stockInfo != null) {
             if (getStockInfoBySymbol(stockInfo.getSymbol()) != null) {
                 RunReport.runError("Trying to add a duplicate symbol to portfolio: " + stockInfo.getSymbol());
@@ -83,7 +86,7 @@ public class Portfolio extends PortfolioConfig {
     public synchronized void deleteAllStocks() {
         Object[] tmp = stocks.toArray();
         for (Object si: tmp) {
-            stocks.remove(si);
+            stocks.remove((StockInfo) si);
         }
     }
     public synchronized void delete(StockInfo si) {
@@ -103,8 +106,11 @@ public class Portfolio extends PortfolioConfig {
         return totalMarketValue;
     }
 
-    public synchronized StockInfo getStockInfoBySymbol(String symbol) {
+    public synchronized StockInfo getStockInfoBySymbol(String symbol) throws MissingSymbolException {
         for (StockInfo stockInfo : stocks) {
+            if (stockInfo.getSymbol() == null) {
+                throw new MissingSymbolException("Missing symbol");
+            }
             if (stockInfo.getSymbol().equals(symbol)) {
                 return stockInfo;
             }
@@ -147,15 +153,16 @@ public class Portfolio extends PortfolioConfig {
         return ret;
     }
 
-
+    @SneakyThrows
     public Object clone() throws CloneNotSupportedException {
+        super.clone();
         Gson gson = new Gson();
         Portfolio portfolio = gson.fromJson(gson.toJson(this), Portfolio.class);
         portfolio.runState.restoreClone(this.runState);
-        portfolio.getStocks().forEach(stockInfo -> {
+        for (StockInfo stockInfo : portfolio.getStocks()) {
             stockInfo.setPortfolio(portfolio);
             stockInfo.setContract(this.getStockInfoBySymbol(stockInfo.getSymbol()).getContract());
-        });
+        }
         return portfolio;
     }
 
@@ -166,7 +173,7 @@ public class Portfolio extends PortfolioConfig {
         double totalTarget = cashTarget;
         for (StockInfo stockInfo : stocks) {
             if (stockInfo.getSymbol() != null) {
-                stockInfo.afterLoad();
+                stockInfo.afterLoad(true);
                 stockInfo.setPortfolio(this);
                 totalTarget += stockInfo.getTargetShare();
             } else {
@@ -174,7 +181,15 @@ public class Portfolio extends PortfolioConfig {
             }
         }
         validate(totalTarget);
+        validateSetup();
         runState.calculateNextUpdate();
+    }
+
+    public void validateSetup() throws ConfigurationException {
+        super.validateSetup();
+        if (accountName       == null) throw new ConfigurationException("Missing accountName");
+        if (cashTarget        <= 0.0)  throw new ConfigurationException("cashTarget cannot be zero or negative");
+        if (cashReserveTarget <= 0.0)  throw new ConfigurationException("cashReserveTarget cannot be zero or negative");
     }
 
     protected void validate(double totalTarget) throws ConfigurationException {
@@ -187,7 +202,37 @@ public class Portfolio extends PortfolioConfig {
         }
     }
 
-    public static Portfolio createPortfolio(String fileName) throws MissingSymbolException, ConfigurationException, IOException, CannotCreateStockInfo {
+    public static Portfolio createPortfolioFromAPI(TradePortfolio tradePortfolioAPI) throws ConfigurationException, MissingSymbolException, CannotCreateStockInfo {
+        Portfolio portfolio = new Portfolio();
+        portfolio.setName("API_" + tradePortfolioAPI.getAccount_name());
+        portfolio.setCashTarget(tradePortfolioAPI.cash_target);
+        portfolio.setCashReserveTarget(tradePortfolioAPI.cash_reserve_target);
+        portfolio.setMaxSingleOrder(tradePortfolioAPI.max_single_order);
+        portfolio.setAccountName(tradePortfolioAPI.account_name);
+        portfolio.setMinimumOrder(tradePortfolioAPI.minimum_order);
+
+        portfolio.runState.setRebalancePeriod(tradePortfolioAPI.rebalance_period);
+
+        for(TradePortfolio.Item item: tradePortfolioAPI.items) {
+            Types.SecType type;
+            try {
+                type = Types.SecType.valueOf(item.type);
+            } catch (Exception e) {
+                throw new ConfigurationException(e);
+            }
+            StockInfo si = StockInfo.builder()
+                    .symbol(item.symbol)
+                    .type(type)
+                    .targetShare(item.target_share)
+                    .deviationTrigger(item.deviation_trigger)
+                    .build();
+            portfolio.add(si);
+        }
+        portfolio.afterLoad();
+        return portfolio;
+    }
+
+    public static Portfolio createPortfolioFromFile(String fileName) throws MissingSymbolException, ConfigurationException, IOException, CannotCreateStockInfo {
         Portfolio portfolio = PortfolioUtils.loadJsonFromFile(fileName, Portfolio.class);
         portfolio.setName(fileName);
         portfolio.afterLoad();
@@ -406,44 +451,53 @@ public class Portfolio extends PortfolioConfig {
         StringBuilder s = new StringBuilder();
         if (wasDueByDate) s.append("Was due by date\n");
         if (wasTooDistant) s.append("Was too distant\n");
-        if (neededRebalance) s.append("Needed rebalance: " + String.join(", ", rebalanceStocks) + "\n");
+        if (neededRebalance) s.append("Needed rebalance: ").append(String.join(", ", rebalanceStocks)).append("\n");
         if (wasRebalancedRecently) s.append("Was rebalanced recently\n");
-        s.append("Days since rebalance: " + daysSinceRebalance + "\n");
+        s.append("Days since rebalance: ").append(daysSinceRebalance).append("\n");
         s.append("\n");
         return s.toString();
     }
 
-    public void sendAssetReport(String code, boolean withPositions) throws IOException, URISyntaxException {
-        String json = PortfolioUtils.jsonString(getAssetReport(withPositions));
+    public void sendAssetReport(String source, String mode) throws IOException, URISyntaxException {
+        String json = PortfolioUtils.jsonString(getAssetReport(source, mode));
         log.debug("Send Asset Report: " + json);
-        HTTPPost post = new HTTPPost();
-        post.sendPost(code, json);
+        HTTPUtils post = new HTTPUtils();
+        post.sendPost(json, mode);
     }
 
-    public Map<String, Object> getAssetReport(boolean withPositions) throws IOException {
+    public Map<String, Object> getAssetReport(String source, String mode) {
         Map<String, Object> mainData = new HashMap<>();
         String asOf = PortfolioUtils.dateTimeIsoFormatter.format(getRunState().getProcessingDateTime());
         mainData.put("timestamp", asOf);
+        mainData.put("source", source);
 
-        Map<String, Object> data = new HashMap<>();
+        List<Object> data = new ArrayList<>();
         mainData.put("symbols", data);
-        if (withPositions) {
-            data.put("CASH", new HashMap<>(Map.of("position", cashValue)));
+        if (mode.equals("position")) {
+            data.add(new HashMap<>(Map.of(
+                    "name", "CASH",
+                    "type", "CSH",
+                    "position", cashValue)));
         }
 
         for (StockInfo stockInfo : stocks) {
-            String price = String.format("%.2f", stockInfo.getPrice());
-            String position = String.format("%.8f", stockInfo.getPosition());
             String type = stockInfo.getType().name();
-            if (withPositions && stockInfo.getPosition() != 0) {
-                data.put(stockInfo.getSymbol(), new HashMap<>(Map.of(
-                        "price", price,
-                        "position", position,
-                        "type", type
-                )));
+            String value;
+
+            if (mode.equals("position")) {
+                if (stockInfo.getPosition() != 0) {
+                    value = String.format("%.8f", stockInfo.getPosition());
+                    data.add(new HashMap<>(Map.of(
+                            "name", stockInfo.getSymbol(),
+                            "position", value,
+                            "type", type
+                    )));
+                }
             } else {
-                data.put(stockInfo.getSymbol(), new HashMap<>(Map.of(
-                        "price", price,
+                value= String.format("%.2f", stockInfo.getPrice());
+                data.add(new HashMap<>(Map.of(
+                        "name", stockInfo.getSymbol(),
+                        "price", value,
                         "type", type
                 )));
             }

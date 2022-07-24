@@ -3,7 +3,9 @@
   <component name="ProjectModuleManager">
     <modules>
       <module fileurl="file://$PROJECT_DIR$/../FamilyFund/FamilyFund.iml" filepath="$PROJECT_DIR$/../FamilyFund/FamilyFund.iml" />
+      <module fileurl="file://$PROJECT_DIR$/../FamilyFund_leadconcept/FamilyFund_leadconcept.iml" filepath="$PROJECT_DIR$/../FamilyFund_leadconcept/FamilyFund_leadconcept.iml" />
       <module fileurl="file://$PROJECT_DIR$/../dstrader-aws/dstrader-aws.iml" filepath="$PROJECT_DIR$/../dstrader-aws/dstrader-aws.iml" />
+      <module fileurl="file://$PROJECT_DIR$/../dstrader-docker/dstrader-docker.iml" filepath="$PROJECT_DIR$/../dstrader-docker/dstrader-docker.iml" />
     </modules>
   </component>
 </project>
