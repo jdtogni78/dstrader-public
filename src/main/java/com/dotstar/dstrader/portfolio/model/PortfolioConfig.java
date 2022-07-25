@@ -85,10 +85,16 @@ public class PortfolioConfig {
     }
 
     public void validateSetup() throws ConfigurationException {
-        if (minimumOrder   <= 0.0) throw new ConfigurationException("minimumOrder cannot be zero or negative");
-        if (maxSingleOrder <= 0.0) throw new ConfigurationException("maxSingleOrder cannot be zero or negative");
-        if (maxSingleOrder >  1.0) throw new ConfigurationException("maxSingleOrder cannot be more than 100%");
-        if (runState.getRebalancePeriod() <= 7)  throw new ConfigurationException("rebalance period cannot be less than 1 week");
-        if (runState.getRebalancePeriod() > 365) throw new ConfigurationException("rebalance period cannot be more than a year");
+        int rebalancePeriod = runState.getRebalancePeriod();
+        if (minimumOrder   <= 0.0)
+            throw new ConfigurationException("minimumOrder cannot be zero or negative (" + minimumOrder + ")");
+        if (maxSingleOrder <= 0.0)
+            throw new ConfigurationException("maxSingleOrder cannot be zero or negative (" + maxSingleOrder + ")");
+        if (maxSingleOrder >  1.0)
+            throw new ConfigurationException("maxSingleOrder cannot be more than 100% (" + maxSingleOrder + ")");
+        if (rebalancePeriod <= 7)
+            throw new ConfigurationException("rebalance period cannot be less than 1 week (" + rebalancePeriod + ")");
+        if (rebalancePeriod > 365)
+            throw new ConfigurationException("rebalance period cannot be more than a year (" + rebalancePeriod + ")");
     }
 }

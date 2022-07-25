@@ -136,8 +136,14 @@ public class StockInfo {
             createContract();
         }
         if (checkTarget) {
-            if (deviationTrigger <= 0) throw new ConfigurationException("deviationTrigger cannot be zero or negative");
-            if (targetShare <= 0) throw new ConfigurationException("targetShare cannot be zero or negative");
+            if (deviationTrigger <= 0)
+                throw new ConfigurationException("deviationTrigger cannot be zero or negative (" + deviationTrigger + ")");
+            if (targetShare <= 0)
+                throw new ConfigurationException("targetShare cannot be zero or negative (" + targetShare + ")");
+            if (deviationTrigger > targetShare)
+                throw new ConfigurationException("deviationTrigger (" + deviationTrigger + ") cannot be more than targetShare (" + targetShare + ")");
+            if (deviationTrigger >= 0.3)
+                throw new ConfigurationException("deviationTrigger cannot be more than 30% (" + deviationTrigger + ")");
         }
         if (priceInfo == null) {
             priceInfo = new HashMap<>();
@@ -254,10 +260,10 @@ public class StockInfo {
         }
 
         if (priceType != TickType.LAST_PRICE) {
-            stringBuilder.append(" Price Type=" + priceType);
+            stringBuilder.append(" Price Type=").append(priceType);
         }
         if (multiplier != 1) {
-            stringBuilder.append(" Mult=" + multiplier + "x");
+            stringBuilder.append(" Mult=").append(multiplier).append("x");
         }
         RunReport.log.info(stringBuilder);
     }

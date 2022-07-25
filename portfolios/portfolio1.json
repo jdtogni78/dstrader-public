@@ -1,4 +1,5 @@
 {
+  "accountName" : "acct1",
   "stocks" : [
     {"symbol": "SPXL", "type": "STK", "targetShare": 0.40, "deviationTrigger": 0.05},
     {"symbol": "IAU", "type": "STK", "targetShare": 0.10, "deviationTrigger": 0.02}

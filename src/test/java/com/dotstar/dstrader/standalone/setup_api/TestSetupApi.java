@@ -113,8 +113,8 @@ public class TestSetupApi {
                 {"acct1", 0.15, 0.05, 0.20, -100.00, 90, new Object[][]{ {"SPXL",   "STK", 0.15,  0.07}, {"SOXL", "STK", 0.70, 0.08}}},
                 {"acct1", 0.15, 0.05, 0.20,  100.00,  1, new Object[][]{ {"SPXL",   "STK", 0.15,  0.07}, {"SOXL", "STK", 0.70, 0.08}}},
                 {"acct1", 0.15, 0.05, 0.20,  100.00,366, new Object[][]{ {"SPXL",   "STK", 0.15,  0.07}, {"SOXL", "STK", 0.70, 0.08}}},
-                {"acct1", 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {"XXXXXX", "STK", 0.15,  0.07}, {"SOXL", "STK", 0.70, 0.08}}},
-//                {"acct1", 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL", "AAAAA", 0.15,  0.07}, {"SOXL", "STK", 0.70, 0.08}}},
+//                {"acct1", 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {"XXXXXX", "STK", 0.15,  0.07}, {"SOXL", "STK", 0.70, 0.08}}},
+                {"acct1", 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL", "AAAAA", 0.15,  0.07}, {"SOXL", "STK", 0.70, 0.08}}},
                 {"acct1", 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL", "STK",   0.16, -0.01}, {"SOXL", "STK", 0.70, 0.08}}},
         };
     }
@@ -181,32 +181,4 @@ public class TestSetupApi {
         Assert.assertEquals(r.message, message);
     }
 
-    @Test
-    public void testApi() throws IOException, URISyntaxException, APIException, MissingSymbolException, ConfigurationException, CannotCreateStockInfo {
-        TradePortfolio tradePortfolioAPI = TradePortfolio.createAPIPortfolio();
-        String name = "U0000005";
-        Assert.assertEquals(tradePortfolioAPI.getAccount_name(), name);
-        Portfolio portfolio = Portfolio.createPortfolioFromAPI(tradePortfolioAPI);
-
-        Assert.assertEquals(portfolio.getName(), name);
-        Assert.assertEquals(portfolio.getCashTarget(), 0.15);
-        Assert.assertEquals(portfolio.getCashReserveTarget(), 0.05);
-        Assert.assertEquals(portfolio.getMinimumOrder(), 100.0);
-        Assert.assertEquals(portfolio.getMaxSingleOrder(), 0.20);
-        Assert.assertEquals(portfolio.getRunState().getRebalancePeriod(), 90);
-        Assert.assertEquals(portfolio.getStocks().size(), 9);
-
-        StockInfo si = portfolio.getStockInfoBySymbol("SOXL");
-        Assert.assertNotNull(si);
-        Assert.assertEquals(si.getTargetShare(), 0.12);
-        Assert.assertEquals(si.getDeviationTrigger(), 0.07);
-        Assert.assertEquals(si.getType(), Types.SecType.STK);
-
-        si = portfolio.getStockInfoBySymbol("ETH");
-        Assert.assertNotNull(si);
-        Assert.assertEquals(si.getType(), Types.SecType.CRYPTO);
-        Assert.assertEquals(si.getTargetShare(), 0.05);
-        Assert.assertEquals(si.getDeviationTrigger(), 0.025);
-
-    }
 }

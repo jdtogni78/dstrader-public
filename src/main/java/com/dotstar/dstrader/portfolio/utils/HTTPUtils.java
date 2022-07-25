@@ -14,10 +14,15 @@ import java.net.*;
 import java.util.Properties;
 
 public class HTTPUtils {
-    private final Properties properties;
+    static public final Properties properties = new Properties();
 
     public HTTPUtils() throws IOException {
-        properties = new Properties();
+        if (properties.isEmpty()) {
+            reload();
+        }
+    }
+
+    public static void reload() throws IOException {
         InputStream in = new FileInputStream("familyfund.properties");
         properties.load(in);
     }

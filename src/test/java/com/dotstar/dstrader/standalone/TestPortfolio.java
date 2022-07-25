@@ -219,14 +219,16 @@ public class TestPortfolio {
     public Object[][] badCompleteness() {
         return new Object[][]{
                 // cash, stock, gross, net, msg
-                {100.0, 10.0, 12.0, 110.0, "Calculated"}, // gross to big
-                {100.0, 10.0,  8.0, 110.0 , "Calculated"}, // gross to low
-                {100.0, 10.0, 10.0, 120.0 , "Aggregate"}, // net to big
-                {100.0, 10.0, 10.0, 100.0 , "Aggregate"}, // net to low
-                {101.11, 10.0, 10.0, 110.0, "Aggregate"},
-                {100.0, 10.11, 10.0, 110.0, "Calculated"},
-                {100.0, 10.0, 10.11, 110.0, "Calculated"},
-                {100.0, 10.0, 10.0, 111.12, "Aggregate"},
+                {100.0, 10.0, 12.0, 110.0,  "gross"}, // gross to big
+                {100.0, 10.0,  8.0, 110.0 , "gross"}, // gross to low
+                {100.0, 10.0, 10.0, 120.0 , "liquidation"}, // net to big
+                {100.0, 10.0, 10.0, 100.0 , "liquidation"}, // net to low
+                {101.11, 10.0, 10.0, 110.0, "liquidation"},
+                {100.0, 10.11, 10.0, 110.0, "gross"},
+                {100.0, 10.0, 10.11, 110.0, "gross"},
+                {100.0, 10.0, 10.0, 111.12, "liquidation"},
+                {100.0, -10.0, 10.0, 110.0, "liquidation"}, // neg value vs gross/liq
+                {100.0, -10.0, -10.0, 90.0, "gross"}, // neg value vs gross/liq
         };
     }
 
@@ -236,7 +238,7 @@ public class TestPortfolio {
             createTestCompleteness(cash, stockValue, gross, net);
         } catch (Exception e) {
             System.out.println("e.getMessage() = " + e.getMessage());
-            Assert.assertTrue(e.getMessage().startsWith(msg));
+            Assert.assertTrue(e.getMessage().contains(msg));
             throw e;
         }
     }
@@ -250,6 +252,7 @@ public class TestPortfolio {
                 {100.0, 10.1, 10.0, 110.0},
                 {100.0, 10.0, 10.1, 110.0},
                 {100.0, 10.0, 10.0, 111.11},
+                {100.0, -10.0, 10.0, 90.0}, // test neg value vs gross
         };
     }
 
