@@ -25,7 +25,7 @@ public class PriceUpdateManager {
 
     public PriceUpdateManager(IBWrapper ib, Portfolio portfolio) {
         this.ib = ib;
-        this.portfolio = portfolio;
+        setPortfolio(portfolio);
     }
 
     public void startUpdateMissingPrices() throws ConnectionException {

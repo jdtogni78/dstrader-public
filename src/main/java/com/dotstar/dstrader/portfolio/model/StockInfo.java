@@ -243,23 +243,21 @@ public class StockInfo {
 
 
     public void report() {
-        StringBuilder stringBuilder = new StringBuilder(symbol +
-                " Pos=" + position +
-                " Price=" + currencyFormat.format(price) +
-                " Market Value=" + currencyFormat.format(getMarketValue()));
+        StringBuilder stringBuilder = new StringBuilder(symbol)
+                .append(" ").append(type)
+                .append(" Pos=").append(position)
+                .append(" Price=").append(currencyFormat.format(price))
+                .append(" Market Value=").append(currencyFormat.format(getMarketValue()));
         try {
             stringBuilder
-                    .append(" Share=")
-                    .append(percentFormat.format(getCurrentShare()))
-                    .append(" Target=")
-                    .append(percentFormat.format(targetShare))
-                    .append(" Dev=")
-                    .append(percentFormat.format(deviationTrigger));
+                    .append(" Share=").append(percentFormat.format(getCurrentShare()))
+                    .append(" Target=").append(percentFormat.format(targetShare))
+                    .append(" Dev=").append(percentFormat.format(deviationTrigger));
         } catch (Exception e) {
             e.printStackTrace();
         }
 
-        if (priceType != TickType.LAST_PRICE) {
+        if (priceType != null && priceType != TickType.LAST_PRICE) {
             stringBuilder.append(" Price Type=").append(priceType);
         }
         if (multiplier != 1) {

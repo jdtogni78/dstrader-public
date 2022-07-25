@@ -158,7 +158,7 @@ public class TestSetupApi {
             }
         }
 
-        Portfolio portfolio = Portfolio.createPortfolioFromAPI(r.data);
+        Portfolio.createPortfolioFromAPI(r.data);
     }
 
     // TODO: Test bad values per field

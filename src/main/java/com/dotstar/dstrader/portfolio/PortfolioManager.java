@@ -28,8 +28,6 @@ public class PortfolioManager {
     private transient final SimpleRebalanceStrategy simpleRebalanceStrategy;
     private transient final HistoryManager historyManager;
 
-    private final String fileName;
-
     public PortfolioManager(IBWrapper ibWrapper, Portfolio portfolio) {
         this.ibWrapper = ibWrapper;
         if (ibWrapper != null) {
@@ -39,22 +37,22 @@ public class PortfolioManager {
             simpleRebalanceStrategy = null;
         }
         this.portfolio = portfolio;
-        fileName = portfolio.getName();
         priceUpdateManager = new PriceUpdateManager(ibWrapper, portfolio);
         accountManager = new AccountManager(ibWrapper, portfolio);
-        historyManager = new HistoryManager(this);
+        historyManager = new HistoryManager(this); // TODO: update on add portfolio
     }
 
     public PortfolioManager(IBWrapper ibWrapper) {
         this(ibWrapper, new Portfolio());
     }
 
-    public void addPortfolioFile(String fileName) throws ConfigurationException, IOException, MissingSymbolException, CannotCreateStockInfo {
+    public void setPortfolioFile(String fileName) throws ConfigurationException, IOException, MissingSymbolException, CannotCreateStockInfo {
         portfolio = Portfolio.createPortfolioFromFile(fileName);
-        addPortfolio(portfolio);
+        setPortfolio(portfolio);
     }
 
-    public void addPortfolio(Portfolio portfolio) {
+    public void setPortfolio(Portfolio portfolio) {
+        this.portfolio = portfolio;
         priceUpdateManager.setPortfolio(portfolio);
         accountManager.setPortfolio(portfolio);
         simpleRebalanceStrategy.setPortfolio(portfolio);
@@ -86,7 +84,7 @@ public class PortfolioManager {
     }
 
     public String getFileName() {
-        return fileName;
+        return portfolio.getName();
     }
 
     public void exportState(String stateFileName) throws IOException {

@@ -29,7 +29,7 @@ public class SimpleRebalanceStrategy {
     }
 
     public SimpleRebalanceStrategy(Portfolio portfolio, OrderExecutor executor) {
-        this.portfolio = portfolio;
+        setPortfolio(portfolio);
         this.executor = executor;
         this.orderStatusController = executor.orderStatusController;
     }

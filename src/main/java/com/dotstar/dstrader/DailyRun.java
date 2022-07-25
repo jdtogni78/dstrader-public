@@ -40,7 +40,7 @@ public class DailyRun {
             if (args[0].equals("API")) {
                 RunReport.log.info("Processing API @ " + runtime);
                 TradePortfolio tradePortfolioAPI = TradePortfolio.createAPIPortfolio();
-                base = "API_" + tradePortfolioAPI.getAccount_name();
+                base = PortfolioUtils.outPath("API_" + tradePortfolioAPI.getAccount_name()).toString();
                 nameOnly = "API_" + tradePortfolioAPI.getAccount_name();
                 portfolio = Portfolio.createPortfolioFromAPI(tradePortfolioAPI);
             } else {
@@ -59,6 +59,7 @@ public class DailyRun {
             String afterJsonFileName = datedName + ".after.json";
 
             ibWrapper = new IBWrapper();
+
             if (args.length > 2) {
                 ibWrapper.port = Integer.parseInt(args[2]);
             }
@@ -108,7 +109,7 @@ public class DailyRun {
                                      String afterCSVFileName, String afterJsonFileName, boolean validateHours)
             throws Exception {
         PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
-        portfolioManager.addPortfolio(portfolio);
+        portfolioManager.setPortfolio(portfolio);
         try {
             portfolioManager.restoreState(stateFileName);
         } catch (Exception e) {

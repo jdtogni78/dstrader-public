@@ -19,7 +19,7 @@ public class TestPaperHistoryManager {
     public void testHistoricalRun() throws Exception {
         IBWrapper ibWrapper = new IBWrapper();
         PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
-        portfolioManager.addPortfolioFile(PortfolioUtils.resourcePath("portfolio1.json"));
+        portfolioManager.setPortfolioFile(PortfolioUtils.resourcePath("portfolio1.json"));
         ibWrapper.connect();
         ibWrapper.mainClient().reqGlobalCancel();
         portfolioManager.getHistoryManager().setRetries(2);

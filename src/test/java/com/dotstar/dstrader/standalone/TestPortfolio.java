@@ -133,7 +133,7 @@ public class TestPortfolio {
     public void testStateFiles() throws Exception {
         IBWrapper ibWrapper = new IBWrapper();
         PortfolioManager portfolioManager1 = ibWrapper.getPortfolioManager();
-        portfolioManager1.addPortfolioFile("portfolios/portfolio_growth_simple.json");
+        portfolioManager1.setPortfolioFile("portfolios/portfolio_growth_simple.json");
         String fileName = "testStateFiles.state";
         RunState runState = portfolioManager1.getPortfolio().getRunState();
 
@@ -148,7 +148,7 @@ public class TestPortfolio {
         portfolioManager1.exportState(fileName);
 
         PortfolioManager portfolioManager2 = new PortfolioManager(ibWrapper);
-        portfolioManager2.addPortfolioFile("portfolios/portfolio_growth_simple.json");
+        portfolioManager2.setPortfolioFile("portfolios/portfolio_growth_simple.json");
         portfolioManager2.restoreState(fileName);
         RunState runState2 = portfolioManager2.getPortfolio().getRunState();
         runState2.calculateNextUpdate();

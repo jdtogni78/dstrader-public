@@ -52,7 +52,7 @@ public class AssetReportRun {
 
             String portName = args[paramPortfolio];
             Portfolio portfolio;
-            if (args[0].equals("API")) {
+            if (portName.equals("API")) {
                 RunReport.log.info("Processing API @ " + runtime);
                 TradePortfolio tradePortfolioAPI = TradePortfolio.createAPIPortfolio();
                 portfolio = Portfolio.createPortfolioFromAPI(tradePortfolioAPI);
@@ -118,7 +118,7 @@ public class AssetReportRun {
             throws Exception {
 
         PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
-        portfolioManager.addPortfolio(portfolio);
+        portfolioManager.setPortfolio(portfolio);
 
         ibWrapper.connect();
         portfolioManager.getPortfolio().getRunState().setProcessingDateTime(LocalDateTime.now());
@@ -136,7 +136,7 @@ public class AssetReportRun {
 
     public static void historyRun(IBWrapper ibWrapper, String fundCode, Portfolio portfolio, String start, String end, String mode) throws Exception {
         PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
-        portfolioManager.addPortfolio(portfolio);
+        portfolioManager.setPortfolio(portfolio);
 
         portfolio.setCashValue(1000.0);
 

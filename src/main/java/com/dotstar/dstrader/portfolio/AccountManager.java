@@ -33,7 +33,7 @@ public class AccountManager {
 
     public AccountManager(IBWrapper ibWrapper, Portfolio portfolio) {
         this.ibWrapper = ibWrapper;
-        this.portfolio = portfolio;
+        setPortfolio(portfolio);
     }
 
     public void updateCurrentAccount() throws RunnableException {

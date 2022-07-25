@@ -32,7 +32,7 @@ public class MultiPortfolioRunner {
 
     public void addPortfolioFile(String fileName) throws ConfigurationException, IOException, MissingSymbolException, CannotCreateStockInfo {
         PortfolioManager portfolioManager = new PortfolioManager(ibWrapper);
-        portfolioManager.addPortfolioFile(fileName);
+        portfolioManager.setPortfolioFile(fileName);
         portfolioManagers.add(portfolioManager);
     }
 
