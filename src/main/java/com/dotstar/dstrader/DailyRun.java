@@ -113,6 +113,7 @@ public class DailyRun {
         try {
             portfolioManager.restoreState(stateFileName);
         } catch (Exception e) {
+            e.printStackTrace();
             RunReport.runError(e);
         }
 
@@ -141,6 +142,7 @@ public class DailyRun {
         try {
             portfolioManager.accountManager().updateCurrentAccountAt(LocalTime.now().plusMinutes(1));
         } catch (RunnableException e) {
+            e.printStackTrace();
             RunReport.runError(e);
         }
 

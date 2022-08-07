@@ -102,6 +102,7 @@ public class IBWrapper implements EWrapper {
                 try {
                     reader.processMsgs();
                 } catch (Exception e) {
+					e.printStackTrace();
                     error(e);
                 }
             }
@@ -172,10 +173,12 @@ public class IBWrapper implements EWrapper {
 // - ERR-ID -1, 504, Not connected
 // - ERR-ID XX, 201, Order rejected - reason:The account does not have trading permissions for this product.  Please visit the Trading Access section of Account Management to review or request trading permissions.
 // - ERR-ID XX, 399, Order Message:
+// - ERR-ID -1, 513, Account Update Request Sending Error -java.net.SocketException: Broken pipe
 	// TODO Did not get message about FTBFX trading permissions error
 	public void error(int id, int errorCode, String errorMsg) {
 		switch (errorCode) {
-			case 502, 504:
+			// skip RunReport for some errors
+			case 502, 504, 513:
 				// connection related
 			case 2100: // API client has been unsubscribed from account data.
 			case 2103, 2104, 2105, 2106, 2107, 2108, 2119, 2157, 2158:
@@ -514,6 +517,7 @@ public class IBWrapper implements EWrapper {
 		try {
 			Thread.sleep(msec);
 		} catch (InterruptedException e) {
+			e.printStackTrace();
 			Thread.currentThread().interrupt();
 		}
 	}
