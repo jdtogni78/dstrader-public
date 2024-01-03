@@ -1,6 +1,6 @@
 package com.dotstar.dstrader.portfolio.exceptions;
 
-public class CannotCreateStockInfo extends Exception {
+public class CannotCreateStockInfo extends RunnableException {
     public CannotCreateStockInfo(String message) {
         super(message);
     }
