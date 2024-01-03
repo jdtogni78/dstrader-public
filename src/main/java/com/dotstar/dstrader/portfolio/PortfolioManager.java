@@ -6,10 +6,12 @@ import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
 import com.dotstar.dstrader.portfolio.exceptions.ConfigurationException;
 import com.dotstar.dstrader.portfolio.exceptions.MissingSymbolException;
 import com.dotstar.dstrader.portfolio.history.HistoryManager;
+import com.dotstar.dstrader.portfolio.history.PriceCache;
+import com.dotstar.dstrader.portfolio.history.Simulator;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.model.RunState;
-import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
-import com.dotstar.dstrader.portfolio.orders.SimulatedOrderExecutor;
+import com.dotstar.dstrader.portfolio.orders.BaseStrategy;
+import com.dotstar.dstrader.portfolio.orders.OrderStatusController;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -17,7 +19,7 @@ import org.apache.logging.log4j.Logger;
 import java.io.IOException;
 
 public class PortfolioManager {
-    static Logger log = LogManager.getLogger("PortfolioManager");
+    static Logger log = LogManager.getLogger();
 
 //    private static PortfolioManager main;
     private final IBWrapper ibWrapper;
@@ -25,17 +27,16 @@ public class PortfolioManager {
 
     private transient final PriceUpdateManager priceUpdateManager;
     private transient final AccountManager accountManager;
-    private transient final SimpleRebalanceStrategy simpleRebalanceStrategy;
+    private transient final BaseStrategy investStrategy;
     private transient final HistoryManager historyManager;
+    private transient Simulator simulator;
 
     public PortfolioManager(IBWrapper ibWrapper, Portfolio portfolio) {
         this.ibWrapper = ibWrapper;
         if (ibWrapper != null) {
             this.ibWrapper.setPortfolioManager(this);
-            simpleRebalanceStrategy = new SimpleRebalanceStrategy(ibWrapper, portfolio);
-        } else {
-            simpleRebalanceStrategy = null;
         }
+        investStrategy = BaseStrategy.getStrategy(ibWrapper, portfolio);
         this.portfolio = portfolio;
         priceUpdateManager = new PriceUpdateManager(ibWrapper, portfolio);
         accountManager = new AccountManager(ibWrapper, portfolio);
@@ -55,7 +56,7 @@ public class PortfolioManager {
         this.portfolio = portfolio;
         priceUpdateManager.setPortfolio(portfolio);
         accountManager.setPortfolio(portfolio);
-        simpleRebalanceStrategy.setPortfolio(portfolio);
+        investStrategy.setPortfolio(portfolio);
     }
 
     public PriceUpdateManager priceUpdateManager() {
@@ -66,17 +67,19 @@ public class PortfolioManager {
         return accountManager;
     }
 
-    public SimpleRebalanceStrategy getAdjustmentManager() {
-        return simpleRebalanceStrategy;
+    public BaseStrategy getStrategy() {
+        return investStrategy;
     }
 
     public HistoryManager getHistoryManager() {
         return historyManager;
     }
 
-    public void startSimulation() {
+    public void startSimulation(PriceCache priceCache, OrderStatusController orderStatusController) {
         portfolio.startSimulation();
-        getAdjustmentManager().setExecutor(new SimulatedOrderExecutor(portfolio));
+        orderStatusController.reset();
+        simulator = new Simulator(portfolio, priceCache, orderStatusController);
+        getStrategy().setExecutor(simulator.getOrderExecutor());
     }
 
     public Portfolio getPortfolio() {
@@ -105,4 +108,7 @@ public class PortfolioManager {
         return ibWrapper;
     }
 
+    public Simulator getSimulator() {
+        return simulator;
+    }
 }

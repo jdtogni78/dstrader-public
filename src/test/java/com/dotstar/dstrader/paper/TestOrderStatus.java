@@ -10,7 +10,6 @@ import com.dotstar.dstrader.portfolio.utils.TradingHours;
 import com.ib.client.OrderStatus;
 import org.testng.Assert;
 import org.testng.SkipException;
-import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
 import java.time.LocalDateTime;
@@ -26,7 +25,7 @@ public class TestOrderStatus {
 
         ibWrapper.mainClient().reqGlobalCancel();
         IBOrderExecutor executor = new IBOrderExecutor(ibWrapper);
-        StockOrder stockOrder = TestUtils.createStockOrder(ibWrapper.getPortfolioManager(), "SPXL", 1);
+        StockOrder stockOrder = TestUtils.createStockMarketOrder(ibWrapper.getPortfolioManager(), "SPXL", 1);
         executor.placeOrder(stockOrder);
         OrderStatusController osc = ibWrapper.getOrderStatusController();
         osc.setOrderExecutionTimeout(3*1000);
@@ -53,7 +52,7 @@ public class TestOrderStatus {
         osc.updateOpenOrders();
 
         IBOrderExecutor executor = new IBOrderExecutor(ibWrapper);
-        StockOrder stockOrder = TestUtils.createStockOrder(ibWrapper.getPortfolioManager(), "SPY", 1);
+        StockOrder stockOrder = TestUtils.createStockMarketOrder(ibWrapper.getPortfolioManager(), "SPY", 1);
         executor.placeOrder(stockOrder);
 
         Plan plan = new Plan();

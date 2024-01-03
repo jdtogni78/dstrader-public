@@ -3,10 +3,12 @@ package com.dotstar.dstrader.standalone;
 import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.portfolio.*;
 import com.dotstar.dstrader.portfolio.exceptions.*;
+import com.dotstar.dstrader.portfolio.history.Simulator;
 import com.dotstar.dstrader.portfolio.model.*;
 import com.dotstar.dstrader.portfolio.orders.*;
 import com.ib.client.Decimal;
 import com.ib.client.Order;
+import com.ib.client.OrderType;
 import com.ib.client.Types;
 import org.testng.Assert;
 import org.testng.annotations.DataProvider;
@@ -17,60 +19,22 @@ import java.time.LocalDateTime;
 
 @Test
 public class TestSimpleRebalanceStrategy {
-    @DataProvider(name="needsUpdate")
-    public Object[][] dpNeedsUpdate() {
-        return new Object[][]{
-                //symb, mktval, tgt%, devi,  total, rebal, days, isDue, needs
-                {"SOXL", 110.0, 0.10, 0.01, 1000.0, false,    0, false, false, "Days since rebalance: 0\n\n"},
-                {"SOXL", 110.0, 0.10, 0.01, 1000.0, false,   -1,  true, true,  "Was due by date\nDays since rebalance: 0\n\n"},
-                {"SOXL", 111.0, 0.10, 0.01, 1000.0, true,     0, false, true,  "Needed rebalance: SOXL\nDays since rebalance: 0\n\n"},
-                {"SOXL", 111.0, 0.10, 0.01, 1000.0, true,    -1,  true, true,  "Was due by date\nDays since rebalance: 0\n\n"},
-        };
-    }
-    @Test(dataProvider = "needsUpdate")
-    public void testNeedsUpdate(String symbol, double marketValue, double targetShare, double deviation,
-            double totalMarketValue, boolean rebalance,
-            int days, boolean isDue, boolean expected, String reasons) throws MissingSymbolException {
-
-        LocalDateTime today = LocalDateTime.parse("2021-01-01T10:00:00");
-        LocalDate dt = today.toLocalDate().plusDays(days);
-        Portfolio p = new Portfolio();
-        p.setCashValue(totalMarketValue-marketValue);
-        StockInfo si = StockInfo.builder()
-                .symbol(symbol)
-                .targetShare(targetShare)
-                .deviationTrigger(deviation)
-                .position(1)
-                .price(marketValue)
-                .build();
-        p.add(si);
-        p.updateTotalMarketValue();
-
-        RunState runState = p.getRunState();
-        runState.setRebalancePeriod(10);
-        runState.setLastRebalance(dt);
-        runState.setProcessingDateTime(today);
-        runState.calculateNextUpdate();
-
-        Assert.assertEquals(si.getMarketValue(), marketValue);
-        Assert.assertEquals(runState.isDueByDate(), isDue);
-        Assert.assertEquals(si.needsRebalance(), rebalance);
-        Assert.assertEquals(p.needsUpdate(), expected);
-        Assert.assertEquals(p.getReasons(), reasons);
-    }
-
-
     @DataProvider(name="rebalancePlan")
     public Object[][] dpRebalancePlan() {
         return new Object[][]{
-                           //  {symb, mktval, tgt%, price, action, qty},  total, totcost
-//                {new Object[][]{{"SOXL", "STK", 100.0, 0.10, 50.0, "NA",   0.0}}, 1000.0, 0.0},
-//                {new Object[][]{{"SOXL", "STK", 125.0, 0.10, 50.0, "NA",   0.0}}, 1000.0, 0.0},
-//                {new Object[][]{{"SOXL", "STK", 126.0, 0.10, 50.0, "SELL", 1.0}}, 1000.0, -50.0},
-//                {new Object[][]{
-//                        {"SOXL", "STK", 126.0, 0.10, 50.0, "SELL", 1.0},
-//                        {"SPXL", "STK",   0.0, 0.10, 50.0,  "BUY", 2.0},
-//                    }, 1000.0, 50.0},
+               //  {symb, type, mktval, tgt%, price, action, qty},  total, totcost
+                {new Object[][]{{"SOXL", "STK", 100.0, 0.10, 50.0, "NA",   0.0}}, 1000.0, 0.0},
+                {new Object[][]{{"SOXL", "STK", 125.0, 0.10, 50.0, "NA",   0.0}}, 1000.0, 0.0},
+                {new Object[][]{{"SOXL", "STK", 126.0, 0.10, 50.0, "SELL", 1.0}}, 1000.0, -50.0},
+                {new Object[][]{
+                        {"SOXL", "STK", 126.0, 0.10, 50.0, "SELL", 1.0},
+                        {"SPXL", "STK",   0.0, 0.10, 50.0,  "BUY", 2.0},
+                    }, 1000.0, 50.0},
+
+//                {new Object[][]{ // Should not happen as targets % never exceed 100%
+//                        {"SOXL", "STK", 500.0, 0.60, 50.0,  "BUY", 1.0},
+//                        {"SPXL", "STK", 500.0, 0.60, 50.0,  "NA", 1.0},
+//                }, 1000.0, 50.0},
 
 //                [main] 2022-05-16 19:51:54,141 INFO  - LTC Pos=5.67880488 Price=$67.47 Market Value=$383.16 Share=1.6% Target=2.0% Dev=0.4%
 //                [main] 2022-05-16 19:51:54,489 INFO  -  LTC BUY MKT IOC qty=-9,223,372,036,854,776,000 tQty= cQty=102.24 estPrice=$67.47 estTotal=-$622,316,825,793,872,700,000.00
@@ -79,21 +43,27 @@ public class TestSimpleRebalanceStrategy {
     }
 
     @Test(dataProvider = "rebalancePlan")
-    public void testRebalancePlan(Object[][] stocks, double totalMarketValue, double expectedTotalCost) throws MissingSymbolException {
+    public void testRebalancePlan(Object[][] stocks, double totalMarketValue, double expectedTotalCost) throws MissingSymbolException, NoPortfolioException {
         LocalDate dt = LocalDate.now().plusDays(-1);
         IBWrapper ibWrapper = new IBWrapper();
         PortfolioManager pm = ibWrapper.getPortfolioManager();
+        Assert.assertTrue(pm.getStrategy() instanceof SimpleRebalanceStrategy);
+
+        createAndValidatePlan(stocks, totalMarketValue, expectedTotalCost, dt, pm);
+    }
+
+    protected static void createAndValidatePlan(Object[][] stocks, double totalMarketValue, double expectedTotalCost, LocalDate dt, PortfolioManager pm) throws MissingSymbolException, NoPortfolioException {
         Portfolio p = pm.getPortfolio();
         p.getRunState().setRebalancePeriod(10);
         p.getRunState().setLastRebalance(dt);
         double allMktValue = createStocks(stocks, p);
 
-        p.setCashValue(totalMarketValue-allMktValue);
+        p.setCashValue(totalMarketValue - allMktValue);
 
-        SimpleRebalanceStrategy am = pm.getAdjustmentManager();
+        BaseStrategy am = pm.getStrategy();
         RunState runState = p.getRunState();
         p.getRunState().setProcessingDateTime(LocalDateTime.now());
-        Plan plan = am.createRebalancePlan(runState.isDueByDate());
+        Plan plan = am.createTradingPlan(runState.isDueByDate());
         System.out.println(plan.json());
 
         double totalCost=0;
@@ -105,17 +75,20 @@ public class TestSimpleRebalanceStrategy {
                     break;
                 }
             }
-            if (!stock[4].equals("NA")) {
+            System.out.println("Validating " + stock[0]);
+            if (!stock[5].equals("NA")) {
                 Assert.assertNotNull(so);
-                Assert.assertEquals(stock[5], so.order.action().toString());
-                Assert.assertEquals(stock[6], so.getQuantity());
+                Assert.assertEquals(so.order.action().toString(), stock[5]);
+                Assert.assertEquals(so.getQuantity(), stock[6]);
                 totalCost += (so.order.action().toString().equals("SELL")?-1:1) * so.getCost();
+            } else {
+                Assert.assertNull(so);
             }
         }
         Assert.assertEquals(totalCost, expectedTotalCost);
     }
 
-    private double createStocks(Object[][] stocks, Portfolio p) throws MissingSymbolException {
+    protected static double createStocks(Object[][] stocks, Portfolio p) throws MissingSymbolException {
         double allMktValue = 0;
         for (Object[] stock : stocks) {
             String symbol = (String) stock[0];
@@ -172,19 +145,20 @@ public class TestSimpleRebalanceStrategy {
     @Test(expectedExceptions = HasOpenOrderException.class, dataProvider = "openStatuses")
     public void testPlanExecutionHasOpenOrders(String status) throws Exception {
         IBWrapper ibWrapper = new IBWrapper();
-        PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
+        PortfolioManager pm = ibWrapper.getPortfolioManager();
+        Assert.assertTrue(pm.getStrategy() instanceof SimpleRebalanceStrategy);
         OrderStatusController osc = ibWrapper.getOrderStatusController();
         osc.orderStatus(1, status, 1,1,1,1,1,1,1,
                 null, 1);
         Assert.assertTrue(osc.hasOpenOrders());
 
         LocalDateTime nowDT = LocalDateTime.now();
-        RunState runState = portfolioManager.getPortfolio().getRunState();
+        RunState runState = pm.getPortfolio().getRunState();
         runState.setProcessingDateTime(nowDT);
         runState.setRebalancePeriod(1);
 
-        SimpleRebalanceStrategy simpleRebalanceStrategy = portfolioManager.getAdjustmentManager();
-        simpleRebalanceStrategy.executePlan(new Plan());
+        BaseStrategy strategy = pm.getStrategy();
+        strategy.executePlan(new Plan());
     }
 
     @DataProvider(name="execPlan")
@@ -224,7 +198,7 @@ public class TestSimpleRebalanceStrategy {
     @Test(dataProvider = "execPlanFail", expectedExceptions = {
             InvalidOrderSizeException.class,
             InvalidOrderQuantityException.class,
-            InvalidOrderActionException.class,
+            UnsupportedOrderActionException.class,
             InsufficientCashException.class
     })
     public void testPlanExecutionFail(Object[][] stocks,
@@ -250,8 +224,10 @@ public class TestSimpleRebalanceStrategy {
         LocalDateTime dt = today.plusDays(-1);
 
         IBWrapper ibWrapper = new IBWrapper();
-        PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
-        Portfolio portfolio = portfolioManager.getPortfolio();
+        PortfolioManager pm = ibWrapper.getPortfolioManager();
+        Assert.assertTrue(pm.getStrategy() instanceof SimpleRebalanceStrategy);
+
+        Portfolio portfolio = pm.getPortfolio();
 
         portfolio.getRunState().setProcessingDateTime(dt);
         portfolio.getRunState().setRebalancePeriod(10);
@@ -263,15 +239,16 @@ public class TestSimpleRebalanceStrategy {
         portfolio.setCashReserveTarget(cashReserveTarget);
         Plan plan = createPlan(stocks, portfolio);
 
-        SimpleRebalanceStrategy am = portfolioManager.getAdjustmentManager();
-        am.setAllowSellOnly(allowSellOnly);
-        SimulatedOrderExecutor executor = new SimulatedOrderExecutor(portfolio);
-        am.setExecutor(executor);
+        BaseStrategy strategy = pm.getStrategy();
+        strategy.setAllowSellOnly(allowSellOnly);
+        Simulator simulator = new Simulator(portfolio, null, ibWrapper.getOrderStatusController());
+        SimulatedOrderExecutor executor = simulator.getOrderExecutor();
+        strategy.setExecutor(executor);
 
-        System.out.println("available cash = " + portfolio.getAvailableCash());
+        System.out.println("available cash = " + portfolio.getCashAvailableForTrades());
         System.out.println(plan.json());
 
-        am.executePlan(plan);
+        strategy.executePlan(plan);
         Assert.assertEquals(plan.calculateCashRequired(), cashRequired);
         Assert.assertEquals(portfolio.getCashValue(), cashLeft);
         Assert.assertEquals(Math.round((portfolio.getCashReserve() - cashReserve) * 100.0), 0);
@@ -313,7 +290,7 @@ public class TestSimpleRebalanceStrategy {
 
             Order order = new Order();
             order.action(action);
-            order.orderType("MKT");
+            order.orderType(OrderType.MKT);
             order.totalQuantity(Decimal.get(qty));
 
             StockOrder stockOrder = new StockOrder(si, order);
@@ -323,5 +300,8 @@ public class TestSimpleRebalanceStrategy {
     }
 
     // TODO Add tests for multiplier
+    public void testCosts() {
 
+
+    }
 }

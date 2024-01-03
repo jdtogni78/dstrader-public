@@ -14,6 +14,7 @@ import java.util.List;
 public class TradePortfolio {
     public int id;
     public String account_name;
+    public String strategy_name;
     public double cash_target;
     public double cash_reserve_target;
     public double max_single_order;
@@ -43,7 +44,6 @@ public class TradePortfolio {
     private static TradePortfolio validateResponse(TradePortfolioResponse response) throws APIException {
         if (response.success) {// && response.data.size() > 0) {
             return response.data;
-//            return response.data.get(0);
         } else {
             throw new APIException(response.message);
         }

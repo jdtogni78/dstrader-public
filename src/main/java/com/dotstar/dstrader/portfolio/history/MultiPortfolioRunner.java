@@ -22,7 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class MultiPortfolioRunner {
-    static Logger log = LogManager.getLogger("MultiPortfolioRunner");
+    static Logger log = LogManager.getLogger();
     private List<PortfolioManager> portfolioManagers = new ArrayList<>();
     private IBWrapper ibWrapper;
 
@@ -47,6 +47,7 @@ public class MultiPortfolioRunner {
             log.debug("Simulating " + portfolioManager.getFileName());
 //            portfolioManager.makeMain();
             try {
+                ibWrapper.setPortfolioManager(portfolioManager);
                 portfolioManager.getHistoryManager().simulatePeriod(startDate, endDate);
             } catch (Exception e) {
                 ex = e;
@@ -61,7 +62,7 @@ public class MultiPortfolioRunner {
     public void createChart(String title, String tag) {
         SwingUtilities.invokeLater(() -> {
             try {
-                MultiPortfolioHistoryChart example = new MultiPortfolioHistoryChart(portfolioManagers, title, tag);
+                MultiPortfolioHistoryChart example = new MultiPortfolioHistoryChart(portfolioManagers, title, tag, null);
                 example.pack();
                 example.setSize(3000, 1500);
                 example.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
@@ -72,11 +73,11 @@ public class MultiPortfolioRunner {
         });
     }
 
-    public void saveImage(String filename, String tag) {
+    public void saveImage(String filename, String tag, Dimension size) {
         try {
-            MultiPortfolioHistoryChart example = new MultiPortfolioHistoryChart(portfolioManagers, filename, tag);
-            example.pack();
-            example.setSize(3000, 1500);
+            MultiPortfolioHistoryChart example = new MultiPortfolioHistoryChart(portfolioManagers, filename, tag, size);
+//            example.setMinimumSize(new Dimension(6000, 1500));
+//            example.pack();
 
             Component c = example.getContentPane();
             JFrame frame = new JFrame();

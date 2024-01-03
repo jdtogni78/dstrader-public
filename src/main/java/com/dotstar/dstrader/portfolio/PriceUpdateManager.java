@@ -2,6 +2,7 @@ package com.dotstar.dstrader.portfolio;
 
 import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.RunReport;
+import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
 import com.dotstar.dstrader.portfolio.exceptions.ConnectionException;
 import com.dotstar.dstrader.portfolio.exceptions.NoPriceException;
 import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
@@ -21,14 +22,14 @@ public class PriceUpdateManager {
     private Portfolio portfolio;
     private IBWrapper ib;
     private Set<Integer> snapshotComplete = new HashSet<>();
-    static final Logger log = LogManager.getLogger("PriceUpdateManager");
+    static final Logger log = LogManager.getLogger();
 
     public PriceUpdateManager(IBWrapper ib, Portfolio portfolio) {
         this.ib = ib;
         setPortfolio(portfolio);
     }
 
-    public void startUpdateMissingPrices() throws ConnectionException {
+    public void startUpdateMissingPrices() throws ConnectionException, CannotCreateStockInfo {
         for (StockInfo stockInfo : portfolio.getStocks()) {
             if (stockInfo.getPrice() == 0) {
                 ib.reconnect();

@@ -11,6 +11,7 @@ import com.ib.client.Types;
 import org.testng.Assert;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
+import twslaunch.jauthentication.I;
 
 import java.io.IOException;
 import java.net.URISyntaxException;
@@ -161,7 +162,7 @@ public class TestPortfolio {
 
     public void testSomethigIsWrong() throws CannotCreateStockInfo, NoPortfolioException, MissingSymbolException, ConfigurationException {
         boolean ret;
-        PortfolioManager portfolioManager = new PortfolioManager(null);
+        PortfolioManager portfolioManager = new PortfolioManager(new IBWrapper());
         Portfolio p = portfolioManager.getPortfolio();
         RunState runState = p.getRunState();
 
@@ -262,7 +263,7 @@ public class TestPortfolio {
     }
 
     private void createTestCompleteness(double cash, double stockValue, double gross, double net) throws Exception {
-        PortfolioManager portfolioManager = new PortfolioManager(null);
+        PortfolioManager portfolioManager = new PortfolioManager(new IBWrapper());
         Portfolio p = portfolioManager.getPortfolio();
         p.setCashValue(cash);
         StockInfo si = TestUtils.createStockInfo(portfolioManager, "IAU", "STK");
@@ -312,7 +313,7 @@ public class TestPortfolio {
 
     @Test(dataProvider = "assetsReport")
     public void testAssetReport(String asOf, String mode, Object[][] stocks) throws Exception {
-        PortfolioManager portfolioManager = new PortfolioManager(null);
+        PortfolioManager portfolioManager = new PortfolioManager(new IBWrapper());
         Portfolio p = portfolioManager.getPortfolio();
 
         LocalDateTime date = LocalDateTime.parse(asOf);

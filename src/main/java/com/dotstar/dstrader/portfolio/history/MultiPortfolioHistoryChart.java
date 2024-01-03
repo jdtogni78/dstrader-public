@@ -6,6 +6,7 @@ import org.apache.logging.log4j.Level;
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.ChartPanel;
 import org.jfree.chart.JFreeChart;
+import org.jfree.data.category.CategoryDataset;
 import org.jfree.data.category.DefaultCategoryDataset;
 
 import javax.swing.*;
@@ -21,20 +22,25 @@ public class MultiPortfolioHistoryChart extends JFrame {
     private static final long serialVersionUID = 1L;
     private final List<PortfolioManager> portfolioManagers;
 
-    public MultiPortfolioHistoryChart(List<PortfolioManager> portfolioManagers, String title, String tag) {
+    public MultiPortfolioHistoryChart(List<PortfolioManager> portfolioManagers, String title, String tag, Dimension size) {
         super("Portfolio History Chart");
         this.portfolioManagers = portfolioManagers;
 
-        DefaultCategoryDataset marketValueDataset = createMarketValueDataset(tag);
+        CategoryDataset marketValueDataset = createMarketValueDataset(tag);
         JFreeChart marketValueChart = ChartFactory.createLineChart(
                 title + " - Market Value", "Date", "$", marketValueDataset);
-        ChartPanel marketValuePanel = new ChartPanel(marketValueChart);
+        ChartPanel marketValuePanel =
+            new ChartPanel(marketValueChart, size.width, size.height, size.width, size.height, size.width, size.height,
+                    true, true, true, true, true, true);
         PortfolioHistoryChart.formatLabels(marketValueChart);
 
-        DefaultCategoryDataset relativeDataset = createMarketValueRelativeDataset(tag);
+        CategoryDataset relativeDataset = createMarketValueRelativeDataset(tag);
         JFreeChart relativeChart = ChartFactory.createLineChart(
                 title + " - Relative Market Value", "Date", "$", relativeDataset);
-        ChartPanel relativePanel = new ChartPanel(relativeChart);
+        ChartPanel relativePanel =
+//                new ChartPanel(relativeChart);
+                new ChartPanel(relativeChart, size.width, size.height, size.width, size.height, size.width, size.height,
+                        true, true, true, true, true, true);
         PortfolioHistoryChart.formatLabels(relativeChart);
 
         Container contentPane = getContentPane();
@@ -43,7 +49,7 @@ public class MultiPortfolioHistoryChart extends JFrame {
         contentPane.add(relativePanel);
     }
 
-    private DefaultCategoryDataset createMarketValueDataset(String tag) {
+    private CategoryDataset createMarketValueDataset(String tag) {
         DefaultCategoryDataset dataset = new DefaultCategoryDataset();
 
         for (PortfolioManager portfolioManager : portfolioManagers) {
@@ -54,7 +60,7 @@ public class MultiPortfolioHistoryChart extends JFrame {
                         portfolio.printBasics(Level.DEBUG);
                         String name = getPortfolioName(portfolioManager);
                         dataset.addValue(portfolio.getTotalMarketValue(), name,
-                                portfolio.getRunState().getProcessingDateTimeString());
+                                portfolio.getRunState().getProcessingDateTime().toLocalDate());
                     }
                 }
             }
@@ -63,7 +69,7 @@ public class MultiPortfolioHistoryChart extends JFrame {
         return dataset;
     }
 
-    private DefaultCategoryDataset createMarketValueRelativeDataset(String tag) {
+    private CategoryDataset createMarketValueRelativeDataset(String tag) {
         DefaultCategoryDataset dataset = new DefaultCategoryDataset();
 
         for (PortfolioManager portfolioManager : portfolioManagers) {

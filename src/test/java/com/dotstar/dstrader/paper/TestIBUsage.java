@@ -18,7 +18,7 @@ import java.time.LocalDateTime;
 
 @Test()
 public class TestIBUsage {
-    private static final Logger log = LogManager.getLogger("TestIBUsage");
+    private static final Logger log = LogManager.getLogger();
 
     private IBWrapper setup() {
         IBWrapper ibWrapper = new IBWrapper();

@@ -2,6 +2,7 @@ package com.dotstar.dstrader.portfolio.orders;
 
 import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.portfolio.exceptions.*;
+import com.dotstar.dstrader.portfolio.model.Plan;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.model.StockOrder;
@@ -10,30 +11,33 @@ import com.ib.client.Types;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-public abstract class OrderExecutor {
-    static Logger log = LogManager.getLogger("OrderExecutor");
-    protected OrderStatusController orderStatusController;
+import java.util.List;
 
-    public void placeOrder(StockOrder so) throws RunnableException, OrderIdException, InvalidOrderActionException, InsufficientCashException {
+public abstract class OrderExecutor {
+    static Logger log = LogManager.getLogger();
+
+    public void placeOrder(StockOrder so) throws RunnableException, OrderIdException, UnsupportedOrderActionException,
+            InsufficientCashException, InvalidOrderTypeException, CannotCreateStockInfo {
         so.started = true;
         so.orderPlacedTimestamp = System.currentTimeMillis();
 
         Portfolio portfolio = so.stockInfo.getPortfolio();
         double totalPrice = so.getCost();
-        if (so.order.action() == Types.Action.BUY && (portfolio.getAvailableCash() - totalPrice < 0)) {
+        if (so.order.action() == Types.Action.BUY
+                && (portfolio.getCashAvailableForTrades() - totalPrice < 0)) {
             throw new InsufficientCashException("Order will violate cash reserve");
         }
     }
 
-    public void canPlaceOrder(StockOrder so) throws InvalidOrderQuantityException, InvalidOrderActionException {
+    public void canPlaceOrder(StockOrder so) throws InvalidOrderQuantityException, UnsupportedOrderActionException {
         StockInfo stockInfo = so.stockInfo;
         Order order = so.order;
 
-        String action = order.getAction();
+        Types.Action action = order.action();
         double quantity = so.getQuantity();
-        if (action.equals("BUY")) {
+        if (action.equals(Types.Action.BUY)) {
             // no validations here yet
-        } else if (action.equals("SELL")) {
+        } else if (action.equals(Types.Action.SELL)) {
             // can sell more than we have
             if (quantity > stockInfo.getPosition()) {
                 String message = "Trying to sell (" + quantity + ") more than position: " + stockInfo.getPosition();
@@ -41,15 +45,29 @@ public abstract class OrderExecutor {
                 throw new InvalidOrderQuantityException(message);
             }
         } else {
-            String message = "Invalid order action " + action;
-            RunReport.runError(message);
-            throw new InvalidOrderActionException(message);
+            UnsupportedOrderActionException e = new UnsupportedOrderActionException(so.order);
+            RunReport.runError(e.getMessage());
+            throw e;
         }
     }
 
-    public void cancelOrder(StockOrder stockOrder) {
-        String message = "Cancel order " + stockOrder.order.orderId() + " for " + stockOrder.stockInfo.getSymbol();
+    public void cancelOrder(Order order) {
+        cancelOrderById(order.orderId());
+    }
+
+    public void cancelOrderById(Integer orderId) {
+        String message = "Cancel order " + orderId;
         RunReport.log.error(message);
         log.info(message);
     }
+
+    public void cancelAllOrders(List<Integer> orders) {
+        for (Integer orderId : orders) {
+            cancelOrderById(orderId);
+        }
+    }
+
+    public void resetOrderStatus() {};
+
+    public void setOrderIds(Plan plan) {};
 }

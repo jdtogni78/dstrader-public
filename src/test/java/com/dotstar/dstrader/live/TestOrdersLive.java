@@ -24,8 +24,9 @@ public class TestOrdersLive {
     @Test(dataProvider = "orderOne")
     public void testRebalancingOrder(String symbol, String type)
             throws RunnableException, CannotCreateStockInfo,
-            InvalidOrderActionException, InsufficientCashException, OrderIdException, NoAccountException,
-            NoPriceException, InterruptedException, MissingSymbolException, ConfigurationException {
+            UnsupportedOrderActionException, InsufficientCashException, OrderIdException, NoAccountException,
+            NoPriceException, InterruptedException, MissingSymbolException, ConfigurationException,
+            InvalidOrderTypeException {
         PortfolioUtils.setTimeout(2*1000);
         Configurator.setRootLevel(Level.DEBUG);
         TestUtils.rebalancingOrderAuto(true, symbol, type, true, false);
@@ -48,8 +49,9 @@ public class TestOrdersLive {
     @Test(dataProvider = "orderOneEOD")
     public void testRebalancingOrderEOD(String symbol, String type)
             throws RunnableException, CannotCreateStockInfo,
-            InvalidOrderActionException, InsufficientCashException, OrderIdException, NoAccountException,
-            NoPriceException, InterruptedException, MissingSymbolException, ConfigurationException {
+            UnsupportedOrderActionException, InsufficientCashException, OrderIdException, NoAccountException,
+            NoPriceException, InterruptedException, MissingSymbolException, ConfigurationException,
+            InvalidOrderTypeException {
         PortfolioUtils.setTimeout(2*1000);
         Configurator.setRootLevel(Level.DEBUG);
         TestUtils.rebalancingOrderAuto(true, symbol, type, false, false);
@@ -71,8 +73,9 @@ public class TestOrdersLive {
     @Test(dataProvider = "order1")
     public void testRebalancingOrder1(String symbol, String type, double change, double qty)
             throws RunnableException, CannotCreateStockInfo,
-            InvalidOrderActionException, InsufficientCashException, OrderIdException, NoAccountException,
-            NoPriceException, InterruptedException, MissingSymbolException, ConfigurationException {
+            UnsupportedOrderActionException, InsufficientCashException, OrderIdException, NoAccountException,
+            NoPriceException, InterruptedException, MissingSymbolException, ConfigurationException,
+            InvalidOrderTypeException {
         PortfolioUtils.setTimeout(2*1000);
         Configurator.setRootLevel(Level.DEBUG);
         TestUtils.rebalancingOrder(false, symbol, type, true, false, change, qty);

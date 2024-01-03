@@ -21,6 +21,7 @@ import java.util.Map.Entry;
 public class IBWrapper implements EWrapper {
 	public static final int ib_paper_port = 4002;
 	public static final int tws_live_port = 7497;
+	public static final double UNDEF_DOUBLE = 1.7976931348623157E308D;
 	public int port = ib_paper_port;
 
     public static Logger log = LogManager.getLogger("IBWrapper");

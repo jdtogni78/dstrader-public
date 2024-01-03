@@ -1,10 +1,23 @@
 {
   "priceCacheFetched": [
-    "SPXL|start\u003d20101112|end\u003d20101112"
+    "SPXL|start=20101112|end=20101112"
   ],
   "priceCache": {
     "2010-11-12": {
-      "SPXL": 4.0
+      "SPXL": {
+        "m_time": "SPXL",
+        "m_open": 1.0,
+        "m_high": 2.0,
+        "m_low": 3.0,
+        "m_close": 4.0,
+        "m_volume": {
+          "m_value": 5.0000000000000000
+        },
+        "m_count": 6,
+        "m_wap": {
+          "m_value": 7.0000000000000000
+        }
+      }
     }
   }
 }

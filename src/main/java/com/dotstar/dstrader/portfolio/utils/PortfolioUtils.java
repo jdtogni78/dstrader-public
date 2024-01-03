@@ -29,10 +29,11 @@ import java.util.function.BooleanSupplier;
 import static java.lang.Thread.sleep;
 
 public class PortfolioUtils {
-    static Logger log = LogManager.getLogger(PortfolioUtils.class.getName());
+    static Logger log = LogManager.getLogger();
 
     public static final DateTimeFormatter dateNumbersOnlyFormatter  = DateTimeFormatter.ofPattern("yyyyMMdd");
-    public static final DateTimeFormatter dateTimeFormatter         = DateTimeFormatter.ofPattern("yyyyMMdd  HH:mm:ss");
+    public static final DateTimeFormatter dateTimeFormatter         = DateTimeFormatter.ofPattern("yyyyMMdd HH:mm:ss");
+    public static final DateTimeFormatter dateTimeFormatterB        = DateTimeFormatter.ofPattern("yyyyMMdd  HH:mm:ss");
     public static final DateTimeFormatter dateDashFormatter         = DateTimeFormatter.ofPattern("yyyy-MM-dd");
     public static final DateTimeFormatter dateTimeDashFormatter     = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     public static final DateTimeFormatter timeFormatter             = DateTimeFormatter.ofPattern("HH:mm");
@@ -58,7 +59,9 @@ public class PortfolioUtils {
         PortfolioUtils.retries = retries;
     }
 
-    public static void waitAndRetry(IBWrapper ib, BooleanSupplier cond, RunnableWithException start, int timeout, int retries) throws RunnableException {
+    public static void waitAndRetry(IBWrapper ib, BooleanSupplier cond, RunnableWithException start, int timeout,
+                                    int retries)
+            throws RunnableException {
         int r = retries;
         if (timeout == 0) {
             timeout = PortfolioUtils.timeout;
@@ -79,11 +82,13 @@ public class PortfolioUtils {
         }
     }
 
-    public static void waitAndRetry(IBWrapper ib, BooleanSupplier cond, RunnableWithException start, int timeout) throws RunnableException {
+    public static void waitAndRetry(IBWrapper ib, BooleanSupplier cond, RunnableWithException start, int timeout)
+            throws RunnableException {
         waitAndRetry(ib, cond, start, timeout, retries);
     }
 
-    public static void waitAndRetry(IBWrapper ib, BooleanSupplier cond, RunnableWithException start) throws RunnableException {
+    public static void waitAndRetry(IBWrapper ib, BooleanSupplier cond, RunnableWithException start)
+            throws RunnableException {
         waitAndRetry(ib, cond, start, 0);
     }
 

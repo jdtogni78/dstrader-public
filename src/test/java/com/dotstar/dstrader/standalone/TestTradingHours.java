@@ -50,24 +50,6 @@ public class TestTradingHours {
     @DataProvider(name="holidays")
     public Object[][] dpHolidays() {
         return new Object[][]{
-                {"New Years Day", "January 1, 2021", true},
-                {"Martin Luther King, Jr. Day", "January 18, 2021", true},
-                {"Washington's Birthday", "February 15, 2021", true},
-                {"Good Friday", "April 2, 2021", true},
-                {"Memorial Day", "May 31, 2021", true},
-                {"Independence Day", "July 5, 2021", true},
-                {"Labor Day", "September 6, 2021", true},
-                {"Thanksgiving Day", "November 25, 2021", true},
-                {"Christmas Day", "December 24, 2021", true},
-                {"Martin Luther King, Jr. Day", "January 17, 2022", true},
-                {"Washington's Birthday", "February 21, 2022", true},
-                {"Good Friday", "April 15, 2022", true},
-                {"Memorial Day", "May 30, 2022", true},
-                {"Independence Day", "July 4, 2022", true},
-                {"Labor Day", "September 5, 2022", true},
-                {"Thanksgiving Day", "November 24, 2022", true},
-                {"Christmas Day", "December 26, 2022", true},
-                {"New Years Day", "January 2, 2023", true},
                 {"Martin Luther King, Jr. Day", "January 16, 2023", true},
                 {"Washington's Birthday", "February 20, 2023", true},
                 {"Good Friday", "April 7, 2023", true},
@@ -80,6 +62,9 @@ public class TestTradingHours {
                 {"Christmas Day", "December 26, 2023", false},
                 {"New Years Day", "January 2, 2021", false},
                 {"New Years Day", "December 31, 2020", false},
+                {"New Years Day", "January 2, 2023", true},
+                {"New Years Day", "January 1, 2024", true},
+                {"New Years Day", "January 1, 2025", true},
         };
     }
     @Test(dataProvider = "holidays")
@@ -96,11 +81,11 @@ public class TestTradingHours {
     }
 
     @Test(expectedExceptions = MarketIsClosedException.class)
-    public void test2024() throws MarketIsClosedException {
+    public void testLastHolidaySetup() throws MarketIsClosedException {
         // open right before
-        TradingHours.validateTradingHours(LocalDateTime.of(2023,12,31,10,0));
+        TradingHours.validateTradingHours(LocalDateTime.of(2025,12,31,10,0));
         // exception here
-        TradingHours.validateTradingHours(LocalDateTime.of(2024,1,1,10,0));
+        TradingHours.validateTradingHours(LocalDateTime.of(2026,1,3,10,0));
     }
 
     public void testTime() {

@@ -18,14 +18,13 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 
 public class AccountManager {
-    static Logger log = LogManager.getLogger("AccountManager");
+    static Logger log = LogManager.getLogger();
 
     private List<String> accountsList;
     private Portfolio portfolio;
     private boolean accountComplete;
     private transient String accountUpdateTime;
     private int accountTimeUpdates;
-    private final int maxAccountTimeUpdates = 5;
     public int accountUpdateTimeout = 2*60*1000;
     public int accountListTimeout = 2*60*1000;
     private String zoneId = "America/Los_Angeles";
@@ -161,6 +160,7 @@ public class AccountManager {
         ibWrapper.mainClient().reqAccountUpdates(true, accountName);
         accountComplete = false;
         accountUpdateTime = null;
+        int maxAccountTimeUpdates = 5;
         accountTimeUpdates = maxAccountTimeUpdates;
         log.trace("end AccountManager.startUpdateCurrentAccount " + "accountName = " + accountName);
     }

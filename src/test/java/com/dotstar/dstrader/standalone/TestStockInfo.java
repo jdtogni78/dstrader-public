@@ -1,12 +1,13 @@
 package com.dotstar.dstrader.standalone;
 
+import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.model.StockOrder;
 import com.dotstar.dstrader.portfolio.model.TickType;
-import com.dotstar.dstrader.portfolio.orders.SimpleRebalancingStock;
+import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.ib.client.Decimal;
 import com.ib.client.Order;
@@ -86,7 +87,7 @@ public class TestStockInfo {
     @Test(dataProvider = "rebalancePlan")
     public void testRebalancePlan(String symbol, double marketValue,
                                   double targetShare, double price, double totalMarketValue,
-                                  String action, double quantity) throws InvalidOrderActionException, InvalidOrderSizeException, MissingSymbolException {
+                                  String action, double quantity) throws UnsupportedOrderActionException, InvalidOrderSizeException, MissingSymbolException {
         _rebalancePlan(symbol, "STK", marketValue, targetShare, price, totalMarketValue, action, quantity, false);
     }
 
@@ -115,13 +116,13 @@ public class TestStockInfo {
     @Test(dataProvider = "rebalancePlanNonStock")
     public void testRebalancePlanNonStock(String symbol, String type, double marketValue,
                                           double targetShare, double price, double totalMarketValue,
-                                          String action, double quantity, boolean dueByDate) throws InvalidOrderActionException, InvalidOrderSizeException, MissingSymbolException {
+                                          String action, double quantity, boolean dueByDate) throws UnsupportedOrderActionException, InvalidOrderSizeException, MissingSymbolException {
         _rebalancePlan(symbol, type, marketValue, targetShare, price, totalMarketValue, action, quantity, dueByDate);
     }
 
     private void _rebalancePlan(String symbol, String type, double marketValue,
                                 double targetShare, double price, double totalMarketValue,
-                                String action, double quantity, boolean dueByDate) throws InvalidOrderActionException, InvalidOrderSizeException, MissingSymbolException {
+                                String action, double quantity, boolean dueByDate) throws UnsupportedOrderActionException, InvalidOrderSizeException, MissingSymbolException {
         StockInfo stockInfo = StockInfo.builder()
                 .symbol(symbol)
                 .type(Types.SecType.valueOf(type))
@@ -138,7 +139,7 @@ public class TestStockInfo {
         portfolio.add(stockInfo);
         portfolio.updateTotalMarketValue();
 
-        Order order = SimpleRebalancingStock.rebalance(stockInfo, totalMarketValue, dueByDate);
+        Order order = SimpleRebalanceStrategy.rebalance(stockInfo, totalMarketValue, dueByDate);
         if (quantity == 0) {
             Assert.assertNull(order);
             return;
@@ -236,7 +237,7 @@ public class TestStockInfo {
     }
 
     public void testFundVSStockOrderCalculation() throws CannotCreateStockInfo, MissingSymbolException, ConfigurationException {
-        PortfolioManager portfolioManager = new PortfolioManager(null);
+        PortfolioManager portfolioManager = new PortfolioManager(new IBWrapper());
         StockInfo stock = TestUtils.createStockInfo(portfolioManager, "SOXL", "STK");
         double price = 10.0;
         stock.setPrice(price);
@@ -245,7 +246,7 @@ public class TestStockInfo {
 
         double totalMarketValue = 1000.0;
         boolean dueByDate = false;
-        Order os = SimpleRebalancingStock.rebalance(stock, totalMarketValue, dueByDate);
+        Order os = SimpleRebalanceStrategy.rebalance(stock, totalMarketValue, dueByDate);
         StockOrder sos = new StockOrder(stock, os);
 
         Assert.assertEquals(sos.getCost(), 100.0);
@@ -254,7 +255,7 @@ public class TestStockInfo {
         StockInfo fund  = TestUtils.createStockInfo(portfolioManager, "FTBFX", "FUND");
         fund.setPrice(price);
         fund.setTargetShare(targetShare);
-        Order of = SimpleRebalancingStock.rebalance(fund, totalMarketValue, dueByDate);
+        Order of = SimpleRebalanceStrategy.rebalance(fund, totalMarketValue, dueByDate);
         StockOrder sof = new StockOrder(fund, of);
 
         // cost & quantity are calculated differently

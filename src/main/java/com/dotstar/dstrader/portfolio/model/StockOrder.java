@@ -1,10 +1,9 @@
 package com.dotstar.dstrader.portfolio.model;
 
 import com.dotstar.dstrader.RunReport;
-import com.dotstar.dstrader.portfolio.exceptions.InvalidOrderActionException;
+import com.dotstar.dstrader.portfolio.exceptions.UnsupportedOrderActionException;
 import com.dotstar.dstrader.portfolio.exceptions.InvalidOrderSizeException;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
-import com.ib.client.Decimal;
 import com.ib.client.Order;
 import com.ib.client.OrderStatus;
 import com.ib.client.Types;
@@ -18,7 +17,7 @@ import static com.dotstar.dstrader.portfolio.utils.PortfolioUtils.currencyFormat
 import static com.dotstar.dstrader.portfolio.utils.PortfolioUtils.numberFormat;
 
 public class StockOrder {
-    static final Logger log = LogManager.getLogger("StockOrder");
+    static final Logger log = LogManager.getLogger();
 
     public StockInfo stockInfo;
     public Order order;
@@ -39,10 +38,12 @@ public class StockOrder {
                 so.stockInfo.getSymbol() + " " +
                 so.order.action() + " " +
                 so.order.orderType() + " " +
-                so.order.tif() + " qty=" +
-                numberFormat.format(so.getQuantity()) + " tQty=" +
-                so.order.totalQuantity() + " cQty=" +
-                so.order.cashQty() + " " +
+                stockInfo.portfolio.runState.getProcessingDateTimeString() + " " +
+                so.order.tif() +
+                " qty=" + numberFormat.format(so.getQuantity()) +
+                " tQty=" + so.order.totalQuantity() +
+                " cQty=" + so.order.cashQty() + " " +
+                " tStop=" + currencyFormat.format(so.order.trailStopPrice()) + " " +
                 "estPrice=" + currencyFormat.format(so.stockInfo.getPrice()) + " " +
                 (so.stockInfo.getMultiplier()!=1? "mult:" + so.stockInfo.getMultiplier() + "x ":"") +
                 "estTotal=" + currencyFormat.format(so.getCost())
@@ -80,15 +81,21 @@ public class StockOrder {
         return isDue;
     }
 
-    public void validateOrder() throws InvalidOrderSizeException, InvalidOrderActionException {
+    public void validateOrder() throws InvalidOrderSizeException, UnsupportedOrderActionException {
+        validateOrder(this);
+    }
+
+    public static void validateOrder(StockOrder so) throws InvalidOrderSizeException, UnsupportedOrderActionException {
+        Order order = so.order;
+        StockInfo stockInfo = so.stockInfo;
         if (order.action() == null) {
-            throw new InvalidOrderActionException("Invalid action on order " + order.orderId());
+            throw new UnsupportedOrderActionException(order);
         }
 
         double maxSingleOrder = stockInfo.getPortfolio().getMaxSingleOrder();
-        double cost = getCost();
+        double cost = getCost(so);
         double percent = cost/stockInfo.getPortfolio().updateTotalMarketValue();
-        double err = 0.001;
+        double err = 0.006;
 
         // absolute value, so sales also apply
         if (maxSingleOrder < percent - err) {
@@ -100,6 +107,12 @@ public class StockOrder {
     }
 
     public double getCost() {
+        return getCost(this);
+    }
+
+    public static double getCost(StockOrder so) {
+        Order order = so.order;
+        StockInfo stockInfo = so.stockInfo;
         if (stockInfo.getType() == Types.SecType.FUND || stockInfo.getType() == Types.SecType.CRYPTO) {
             if (order.action() == Types.Action.BUY) {
                 return order.cashQty();

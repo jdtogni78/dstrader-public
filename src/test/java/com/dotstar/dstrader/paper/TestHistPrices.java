@@ -19,7 +19,7 @@ import static java.time.temporal.ChronoUnit.DAYS;
 
 @Test
 public class TestHistPrices {
-    private static final Logger log = LogManager.getLogger("TestIBUsage");
+    private static final Logger log = LogManager.getLogger();
 
     @DataProvider(name="histPricesPaper")
     public Object[][] dpHistPricesPaper() {

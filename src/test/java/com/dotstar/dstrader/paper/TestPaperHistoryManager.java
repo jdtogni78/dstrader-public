@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
 
 @Test
 public class TestPaperHistoryManager {
-    private static final Logger log = LogManager.getLogger("TestPaperHistoryManager");
+    private static final Logger log = LogManager.getLogger();
 
     public void testHistoricalRun() throws Exception {
         IBWrapper ibWrapper = new IBWrapper();
@@ -28,7 +28,7 @@ public class TestPaperHistoryManager {
         portfolio.setCashValue(1000.0);
         portfolio.getStockInfoBySymbol("SPXL").setDeviationTrigger(0.04);
         portfolio.getRunState().setRebalancePeriod(3);
-        portfolioManager.startSimulation();
+        portfolioManager.startSimulation(null, ibWrapper.getOrderStatusController());
         LocalDateTime start = LocalDate.parse("2015-10-01").atTime(12,0);
         HistoryManager hm = portfolioManager.getHistoryManager();
         hm.simulateRebalancePeriod(start, 2);

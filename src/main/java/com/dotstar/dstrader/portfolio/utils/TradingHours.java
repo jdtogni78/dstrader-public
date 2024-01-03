@@ -10,8 +10,8 @@ public class TradingHours {
         validateWeekends(tradingDate);
         //https://www.nyse.com/markets/hours-calendars
         validateHolidays(tradingDate);
-        if (!tradingDate.toLocalDate().isBefore(LocalDate.parse("2024-01-01"))) {
-            throw new MarketIsClosedException("Need to review holidays after 2024");
+        if (!tradingDate.toLocalDate().isBefore(LocalDate.parse("2026-01-01"))) {
+            throw new MarketIsClosedException("Need to review holidays by 2026");
         }
 
         validateHours(tradingDate);
@@ -43,32 +43,16 @@ public class TradingHours {
 
     public static void validateHolidays(LocalDateTime tradingDate) throws MarketIsClosedException {
         String[][] calendar = new String[][]{
-                {"New Years Day", "January 1, 2021"},
-                {"Martin Luther King, Jr. Day", "January 18, 2021"},
-                {"Washington's Birthday", "February 15, 2021"},
-                {"Good Friday", "April 2, 2021"},
-                {"Memorial Day", "May 31, 2021"},
-                {"Independence Day", "July 5, 2021"},
-                {"Labor Day", "September 6, 2021"},
-                {"Thanksgiving Day", "November 25, 2021"},
-                {"Christmas Day", "December 24, 2021"},
-                {"Martin Luther King, Jr. Day", "January 17, 2022"},
-                {"Washington's Birthday", "February 21, 2022"},
-                {"Good Friday", "April 15, 2022"},
-                {"Memorial Day", "May 30, 2022"},
-                {"Independence Day", "July 4, 2022"},
-                {"Labor Day", "September 5, 2022"},
-                {"Thanksgiving Day", "November 24, 2022"},
-                {"Christmas Day", "December 26, 2022"},
-                {"New Years Day", "January 2, 2023"},
-                {"Martin Luther King, Jr. Day", "January 16, 2023"},
-                {"Washington's Birthday", "February 20, 2023"},
-                {"Good Friday", "April 7, 2023"},
-                {"Memorial Day", "May 29, 2023"},
-                {"Independence Day", "July 4, 2023"},
-                {"Labor Day", "September 4, 2023"},
-                {"Thanksgiving Day", "November 23, 2023"},
-                {"Christmas Day", "December 25, 2023"},
+                {"Christmas Day",                 "December 25, 2023", "December 25, 2024", "December 25, 2025", },
+                {"Good Friday",                   "April 7, 2023",     "March 29, 2024",    "April 18, 2025",    },
+                {"Independence Day",              "July 4, 2023",      "July 4, 2024",      "July 4, 2025",      },
+                {"Labor Day",                     "September 4, 2023", "September 2, 2024", "September 1, 2025", },
+                {"Martin Luther King, Jr. Day",   "January 16, 2023",  "January 15, 2024",  "January 20, 2025",  },
+                {"Memorial Day",                  "May 29, 2023",      "May 27, 2024",      "May 26, 2025",      },
+                {"New Years Day",                 "January 2, 2023",   "January 1, 2024",   "January 1, 2025",   },
+                {"Washington's Birthday",         "February 20, 2023", "February 19, 2024", "February 17, 2025", },
+                {"Thanksgiving Day",              "November 23, 2023", "November 28, 2024", "November 27, 2025", },
+                {"Juneteenth National Independence Day",               "June 19, 2024",     "June 19, 2025",     },
         };
         for (String[] holidays : calendar) {
             String holiday = holidays[0];

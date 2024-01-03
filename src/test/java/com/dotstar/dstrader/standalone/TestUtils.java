@@ -3,22 +3,16 @@ package com.dotstar.dstrader.standalone;
 import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.exceptions.*;
-import com.dotstar.dstrader.portfolio.model.Plan;
-import com.dotstar.dstrader.portfolio.model.Portfolio;
-import com.dotstar.dstrader.portfolio.model.StockOrder;
+import com.dotstar.dstrader.portfolio.model.*;
 import com.dotstar.dstrader.portfolio.orders.IBOrderExecutor;
 import com.dotstar.dstrader.portfolio.orders.OrderStatusController;
-import com.dotstar.dstrader.portfolio.orders.SimpleRebalancingStock;
+import com.dotstar.dstrader.portfolio.orders.OrderUtils;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
-import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.history.PortfolioHistory;
 import com.dotstar.dstrader.portfolio.utils.TradingHours;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.ib.client.Decimal;
-import com.ib.client.Order;
-import com.ib.client.OrderStatus;
-import com.ib.client.Types;
+import com.ib.client.*;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.core.config.Configurator;
 import org.testng.Assert;
@@ -99,38 +93,67 @@ public class TestUtils {
     }
 
 
-    public static StockOrder createStockOrder(PortfolioManager portfolioManager, String symbol, int quantity)
+    public static StockOrder createStockMarketOrder(PortfolioManager portfolioManager, String symbol, double quantity)
             throws CannotCreateStockInfo, MissingSymbolException, ConfigurationException {
         StockInfo stockInfo = createStockInfo(portfolioManager, symbol, "STK");
-        Order order = createOrder(quantity);
+        Order order = OrderUtils.createMarketOrder(stockInfo, quantity);
         return new StockOrder(stockInfo, order);
     }
 
-    public static StockOrder createStockOrder(PortfolioManager portfolioManager, String symbol, String type, int quantity)
+    public static StockOrder createStockTrailingOrder(PortfolioManager portfolioManager, String symbol, String type,
+              double quantity, double price, double trailingPct)
             throws CannotCreateStockInfo, MissingSymbolException, ConfigurationException {
         StockInfo stockInfo = createStockInfo(portfolioManager, symbol, type);
-        Order order = createOrder(quantity);
+        stockInfo.setDeviationTrigger(trailingPct);
+        stockInfo.setPrice(price);
+        Order order = OrderUtils.createTrailingStopOrder(stockInfo, quantity);
+        logOrder(order);
         return new StockOrder(stockInfo, order);
     }
 
-    private static Order createOrder(int quantity) {
-        Order order = new Order();
-        order.action(quantity > 0 ? Types.Action.BUY : Types.Action.SELL);
-        order.orderType("MKT");
-        order.totalQuantity(Decimal.get(Math.abs(quantity)));
-        return order;
+    public static void logOrder(Order order) {
+        System.out.println("[ORDER]" +
+                " id:" + order.orderId() +
+                ", account:" + order.account() +
+                ", action:" + order.action() +
+                ", orderType:" + order.orderType() +
+                ", tif:" + order.tif() +
+                ", totalQuantity:" + encodeIBValue(order.totalQuantity().value().doubleValue()) +
+                ", cashQty:" + encodeIBValue(order.cashQty()) +
+                ", lmtPrice:" + encodeIBValue(order.lmtPrice()) +
+                ", auxPrice:" + encodeIBValue(order.auxPrice()) +
+                ",\n " +
+                "  trailingPercent:" + encodeIBValue(order.trailingPercent()) +
+                ", trailStopPrice:" + encodeIBValue(order.trailStopPrice()) +
+                ", lmtPriceOffset:" + encodeIBValue(order.lmtPriceOffset()) +
+                ", discretionaryAmt:" + encodeIBValue(order.discretionaryAmt()) +
+                ", triggerPrice:" + encodeIBValue(order.triggerPrice()) +
+                ", adjStopPrice:" + encodeIBValue(order.adjustedStopPrice()) +
+                ", adjStopLimitPrice:" + encodeIBValue(order.adjustedStopLimitPrice()) +
+                ", adjTrailingAmount:" + encodeIBValue(order.adjustedTrailingAmount()) +
+//                "\n, adjTrailingUnit:" + encodeIBValue(order.adjustableTrailingUnit()) +
+                "");
+    }
+
+    private static String encodeIBValue(double value) {
+        if (value == IBWrapper.UNDEF_DOUBLE) {
+            return "N/A";
+        }
+        return ""+value;
     }
 
     public static void rebalancingOrderAuto(boolean live, String symbol, String type, boolean fill, boolean sellOnly)
             throws RunnableException, CannotCreateStockInfo,
-            InvalidOrderActionException, InsufficientCashException, OrderIdException, NoAccountException,
-            NoPriceException, InterruptedException, MissingSymbolException, ConfigurationException {
+            UnsupportedOrderActionException, InsufficientCashException, OrderIdException, NoAccountException,
+            NoPriceException, InterruptedException, MissingSymbolException, ConfigurationException,
+            InvalidOrderTypeException {
         rebalancingOrder(live, symbol, type, fill, sellOnly, 0, 0);
     }
 
     public static void rebalancingOrder(boolean live, String symbol, String type, boolean fill, boolean sellOnly, double change, double qty) throws RunnableException, CannotCreateStockInfo,
-            InvalidOrderActionException, InsufficientCashException, OrderIdException, NoAccountException,
-            NoPriceException, InterruptedException, MissingSymbolException, ConfigurationException {
+            UnsupportedOrderActionException, InsufficientCashException, OrderIdException, NoAccountException,
+            NoPriceException, InterruptedException, MissingSymbolException, ConfigurationException,
+            InvalidOrderTypeException {
         Configurator.setRootLevel(Level.DEBUG);
         IBWrapper ibWrapper = new IBWrapper();
 
@@ -173,8 +196,7 @@ public class TestUtils {
                 qty = 1;
             }
         }
-        order = SimpleRebalancingStock.createRebalancingOrder(
-                stockInfo.getType(), change, qty);
+        order = OrderUtils.createMarketOrder(stockInfo, change);
         StockOrder stockOrder = new StockOrder(stockInfo, order);
 
         OrderStatusController osc = ibWrapper.getOrderStatusController();
@@ -201,14 +223,13 @@ public class TestUtils {
                 Assert.assertTrue(submitted);
                 IBOrderExecutor exec = new IBOrderExecutor(ibWrapper);
                 for (StockOrder so : plan.getOrders()) {
-                    exec.cancelOrder(so);
+                    exec.cancelOrder(so.order);
                 }
             }
         }
 
         // Now revert
-        order = SimpleRebalancingStock.createRebalancingOrder(
-                stockInfo.getType(), - change, qty);
+        order = OrderUtils.createMarketOrder(stockInfo, - change);
         stockOrder = new StockOrder(stockInfo, order);
         Plan plan = new Plan();
         plan.add(stockOrder);
@@ -223,11 +244,44 @@ public class TestUtils {
             Assert.assertTrue(submitted);
             IBOrderExecutor exec = new IBOrderExecutor(ibWrapper);
             for (StockOrder so: plan.getOrders()) {
-                exec.cancelOrder(so);
+                exec.cancelOrder(so.order);
             }
         }
 
         ibWrapper.disconnect();
         Thread.sleep(500);
+    }
+
+    public static void createOrderUpdates(Object[][] orderUpdates, IBWrapper ibWrapper) {
+        if (orderUpdates != null) {
+            int id = 1;
+            for (Object[] ou : orderUpdates) {
+                String symbol = (String) ou[0];
+                Types.Action action = (Types.Action) ou[1];
+                OrderType type = (OrderType) ou[2];
+                OrderStatus status = (OrderStatus) ou[3];
+
+                OrderUpdate orderUpdate = createOrderUpdate(id, symbol, action, type, status);
+                OrderStatusController osc = ibWrapper.getOrderStatusController();
+                osc.addOrderUpdate(orderUpdate);
+                id++;
+            }
+        }
+    }
+
+    public static OrderUpdate createOrderUpdate(int orderId, String symbol, Types.Action action, OrderType type, OrderStatus status) {
+        OrderUpdate orderUpdate = new OrderUpdate();
+        orderUpdate.setOrderId(orderId);
+        orderUpdate.setStatus(status);
+//        orderUpdate.setParentId(order.parentId());
+//        orderUpdate.setClientId(order.clientId());
+        orderUpdate.setOrderType(type);
+        orderUpdate.setSymbol(symbol);
+        orderUpdate.setAction(action);
+        return orderUpdate;
+    }
+
+    public static Bar createBar(LocalDateTime time, double open, double high, double low, double close) {
+        return new Bar(time.toString(), open, high, low, close, Decimal.get(5),6, Decimal.get(7.0));
     }
 }

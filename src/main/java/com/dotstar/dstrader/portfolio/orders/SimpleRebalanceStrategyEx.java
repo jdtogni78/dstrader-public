@@ -8,17 +8,17 @@ import com.dotstar.dstrader.portfolio.model.OrderUpdate;
 import com.dotstar.dstrader.portfolio.model.Plan;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.model.StockOrder;
+import com.ib.client.Order;
 import com.ib.client.OrderStatus;
+
+import java.util.List;
+import java.util.stream.Collectors;
 
 public class SimpleRebalanceStrategyEx extends SimpleRebalanceStrategy {
     private int fillTimeout = 10*60*1000;
 
     public SimpleRebalanceStrategyEx(IBWrapper ibWrapper, Portfolio portfolio) {
         super(ibWrapper, portfolio);
-    }
-
-    public SimpleRebalanceStrategyEx(Portfolio portfolio, OrderExecutor executor) {
-        super(portfolio, executor);
     }
 
     public void fillOrCancel(Plan plan) throws HasOpenOrderException, RunnableException {
@@ -34,15 +34,10 @@ public class SimpleRebalanceStrategyEx extends SimpleRebalanceStrategy {
             int count = cancelUnfilledOrders(plan);
             if (count > 0) {
                 RunReport.log.error("As we cancelled one stock order, will give up on all other orders (mutual funds)");
-                cancelAllOrders(plan);
-            }
-        }
-    }
-
-    private void cancelAllOrders(Plan plan) {
-        for (StockOrder stockOrder : plan.getOrders()) {
-            if (stockOrder.getStatuses().stream().map(OrderUpdate::canCancel).count() > 0) {
-                executor.cancelOrder(stockOrder);
+                List<Integer> orders = plan.getOrders().stream()
+                        .map(o -> o.order.orderId())
+                        .collect(Collectors.toList());
+                executor.cancelAllOrders(orders);
             }
         }
     }
@@ -51,7 +46,7 @@ public class SimpleRebalanceStrategyEx extends SimpleRebalanceStrategy {
         int count = 0;
         for (StockOrder stockOrder : plan.getOrders()) {
             if (stockOrder.shouldCancel()) {
-                executor.cancelOrder(stockOrder);
+                executor.cancelOrder(stockOrder.order);
                 count++;
             }
         }

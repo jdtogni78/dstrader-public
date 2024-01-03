@@ -11,7 +11,7 @@ import org.testng.annotations.Test;
 
 @Test
 public class TestHistoryManager {
-    private static final Logger log = LogManager.getLogger("TestHistoryManager");
+    private static final Logger log = LogManager.getLogger();
 
     public void testSimpleHistory() throws Exception {
         PortfolioHistory ph = TestUtils.createSampleHistory();

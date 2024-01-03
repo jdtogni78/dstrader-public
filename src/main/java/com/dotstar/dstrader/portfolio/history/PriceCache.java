@@ -6,6 +6,7 @@ import com.google.gson.GsonBuilder;
 import com.ib.client.Bar;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
 import java.net.URISyntaxException;
@@ -14,9 +15,17 @@ import java.time.LocalDateTime;
 import java.util.*;
 
 public class PriceCache {
-    private static Logger log = LogManager.getLogger("PriceCache");
+    public enum PriceType {
+        PRICE_DEFAULT(),
+        PRICE_LOW(),
+        PRICE_HIGH(),
+        PRICE_CLOSE(),
+        PRICE_OPEN()
+    }
+
+    private static Logger log = LogManager.getLogger();
     private final Set<String> priceCacheFetched = new HashSet<String>();
-    private SortedMap<String, Map<String, Double>> priceCache;
+    private SortedMap<String, Map<String, Bar>> priceCache;
 
     private static PriceCache main;
 
@@ -26,6 +35,10 @@ public class PriceCache {
         }
         return main;
     }
+    public static PriceCache testCache() {
+        return new PriceCache();
+    }
+
 
     private PriceCache() {
         priceCache = new TreeMap<>();
@@ -39,13 +52,13 @@ public class PriceCache {
 
     public synchronized void setCachedPrices(String symbol, LocalDateTime start, LocalDateTime end) {
         String key = getCacheKey(symbol, start, end);
-        log.debug("Add cache " + key);
+        log.debug("Set cache " + key);
         priceCacheFetched.add(key);
     }
 
     public void unsetCachedPrices(String symbol, LocalDateTime start, LocalDateTime end) {
         String key = getCacheKey(symbol, start, end);
-        log.debug("unset cache " + key);
+        log.debug("Unset cache " + key);
         priceCacheFetched.remove(key);
     }
     public void unsetCachedPrices(String symbol) {
@@ -69,18 +82,60 @@ public class PriceCache {
         return LocalDate.parse(dateKey, PortfolioUtils.dateDashFormatter).atTime(0,0);
     }
 
+    @NotNull
+    private String getSymbolKey(String symbol) {
+        return symbol;
+    }
+
     public void put(String symbol, LocalDateTime date, Bar bar) {
-        Map<String, Double> prices = priceCache.computeIfAbsent(dateKey(date), k -> new HashMap<>());
-        prices.put(symbol, bar.close());
+        Map<String, Bar> symbolPrices = priceCache.computeIfAbsent(dateKey(date), k -> new HashMap<>());
+        symbolPrices.put(getSymbolKey(symbol), bar);
     }
 
     public Double get(LocalDateTime date, String symbol) {
-        Map<String, Double> prices = priceCache.get(dateKey(date));
+        return get(date, symbol, PriceType.PRICE_DEFAULT);
+    }
+
+    public Double get(LocalDateTime date, String symbol, PriceType type) {
+        Map<String, Bar> symbolPrices = priceCache.get(dateKey(date));
         Double price = null;
-        if (prices != null) {
-            price = prices.get(symbol);
+        if (symbolPrices != null) {
+            Bar bar = symbolPrices.get(getSymbolKey(symbol));
+            price = getBarPrice(type, bar);
+        }
+        if (price == null) {
+            log.error("[get] No prices for date = " + date + ", symbol = " + symbol + ", type = " + type);
         }
         return price;
+    }
+
+    private Double getBarPrice(PriceType type, Bar bar) {
+        if (bar == null) return null;
+        if (type == null) return null;
+        double price = 0;
+        switch (type) {
+            case PRICE_CLOSE, PRICE_DEFAULT -> price = bar.close();
+            case PRICE_HIGH -> price = bar.high();
+            case PRICE_LOW -> price = bar.low();
+            case PRICE_OPEN -> price = bar.open();
+            default -> {
+                return null;
+            }
+        }
+        return price;
+    }
+
+    public int getHistorySize(String symbol, LocalDateTime startDate, LocalDateTime endDate) {
+        int count = 0;
+        for (Map.Entry<String, Map<String, Bar>> entry : priceCache.entrySet()) {
+            LocalDateTime localDate = toDate(entry.getKey());
+            Map<String, Bar> symbolPrice = entry.getValue();
+            if (!localDate.isBefore(startDate) && !localDate.isAfter(endDate) &&
+                    symbolPrice.get(getSymbolKey(symbol)) != null) {
+                count++;
+            }
+        }
+        return count;
     }
 
     public boolean hasDataFor(LocalDateTime today) {
@@ -92,12 +147,14 @@ public class PriceCache {
         int noPriceFor = 0;
         LocalDateTime date = null;
         LocalDateTime foundDate = null;
-        for (Map.Entry<String, Map<String, Double>> entry : priceCache.entrySet()) {
+        String symbolKey = getSymbolKey(symbol);
+
+        for (Map.Entry<String, Map<String, Bar>> entry : priceCache.entrySet()) {
             date = toDate(entry.getKey());
-            Map<String, Double> prices = entry.getValue();
+            Map<String, Bar> symbolPrices = entry.getValue();
 
             if (!date.isBefore(start) && !date.isAfter(start.plusDays(days))) {
-                Double price = prices.get(symbol);
+                Double price = getBarPrice(PriceType.PRICE_DEFAULT, symbolPrices.get(symbolKey));
 
                 if (price == null || price == 0) {
                     noPriceFor++;
@@ -105,7 +162,7 @@ public class PriceCache {
                     foundDate = date;
                     // TODO test noPriceFor
                     if (noPriceFor > 3) {
-                        log.error(symbol + " does not have price for " + noPriceFor + " days by " + date.format(PortfolioUtils.dateDashFormatter));
+                        log.error(symbolKey + " does not have price for " + noPriceFor + " days by " + date.format(PortfolioUtils.dateDashFormatter));
                         errors++;
                     }
                     noPriceFor = 0;
@@ -118,7 +175,7 @@ public class PriceCache {
                 foundDate = date;
             }
 
-            log.error(symbol + " does not have price for " + noPriceFor + " days by " + foundDate.format(PortfolioUtils.dateDashFormatter));
+            log.error(symbolKey + " does not have price for " + noPriceFor + " days by " + foundDate.format(PortfolioUtils.dateDashFormatter));
             errors++;
         }
         return errors;
@@ -148,15 +205,4 @@ public class PriceCache {
         priceCacheFetched.clear();
     }
 
-    public int getHistorySize(String symbol, LocalDateTime startDate, LocalDateTime endDate) {
-        int count = 0;
-        for (Map.Entry<String, Map<String, Double>> entry : priceCache.entrySet()) {
-            LocalDateTime localDate = toDate(entry.getKey());
-            Map<String, Double> symbolPrice = entry.getValue();
-            if (!localDate.isBefore(startDate) && !localDate.isAfter(endDate) && symbolPrice.get(symbol) != null) {
-                count++;
-            }
-        }
-        return count;
-    }
 }

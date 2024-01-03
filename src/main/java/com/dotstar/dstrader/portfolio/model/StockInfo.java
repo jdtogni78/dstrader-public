@@ -23,7 +23,7 @@ import static com.dotstar.dstrader.portfolio.utils.PortfolioUtils.percentFormat;
 @NoArgsConstructor
 @AllArgsConstructor
 public class StockInfo {
-    protected static final Logger log = LogManager.getLogger("StockInfo");
+    protected static final Logger log = LogManager.getLogger();
 
     private transient Contract contract;
     protected transient Portfolio portfolio;
@@ -142,7 +142,7 @@ public class StockInfo {
                 throw new ConfigurationException("targetShare cannot be zero or negative (" + targetShare + ")");
             if (deviationTrigger > targetShare)
                 throw new ConfigurationException("deviationTrigger (" + deviationTrigger + ") cannot be more than targetShare (" + targetShare + ")");
-            if (deviationTrigger >= 0.3)
+            if (deviationTrigger >= 0.9)
                 throw new ConfigurationException("deviationTrigger cannot be more than 30% (" + deviationTrigger + ")");
         }
         if (priceInfo == null) {
@@ -167,7 +167,10 @@ public class StockInfo {
         }
     }
 
-    public Contract getContract() {
+    public Contract getContract() throws CannotCreateStockInfo {
+        if (contract == null) {
+            createContract();
+        }
         return contract;
     }
 

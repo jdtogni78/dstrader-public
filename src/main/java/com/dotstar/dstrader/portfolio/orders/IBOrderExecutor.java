@@ -2,25 +2,23 @@ package com.dotstar.dstrader.portfolio.orders;
 
 import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.IBWrapper;
-import com.dotstar.dstrader.portfolio.exceptions.InsufficientCashException;
-import com.dotstar.dstrader.portfolio.exceptions.InvalidOrderActionException;
-import com.dotstar.dstrader.portfolio.exceptions.OrderIdException;
+import com.dotstar.dstrader.portfolio.exceptions.*;
+import com.dotstar.dstrader.portfolio.model.Plan;
 import com.dotstar.dstrader.portfolio.model.StockOrder;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
-import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
 import com.dotstar.dstrader.portfolio.model.RunnableWithException;
+import com.ib.client.Order;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.util.function.BooleanSupplier;
 
 public class IBOrderExecutor extends OrderExecutor {
-    static Logger log = LogManager.getLogger("OrderExecutor");
+    static Logger log = LogManager.getLogger();
     private IBWrapper ibWrapper;
 
     public IBOrderExecutor(IBWrapper ibWrapper) {
         this.ibWrapper = ibWrapper;
-        this.orderStatusController = ibWrapper.getOrderStatusController();
     }
 
     private static int nextOrderId;
@@ -48,7 +46,7 @@ public class IBOrderExecutor extends OrderExecutor {
         return nextOrderId;
     }
 
-    public void placeOrder(StockOrder so) throws RunnableException, OrderIdException, InsufficientCashException, InvalidOrderActionException {
+    public void placeOrder(StockOrder so) throws RunnableException, OrderIdException, InsufficientCashException, UnsupportedOrderActionException, InvalidOrderTypeException, CannotCreateStockInfo {
         super.placeOrder(so);
 
         int orderId = getNextOrderId();
@@ -58,7 +56,12 @@ public class IBOrderExecutor extends OrderExecutor {
     }
 
     @Override
-    public void cancelOrder(StockOrder stockOrder) {
-        ibWrapper.mainClient().cancelOrder(stockOrder.order.orderId());
+    public void cancelOrder(Order order) {
+        ibWrapper.mainClient().cancelOrder(order.orderId());
+    }
+
+    @Override
+    public void resetOrderStatus() {
+        ibWrapper.getOrderStatusController().reset();
     }
 }

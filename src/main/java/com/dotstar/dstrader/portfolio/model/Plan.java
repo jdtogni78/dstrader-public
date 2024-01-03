@@ -1,7 +1,7 @@
 package com.dotstar.dstrader.portfolio.model;
 
 import com.dotstar.dstrader.RunReport;
-import com.dotstar.dstrader.portfolio.exceptions.InvalidOrderActionException;
+import com.dotstar.dstrader.portfolio.exceptions.UnsupportedOrderActionException;
 import com.dotstar.dstrader.portfolio.exceptions.InvalidOrderSizeException;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -29,12 +29,13 @@ public class Plan {
         Gson gson = new GsonBuilder().setPrettyPrinting().serializeNulls().create();
         List<String> obj = orders.stream().map(so ->
                 "symbol:" + so.stockInfo.getSymbol() + " " +
-                        "action:" + so.order.action() + " " +
-                        "orderType:" + so.order.orderType() + " " +
-                        "quantity:" + so.getQuantity() + " " +
-                        "price:" + so.stockInfo.getPrice() + " " +
-                        "multiplier:" + so.stockInfo.getMultiplier() + " " +
-                        "total:" + so.getCost()
+                "action:" + so.order.action() + " " +
+                "orderType:" + so.order.orderType() + " " +
+                "trailStopPrice:" + so.order.trailStopPrice() + " " +
+                "quantity:" + so.getQuantity() + " " +
+                "price:" + so.stockInfo.getPrice() + " " +
+                "multiplier:" + so.stockInfo.getMultiplier() + " " +
+                "total:" + so.getCost()
         ).collect(Collectors.toList());
         return gson.toJson(obj);
     }
@@ -43,7 +44,7 @@ public class Plan {
         return orders;
     }
 
-    public void validate() throws InvalidOrderActionException, InvalidOrderSizeException {
+    public void validate() throws UnsupportedOrderActionException, InvalidOrderSizeException {
         for (StockOrder so : orders) {
             so.validateOrder();
         }

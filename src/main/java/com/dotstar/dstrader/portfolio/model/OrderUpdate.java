@@ -1,7 +1,13 @@
 package com.dotstar.dstrader.portfolio.model;
 
 import com.ib.client.OrderStatus;
+import com.ib.client.OrderType;
+import com.ib.client.Types.Action;
+import lombok.Getter;
+import lombok.Setter;
 
+@Getter
+@Setter
 public class OrderUpdate {
     private int orderId;
     private double filled;
@@ -14,94 +20,10 @@ public class OrderUpdate {
     private String whyHeld;
     private double mktCapPrice;
     private double remaining;
+    private String symbol;
+    private OrderType orderType;
+    private Action action;
 
-    public void setOrderId(int orderId) {
-        this.orderId = orderId;
-    }
-
-    public int getOrderId() {
-        return orderId;
-    }
-
-    public void setFilled(double filled) {
-        this.filled = filled;
-    }
-
-    public double getFilled() {
-        return filled;
-    }
-
-    public void setPermId(int permId) {
-        this.permId = permId;
-    }
-
-    public int getPermId() {
-        return permId;
-    }
-
-    public void setParentId(int parentId) {
-        this.parentId = parentId;
-    }
-
-    public int getParentId() {
-        return parentId;
-    }
-
-    public void setClientId(int clientId) {
-        this.clientId = clientId;
-    }
-
-    public int getClientId() {
-        return clientId;
-    }
-
-    public void setStatus(OrderStatus status) {
-        this.status = status;
-    }
-
-    public OrderStatus getStatus() {
-        return status;
-    }
-
-    public double getAvgFillPrice() {
-        return avgFillPrice;
-    }
-
-    public void setAvgFillPrice(double avgFillPrice) {
-        this.avgFillPrice = avgFillPrice;
-    }
-
-    public double getLastFillPrice() {
-        return lastFillPrice;
-    }
-
-    public void setLastFillPrice(double lastFillPrice) {
-        this.lastFillPrice = lastFillPrice;
-    }
-
-    public void setWhyHeld(String whyHeld) {
-        this.whyHeld = whyHeld;
-    }
-
-    public String getWhyHeld() {
-        return whyHeld;
-    }
-
-    public void setMktCapPrice(double mktCapPrice) {
-        this.mktCapPrice = mktCapPrice;
-    }
-
-    public double getMktCapPrice() {
-        return mktCapPrice;
-    }
-
-    public void setRemaining(double remaining) {
-        this.remaining = remaining;
-    }
-
-    public double getRemaining() {
-        return remaining;
-    }
 
     public boolean canCancel() {
         switch (status) {

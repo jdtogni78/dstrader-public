@@ -11,10 +11,11 @@ public class PortfolioConfig {
 
     private transient boolean validateTradingHours = true;
 
-    static final Logger log = LogManager.getLogger("PortfolioConfig");
+    static final Logger log = LogManager.getLogger();
     private String tag;
     private double maxSingleOrder;
     private double minimumOrder=10.0;
+    private String strategyName;
 
     public double getCashReserveTarget() {
         return cashReserveTarget;
@@ -96,5 +97,13 @@ public class PortfolioConfig {
             throw new ConfigurationException("rebalance period cannot be less than 1 week (" + rebalancePeriod + ")");
         if (rebalancePeriod > 365)
             throw new ConfigurationException("rebalance period cannot be more than a year (" + rebalancePeriod + ")");
+    }
+
+    public String getStrategyName() {
+        return strategyName;
+    }
+
+    public void setStrategyName(String strategyName) {
+        this.strategyName = strategyName;
     }
 }

@@ -1,6 +1,8 @@
 package com.dotstar.dstrader.portfolio.model;
 
 import com.dotstar.dstrader.RunReport;
+import com.dotstar.dstrader.portfolio.history.Simulator;
+import com.dotstar.dstrader.portfolio.orders.OrderStatusController;
 import com.dotstar.dstrader.portfolio.setup_api.TradePortfolio;
 import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.utils.HTTPUtils;
@@ -93,7 +95,7 @@ public class Portfolio extends PortfolioConfig {
         stocks.remove(si);
     }
 
-    public double getAvailableCash() {
+    public double getCashAvailableForTrades() {
         return getCashValue() - getCashReserve();
     }
 
@@ -189,11 +191,11 @@ public class Portfolio extends PortfolioConfig {
     public void validateSetup() throws ConfigurationException {
         super.validateSetup();
         if (accountName       == null)
-            throw new ConfigurationException("Missing accountName");
+            throw new ConfigurationException("Missing accountName for " + this.name);
         if (cashTarget        <= 0.0)
-            throw new ConfigurationException("cashTarget cannot be zero or negative (" + cashTarget + ")");
+            throw new ConfigurationException("cashTarget cannot be zero or negative (" + cashTarget + ") for " + this.name);
         if (cashReserveTarget <= 0.0)
-            throw new ConfigurationException("cashReserveTarget cannot be zero or negative (" + cashReserveTarget + ")");
+            throw new ConfigurationException("cashReserveTarget cannot be zero or negative (" + cashReserveTarget + ") for " + this.name);
     }
 
     protected void validate(double totalTarget) throws ConfigurationException {
@@ -214,6 +216,7 @@ public class Portfolio extends PortfolioConfig {
         portfolio.setMaxSingleOrder(tradePortfolioAPI.max_single_order);
         portfolio.setAccountName(tradePortfolioAPI.account_name);
         portfolio.setMinimumOrder(tradePortfolioAPI.minimum_order);
+        portfolio.setStrategyName(tradePortfolioAPI.strategy_name);
 
         portfolio.runState.setRebalancePeriod(tradePortfolioAPI.rebalance_period);
 
@@ -252,15 +255,27 @@ public class Portfolio extends PortfolioConfig {
     }
 
     public synchronized String jsonContracts() {
-        List<String> obj = stocks.stream().map(stockInfo -> PortfolioUtils.contractString(stockInfo.getContract()))
-                .collect(Collectors.toList());
+        List<String> obj = stocks.stream().map(stockInfo -> {
+                    try {
+                        return PortfolioUtils.contractString(stockInfo.getContract());
+                    } catch (CannotCreateStockInfo e) {
+                        e.printStackTrace();
+                        return null;
+                    }
+                }).collect(Collectors.toList());
         return PortfolioUtils.jsonString(obj);
     }
 
     public synchronized String jsonStocks() {
-        //setPrettyPrinting().
-        List<String> json = stocks.stream().map(stockInfo -> PortfolioUtils.jsonString(stockInfo).replace('"', ' ') + " " +
-                stockInfo.getMarketValue()).collect(Collectors.toList());
+//        List<String> json = stocks.stream()
+//                .map(stockInfo -> PortfolioUtils.jsonString(stockInfo)
+//                        .replace('"', ' ') + ", mktValue:" +
+//                        stockInfo.getMarketValue())
+//                        .collect(Collectors.toList());
+        List<String> json = stocks.stream()
+                .map(stockInfo -> "symbol:" + stockInfo.getSymbol() + ", mktValue:" +
+                        stockInfo.getMarketValue()  )
+                .collect(Collectors.toList());
 
         return PortfolioUtils.jsonString(json);
     }

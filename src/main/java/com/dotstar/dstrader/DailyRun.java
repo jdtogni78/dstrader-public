@@ -1,6 +1,7 @@
 package com.dotstar.dstrader;
 
 import com.dotstar.dstrader.portfolio.PortfolioManager;
+import com.dotstar.dstrader.portfolio.orders.BaseStrategy;
 import com.dotstar.dstrader.portfolio.setup_api.TradePortfolio;
 import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
 import com.dotstar.dstrader.portfolio.model.Plan;
@@ -19,7 +20,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 public class DailyRun {
-    static Logger log = LogManager.getLogger("DailyRun");
+    static Logger log = LogManager.getLogger();
 
     public static void main(String[] args) {
         RunReport.log.info("Starting daily run");
@@ -136,7 +137,7 @@ public class DailyRun {
             RunReport.runWarn("PORTFOLIO IS TOO DISTANT FROM TARGET TOO SOON");
         }
 
-        SimpleRebalanceStrategy am = portfolioManager.getAdjustmentManager();
+        BaseStrategy am = portfolioManager.getStrategy();
         Plan plan = am.runStrategy();
 
         try {

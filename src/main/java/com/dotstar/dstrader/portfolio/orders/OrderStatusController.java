@@ -6,6 +6,7 @@ import com.dotstar.dstrader.portfolio.exceptions.HasOpenOrderException;
 import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
 import com.dotstar.dstrader.portfolio.model.OrderUpdate;
 import com.dotstar.dstrader.portfolio.model.Plan;
+import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.model.StockOrder;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.ib.client.*;
@@ -19,26 +20,15 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public class OrderStatusController {
-    static Logger log = LogManager.getLogger("AdjustmentManager");
+    static Logger log = LogManager.getLogger();
 
-//    private static OrderStatusController main;
-
-    private boolean m_haveOpenOrders = false;
     private boolean openOrdersEnded;
-    private List<OrderUpdate> orderUpdates = new ArrayList<OrderUpdate>();
+    private final List<OrderUpdate> orderUpdates = new ArrayList<>();
     private int orderExecutionTimeout = 5*60*1000;
-    private IBWrapper ibWrapper;
-
-//    public static OrderStatusController getMain() {
-//        if (main == null) {
-//            main = new OrderStatusController(ibWrapper);
-//        }
-//        return main;
-//    }
+    private final IBWrapper ibWrapper;
 
     public OrderStatusController(IBWrapper ibWrapper) {
         this.ibWrapper = ibWrapper;
-//        main = this;
     }
 
     public void setOrderExecutionTimeout(int orderExecutionTimeout) {
@@ -66,9 +56,6 @@ public class OrderStatusController {
         orderUpdate.setWhyHeld(whyHeld);
         orderUpdate.setMktCapPrice(mktCapPrice);
         addOrderUpdate(orderUpdate);
-
-        m_haveOpenOrders |= orderUpdate.isOpen();
-
     }
 
     public void addOrderUpdate(OrderUpdate orderUpdate) {
@@ -93,14 +80,28 @@ public class OrderStatusController {
         return orderUpdates;
     }
 
+    public List<OrderUpdate> allOrders() {
+        return orderUpdates;
+    }
+
+    public List<OrderUpdate> openOrders(StockInfo stockInfo, Types.Action action) {
+        return orderUpdates.stream()
+                .filter(orderUpdate ->
+                        stockInfo.getSymbol().equals(orderUpdate.getSymbol())
+//                        && orderUpdate.getOrderType().equals(orderType)
+                        && orderUpdate.getAction().equals(action))
+                .filter(OrderUpdate::isOpen)
+                .collect(Collectors.toList());
+    }
+
     public boolean hasOpenOrders() {
-        return m_haveOpenOrders;
+        return orderUpdates.stream()
+                .anyMatch(OrderUpdate::isOpen);
     }
 
     public void updateOpenOrders() throws HasOpenOrderException, RunnableException {
         RunReport.log.info("updateOpenOrders");
         openOrdersEnded = false;
-        m_haveOpenOrders = false;
         orderUpdates.clear();
         PortfolioUtils.waitAndRetry(ibWrapper, () -> (openOrdersEnded), () -> {
             ibWrapper.validateConnection();
@@ -120,28 +121,37 @@ public class OrderStatusController {
 
     private void reportOpenOrders() {
         RunReport.log.info("OPEN ORDERS REPORT");
-        orderUpdates.forEach(orderUpdate -> {
-            RunReport.log.info(PortfolioUtils.jsonString(orderUpdate));
-        });
+        orderUpdates.forEach(orderUpdate -> RunReport.log.info(PortfolioUtils.jsonString(orderUpdate)));
     }
 
     public void openOrderEnd() {
         openOrdersEnded = true;
     }
 
-    public void openOrder(int orderId, Contract contract, Order order, OrderState orderState) {
-        log.debug(EWrapperMsgGenerator.openOrder(orderId, contract, order, orderState));
+    public void openOrder(int orderId, Contract contract, Order order, OrderStatus status) {
+        openOrder(orderId, contract, order, (OrderState)null).setStatus(status);
+    }
 
+    public OrderUpdate openOrder(int orderId, Contract contract, Order order, OrderState orderState) {
         OrderUpdate orderUpdate = new OrderUpdate();
         orderUpdate.setOrderId(orderId);
-        orderUpdate.setStatus(orderState.status());
+
+        if (orderState != null) {
+            log.debug(EWrapperMsgGenerator.openOrder(orderId, contract, order, orderState));
+            orderUpdate.setStatus(orderState.status());
+        }
+
         orderUpdate.setParentId(order.parentId());
         orderUpdate.setClientId(order.clientId());
+        orderUpdate.setOrderType(order.orderType());
+        orderUpdate.setAction(order.action());
+
+        orderUpdate.setSymbol(contract.symbol());
 
         addOrderUpdate(orderUpdate);
-
-        m_haveOpenOrders |= orderUpdate.isOpen();
+        return orderUpdate;
     }
+
 //    [Thread-3] DEBUG IBWrapper  - orderStatus
 //    OrderStatus. Id: 4, Status: PreSubmitted, Filled0.0, Remaining: 1.0, AvgFillPrice: 0.0, PermId: 799559793, ParentId: 0, LastFillPrice: 0.0, ClientId: 1, WhyHeld: null, MktCapPrice: 0.0
 //[Thread-3] DEBUG IBWrapper  - openOrder
@@ -155,9 +165,9 @@ public class OrderStatusController {
         BooleanSupplier end = () -> allOrdersHaveStatus(plan, os);
         PortfolioUtils.waitResponse(end, orderExecutionTimeout);
 
-        plan.getOrders().forEach(stockOrder -> {
-            getAllUpdates(stockOrder.order.orderId()).forEach(stockOrder::addUpdate);
-        });
+        plan.getOrders().forEach(stockOrder ->
+                getAllUpdates(stockOrder.order.orderId())
+                        .forEach(stockOrder::addUpdate));
         if (!end.getAsBoolean()) {
             report(plan);
             RunReport.runError("Not all orders are filled");
@@ -242,4 +252,11 @@ public class OrderStatusController {
                 .filter(orderUpdate -> (orderUpdate.getOrderId() == orderId));
     }
 
+    public void removeOrderUpdate(int orderId) {
+        orderUpdates.removeAll(
+                orderUpdates.stream()
+                .filter(orderUpdate -> orderUpdate.getOrderId() == orderId)
+                .collect(Collectors.toList())
+            );
+    }
 }
