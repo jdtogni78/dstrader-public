@@ -10,7 +10,9 @@ import org.apache.http.impl.client.HttpClientBuilder;
 import org.apache.http.util.EntityUtils;
 
 import java.io.*;
+import java.lang.reflect.Array;
 import java.net.*;
+import java.util.Arrays;
 import java.util.Properties;
 
 public class HTTPUtils {
@@ -47,9 +49,8 @@ public class HTTPUtils {
         System.out.println(content);
     }
 
-    public <T> T sendGet(String mode, Class<T> myClass) throws IOException, URISyntaxException {
+    public <T> T sendGet(String mode, String accountName, Class<T> myClass) throws IOException, URISyntaxException {
         String baseUrl = properties.getProperty("familyfund." + mode + "_url");
-        String accountName = properties.getProperty("familyfund.account_name");
         URI uri = new URI(baseUrl + accountName);
         System.out.println("url = " + uri);
 

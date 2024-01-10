@@ -285,6 +285,7 @@ public class IBWrapper implements EWrapper {
 
 	public void openOrder(int orderId, Contract contract, Order order, OrderState orderState) {
 		log.debug("openOrder orderId = " + orderId +
+				", account = " + order.account() +
 				", contract = " + PortfolioUtils.contractString(contract) +
 				", order = " + order +
 				", orderState = " + orderState);

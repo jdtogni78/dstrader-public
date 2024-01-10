@@ -4,6 +4,7 @@ package com.dotstar.dstrader.live;
 import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.standalone.TestUtils;
+import com.ib.client.OrderStatus;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.core.config.Configurator;
 import org.testng.annotations.DataProvider;
@@ -29,7 +30,19 @@ public class TestOrdersLive {
             InvalidOrderTypeException {
         PortfolioUtils.setTimeout(2*1000);
         Configurator.setRootLevel(Level.DEBUG);
-        TestUtils.rebalancingOrderAuto(true, symbol, type, true, false);
+        TestUtils.rebalancingOrderAuto(true, TestUtils.accountNameLive, symbol, type, true, false, null, OrderStatus.Filled);
+    }
+
+    public void testOtherAccount()
+            throws RunnableException, CannotCreateStockInfo,
+            UnsupportedOrderActionException, InsufficientCashException, OrderIdException, NoAccountException,
+            NoPriceException, InterruptedException, MissingSymbolException, ConfigurationException,
+            InvalidOrderTypeException {
+        String symbol = "SPXL";
+        String type = "STK";
+        PortfolioUtils.setTimeout(2*1000);
+        Configurator.setRootLevel(Level.DEBUG);
+        TestUtils.rebalancingOrderAuto(true, TestUtils.accountNameLive2, symbol, type, true, false, null, OrderStatus.Filled);
     }
 
     @DataProvider(name="orderOneEOD")
@@ -54,7 +67,7 @@ public class TestOrdersLive {
             InvalidOrderTypeException {
         PortfolioUtils.setTimeout(2*1000);
         Configurator.setRootLevel(Level.DEBUG);
-        TestUtils.rebalancingOrderAuto(true, symbol, type, false, false);
+        TestUtils.rebalancingOrderAuto(true, TestUtils.accountNameLive, symbol, type, false, false, null, OrderStatus.Filled);
     }
 
     @DataProvider(name="order1")
@@ -78,7 +91,8 @@ public class TestOrdersLive {
             InvalidOrderTypeException {
         PortfolioUtils.setTimeout(2*1000);
         Configurator.setRootLevel(Level.DEBUG);
-        TestUtils.rebalancingOrder(false, symbol, type, true, false, change, qty);
+        TestUtils.rebalancingOrder(false, TestUtils.accountNamePaper, symbol, type, true, false,
+                change, qty, null, OrderStatus.Filled);
     }
 
 }

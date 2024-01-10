@@ -217,6 +217,7 @@ public class Portfolio extends PortfolioConfig {
         portfolio.setAccountName(tradePortfolioAPI.account_name);
         portfolio.setMinimumOrder(tradePortfolioAPI.minimum_order);
         portfolio.setStrategyName(tradePortfolioAPI.strategy_name);
+        portfolio.setMaxCashLastYear(tradePortfolioAPI.max_cash_last_year);
 
         portfolio.runState.setRebalancePeriod(tradePortfolioAPI.rebalance_period);
 

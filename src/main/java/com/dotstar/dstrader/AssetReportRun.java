@@ -50,25 +50,12 @@ public class AssetReportRun {
             fundCode = args[paramCode];
             runtime = args[paramRuntime];
 
-            String portName = args[paramPortfolio];
-            Portfolio portfolio;
-            if (portName.equals("API")) {
-                RunReport.log.info("Processing API @ " + runtime);
-                TradePortfolio tradePortfolioAPI = TradePortfolio.createAPIPortfolio();
-                portfolio = Portfolio.createPortfolioFromAPI(tradePortfolioAPI);
-            } else {
-                String fileName = portName;
-                RunReport.log.info("Processing " + fileName + " @ " + runtime);
-                portfolio = Portfolio.createPortfolioFromFile(fileName);
-            }
-            ibWrapper = new IBWrapper();
+            String start = null;
+            String end = null;
             if (mode.equals("today")) {
                 if (args.length > paramStart) {
                     ibWrapper.port = Integer.parseInt(args[paramStart]);
                 }
-                RunReport.log.info("Starting asset report run");
-
-                runDailyLoop(ibWrapper, fundCode, portfolio, positionMode);
             } else {
                 if (args.length <= paramEnd) {
                     log.error(usageStr);
@@ -77,11 +64,28 @@ public class AssetReportRun {
                 if (args.length > paramPort) {
                     ibWrapper.port = Integer.parseInt(args[paramPort]);
                 }
-                String start = args[paramStart];
-                String end = args[paramEnd];
-                RunReport.log.info("Starting asset report history run");
+                start = args[paramStart];
+                end = args[paramEnd];
+            }
 
-                historyRun(ibWrapper, fundCode, portfolio, start, end, positionMode);
+            ibWrapper = new IBWrapper();
+            String portName = args[paramPortfolio];
+            Portfolio portfolio;
+            if (portName.equals("API")) {
+                RunReport.log.info("Processing API @ " + runtime);
+                TradePortfolio tradePortfolios[] = TradePortfolio.getAllTradePortfolios();
+                for (int i = 0; i < tradePortfolios.length; i ++) {
+                    TradePortfolio tradePortfolio = tradePortfolios[i];
+                    RunReport.log.info("Fetching portfolio for account " + tradePortfolio.account_name);
+                    tradePortfolio = TradePortfolio.getTradePortfolio(tradePortfolio.account_name);
+                    portfolio = Portfolio.createPortfolioFromAPI(tradePortfolio);
+                    runDailyLoopMain(ibWrapper, fundCode, mode, positionMode, start, end, portfolio);
+                }
+            } else {
+                String fileName = portName;
+                RunReport.log.info("Processing " + fileName + " @ " + runtime);
+                portfolio = Portfolio.createPortfolioFromFile(fileName);
+                runDailyLoopMain(ibWrapper, fundCode, mode, positionMode, start, end, portfolio);
             }
 
             status = "Success";
@@ -112,6 +116,16 @@ public class AssetReportRun {
             e.printStackTrace();
         }
         RunReport.log.info("End of daily run");
+    }
+
+    private static void runDailyLoopMain(IBWrapper ibWrapper, String fundCode, String mode, String positionMode, String start, String end, Portfolio portfolio) throws Exception {
+        if (mode.equals("today")) {
+            RunReport.log.info("Starting asset report run");
+            runDailyLoop(ibWrapper, fundCode, portfolio, positionMode);
+        } else {
+            RunReport.log.info("Starting asset report history run");
+            historyRun(ibWrapper, fundCode, portfolio, start, end, positionMode);
+        }
     }
 
     private static void runDailyLoop(IBWrapper ibWrapper, String fundCode, Portfolio portfolio, String mode)

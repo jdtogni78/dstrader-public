@@ -2,11 +2,11 @@ package com.dotstar.dstrader;
 
 import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.orders.BaseStrategy;
+import com.dotstar.dstrader.portfolio.orders.OrderExecutor;
 import com.dotstar.dstrader.portfolio.setup_api.TradePortfolio;
 import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
 import com.dotstar.dstrader.portfolio.model.Plan;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
-import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.utils.SendMail;
 import org.apache.logging.log4j.LogManager;
@@ -28,52 +28,37 @@ public class DailyRun {
         String runtime = "NA";
         IBWrapper ibWrapper = null;
 
+        if (args.length < 2) {
+            log.error("Usage: <portfolio json|API> <runtime> " +
+                      "[opt: <tws port> <validate trading hours (true|false)> <dry run: true|false>]");
+            return;
+        }
+        runtime = args[1];
+
+        String base;
+        String nameOnly;
+        Portfolio portfolio;
+        String source = args[0];
+        ibWrapper = new IBWrapper();
+
+        if (args.length > 2) {
+            ibWrapper.port = Integer.parseInt(args[2]);
+        }
+
+        boolean validateHours = true;
+        if (args.length > 3) {
+            validateHours = Boolean.parseBoolean(args[3]);
+        }
+
+        boolean dry = false;
+        if (args.length > 4) {
+            dry = Boolean.parseBoolean(args[4]);
+        }
+        OrderExecutor.setDryRun(dry);
+
         try {
-            if (args.length < 2) {
-                log.error("Usage: <portfolio json|API> <runtime> [opt: <tws port> <validate trading hours (true|false)>]");
-                return;
-            }
-            runtime = args[1];
-
-            String base;
-            String nameOnly;
-            Portfolio portfolio;
-            if (args[0].equals("API")) {
-                RunReport.log.info("Processing API @ " + runtime);
-                TradePortfolio tradePortfolioAPI = TradePortfolio.createAPIPortfolio();
-                base = PortfolioUtils.outPath("API_" + tradePortfolioAPI.getAccount_name()).toString();
-                nameOnly = "API_" + tradePortfolioAPI.getAccount_name();
-                portfolio = Portfolio.createPortfolioFromAPI(tradePortfolioAPI);
-            } else {
-                String fileName = args[0];
-                RunReport.log.info("Processing " + fileName + " @ " + runtime);
-                nameOnly = Path.of(fileName).getFileName().toString();
-                base = PortfolioUtils.outPath(nameOnly).toString();
-                portfolio = Portfolio.createPortfolioFromFile(fileName);
-            }
-
-            String stateFileName = base + ".state";
-            String datedName = nameOnly + "." + LocalDate.now().format(PortfolioUtils.dateDashFormatter);
-            String beforeCSVFileName = datedName + ".before.csv";
-            String beforeJsonFileName = datedName + ".before.json";
-            String afterCSVFileName = datedName + ".after.csv";
-            String afterJsonFileName = datedName + ".after.json";
-
-            ibWrapper = new IBWrapper();
-
-            if (args.length > 2) {
-                ibWrapper.port = Integer.parseInt(args[2]);
-            }
-
-            boolean validateHours = true;
-            if (args.length > 3) {
-                validateHours = Boolean.parseBoolean(args[3]);
-            }
-
-            runDailyLoop(ibWrapper, portfolio, stateFileName,
-                    beforeCSVFileName, beforeJsonFileName,
-                    afterCSVFileName, afterJsonFileName, validateHours);
-
+            RunReport.log.info("Processing " + source + " @ " + runtime);
+            runPortfolioLoop(ibWrapper, source, validateHours);
             status = "Success";
         } catch (Exception e) {
             e.printStackTrace();
@@ -83,6 +68,33 @@ public class DailyRun {
                 ibWrapper.disconnect();
         }
 
+        sendReport(status, runtime, ibWrapper);
+        RunReport.log.info("End of daily run");
+    }
+
+    private static void runPortfolioLoop(IBWrapper ibWrapper, String source, boolean validateHours) throws Exception {
+        String nameOnly;
+        Portfolio portfolio;
+        String base;
+        if (source.equals("API")) {
+            TradePortfolio tradePortfolios[] = TradePortfolio.getAllTradePortfolios();
+            for (int i = 0; i < tradePortfolios.length; i ++) {
+                TradePortfolio tradePortfolio = tradePortfolios[i];
+                base = PortfolioUtils.outPath("API_" + tradePortfolio.getAccount_name()).toString();
+                nameOnly = "API_" + tradePortfolio.getAccount_name();
+                portfolio = Portfolio.createPortfolioFromAPI(tradePortfolio);
+                runDailyLoop(ibWrapper, portfolio, base, nameOnly, validateHours);
+            }
+        } else {
+            String fileName = source;
+            nameOnly = Path.of(fileName).getFileName().toString();
+            base = PortfolioUtils.outPath(nameOnly).toString();
+            portfolio = Portfolio.createPortfolioFromFile(fileName);
+            runDailyLoop(ibWrapper, portfolio, base, nameOnly, validateHours);
+        }
+    }
+
+    private static void sendReport(String status, String runtime, IBWrapper ibWrapper) {
         assert ibWrapper != null;
         Portfolio p = ibWrapper.getPortfolioManager().getPortfolio();
         if (p.neededUpdate() || !status.equals("Success")) {
@@ -102,13 +114,19 @@ public class DailyRun {
         } else {
             RunReport.log.info("No updates to portfolio: wont send email");
         }
-        RunReport.log.info("End of daily run");
     }
 
-    private static void runDailyLoop(IBWrapper ibWrapper, Portfolio portfolio, String stateFileName,
-                                     String beforeCSVFileName, String beforeJsonFileName,
-                                     String afterCSVFileName, String afterJsonFileName, boolean validateHours)
+    private static void runDailyLoop(IBWrapper ibWrapper, Portfolio portfolio, String base,
+                                     String nameOnly, boolean validateHours)
             throws Exception {
+
+        String stateFileName = base + ".state";
+        String datedName = nameOnly + "." + LocalDate.now().format(PortfolioUtils.dateDashFormatter);
+        String beforeCSVFileName = datedName + ".before.csv";
+        String beforeJsonFileName = datedName + ".before.json";
+        String afterCSVFileName = datedName + ".after.csv";
+        String afterJsonFileName = datedName + ".after.json";
+
         PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
         portfolioManager.setPortfolio(portfolio);
         try {

@@ -24,8 +24,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.function.Consumer;
 
 public class TestUtils {
+    public static final String accountNamePaper = "DU0000001"; // dtogni295
+    public static final String accountNamePaper2 = "DU0000002"; // nokolx666/famfun102 - same pw as famfun101
+    public static final String accountNameLive = "U0000005";
+    public static final String accountNameLive2 = "U0000003";
+
     public static PortfolioHistory createSampleHistory() throws Exception {
         PortfolioHistory history = new PortfolioHistory();
         LocalDateTime dt = LocalDate.parse("2021-01-01").atTime(10,0);
@@ -142,15 +148,17 @@ public class TestUtils {
         return ""+value;
     }
 
-    public static void rebalancingOrderAuto(boolean live, String symbol, String type, boolean fill, boolean sellOnly)
+    public static void rebalancingOrderAuto(boolean live, String accountName, String symbol, String type, boolean fill,
+                                            boolean sellOnly, Consumer<PortfolioManager> adjuster, OrderStatus expectedStatus)
             throws RunnableException, CannotCreateStockInfo,
             UnsupportedOrderActionException, InsufficientCashException, OrderIdException, NoAccountException,
             NoPriceException, InterruptedException, MissingSymbolException, ConfigurationException,
             InvalidOrderTypeException {
-        rebalancingOrder(live, symbol, type, fill, sellOnly, 0, 0);
+        rebalancingOrder(live, accountName, symbol, type, fill, sellOnly, 0, 0, adjuster, expectedStatus);
     }
 
-    public static void rebalancingOrder(boolean live, String symbol, String type, boolean fill, boolean sellOnly, double change, double qty) throws RunnableException, CannotCreateStockInfo,
+    public static void rebalancingOrder(boolean live, String accountName, String symbol, String type, boolean fill,
+                                        boolean sellOnly, double change, double qty, Consumer<PortfolioManager> adjuster, OrderStatus expectedStatus) throws RunnableException, CannotCreateStockInfo,
             UnsupportedOrderActionException, InsufficientCashException, OrderIdException, NoAccountException,
             NoPriceException, InterruptedException, MissingSymbolException, ConfigurationException,
             InvalidOrderTypeException {
@@ -163,11 +171,11 @@ public class TestUtils {
 
         if (live) {
             ibWrapper.port = IBWrapper.tws_live_port;
-            p.setAccountName("U0000005");
         } else {
             ibWrapper.port = IBWrapper.ib_paper_port;
-            p.setAccountName("DU0000001");
         }
+        p.setAccountName(accountName);
+        pm.accountManager().managedAccounts(accountName);
 
         p.deleteAllStocks();
 
@@ -178,12 +186,13 @@ public class TestUtils {
         // remove left overs
         ibWrapper.mainClient().reqGlobalCancel();
 
-        pm.accountManager().updateAccountList();
+//        pm.accountManager().updateAccountList();
         pm.accountManager().updateCurrentAccount();
         pm.priceUpdateManager().updateMissingPrices();
 
         p.deleteAllStocks();
 
+        if (adjuster != null) adjuster.accept(pm);
         IBOrderExecutor executor = new IBOrderExecutor(ibWrapper);
         p.add(stockInfo);
 
@@ -198,6 +207,8 @@ public class TestUtils {
             }
         }
         order = OrderUtils.createMarketOrder(stockInfo, change);
+        Assert.assertNotNull(order.account());
+        System.out.println("order.account() = " + order.account());
         StockOrder stockOrder = new StockOrder(stockInfo, order);
 
         OrderStatusController osc = ibWrapper.getOrderStatusController();
@@ -239,7 +250,7 @@ public class TestUtils {
         executor.placeOrder(stockOrder);
 
         if (fill && isOpen) {
-            Assert.assertTrue(osc.waitForPlanOrderStatus(plan, OrderStatus.Filled));
+            Assert.assertTrue(osc.waitForPlanOrderStatus(plan, expectedStatus));
         } else {
             boolean submitted = osc.waitForPlanOrderStatus(plan, new Object[]{OrderStatus.Submitted, OrderStatus.PreSubmitted});
             Assert.assertTrue(submitted);

@@ -1,13 +1,17 @@
 package com.dotstar.dstrader.paper;
 
 
+import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.standalone.TestUtils;
+import com.ib.client.OrderStatus;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.core.config.Configurator;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
+
+import java.util.function.Consumer;
 
 @Test
 public class TestOrders {
@@ -33,8 +37,26 @@ public class TestOrders {
             InvalidOrderTypeException {
         PortfolioUtils.setTimeout(2*1000);
         Configurator.setRootLevel(Level.DEBUG);
-        TestUtils.rebalancingOrderAuto(false, symbol, type, true, false);
+        TestUtils.rebalancingOrderAuto(false, TestUtils.accountNamePaper, symbol, type, true, false, null, OrderStatus.Filled);
     }
+
+    // This test only works in live mode
+//    public void testRebalancingOrderBadAccount()
+//            throws RunnableException, CannotCreateStockInfo,
+//            UnsupportedOrderActionException, InsufficientCashException, OrderIdException, NoAccountException,
+//            NoPriceException, InterruptedException, MissingSymbolException, ConfigurationException,
+//            InvalidOrderTypeException {
+//        String symbol = "SPXL";
+//        String type = "STK";
+//
+//        PortfolioUtils.setTimeout(2*1000);
+//        Configurator.setRootLevel(Level.DEBUG);
+//        Consumer<PortfolioManager> adjuster = (PortfolioManager pm) -> {
+//            pm.getPortfolio().setAccountName("BADACCOUNT");
+//        };
+//        TestUtils.rebalancingOrderAuto(false, TestUtils.accountNamePaper, symbol, type, true, false,
+//                adjuster, OrderStatus.Cancelled);
+//    }
 
     @DataProvider(name="order1")
     public Object[][] dpOrder1() {
@@ -51,7 +73,8 @@ public class TestOrders {
             InvalidOrderTypeException {
         PortfolioUtils.setTimeout(2*1000);
         Configurator.setRootLevel(Level.DEBUG);
-        TestUtils.rebalancingOrder(false, symbol, type, true, false, change, qty);
+        TestUtils.rebalancingOrder(false, TestUtils.accountNamePaper, symbol, type, true, false,
+                change, qty, null, OrderStatus.Filled);
     }
 
     @DataProvider(name="orderOneEOD")
@@ -73,6 +96,6 @@ public class TestOrders {
             InvalidOrderTypeException {
         PortfolioUtils.setTimeout(2*1000);
         Configurator.setRootLevel(Level.DEBUG);
-        TestUtils.rebalancingOrderAuto(false, symbol, type, false, false);
+        TestUtils.rebalancingOrderAuto(false, TestUtils.accountNamePaper, symbol, type, false, false, null, OrderStatus.Filled);
     }
 }

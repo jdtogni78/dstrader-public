@@ -1,5 +1,6 @@
 package com.dotstar.dstrader.portfolio.utils;
 
+import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.portfolio.exceptions.MarketIsClosedException;
 
 import java.time.*;

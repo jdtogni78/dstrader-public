@@ -13,6 +13,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.time.*;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -20,7 +21,7 @@ import java.util.function.BooleanSupplier;
 public class AccountManager {
     static Logger log = LogManager.getLogger();
 
-    private List<String> accountsList;
+    private List<String> accountsList = new ArrayList<>();
     private Portfolio portfolio;
     private boolean accountComplete;
     private transient String accountUpdateTime;
@@ -36,6 +37,9 @@ public class AccountManager {
     }
 
     public void updateCurrentAccount() throws RunnableException {
+        if (!accountsList.contains(portfolio.getAccountName())) {
+            throw new IncompleteAccountException("Account " + portfolio.getAccountName() + " not in list " + accountsList);
+        }
         int retries = 3;
         while (retries > 0) {
             try {
@@ -279,5 +283,9 @@ public class AccountManager {
 
     public void setPortfolio(Portfolio portfolio) {
         this.portfolio = portfolio;
+    }
+
+    public List<String> getAccountList() {
+        return accountsList;
     }
 }

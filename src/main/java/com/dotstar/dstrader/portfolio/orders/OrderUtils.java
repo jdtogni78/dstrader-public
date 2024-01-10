@@ -68,6 +68,7 @@ public class OrderUtils {
         Order order = new Order();
         order.action(dollarAmount > 0 ? Types.Action.BUY : Types.Action.SELL);
         order.orderType(OrderType.TRAIL);
+        order.account(stockInfo.getPortfolio().getAccountName()); // prevent orders from being mixed up
         setQuantityFromDollarAmount(order, stockInfo, dollarAmount);
         setTimeInForce(order, stockInfo.getType());
 
@@ -91,9 +92,6 @@ public class OrderUtils {
                 " tStop=" + currencyFormat.format(order.trailStopPrice()) +
                 " "
         );
-
-
-
     }
 
     @NotNull
@@ -101,6 +99,7 @@ public class OrderUtils {
         Order order = new Order();
         order.action(dollarAmount > 0 ? Types.Action.BUY : Types.Action.SELL);
         order.orderType(OrderType.MKT);
+        order.account(stockInfo.getPortfolio().getAccountName()); // prevent orders from being mixed up
 
         setQuantityFromDollarAmount(order, stockInfo, dollarAmount);
         setTimeInForce(order, stockInfo.getType());

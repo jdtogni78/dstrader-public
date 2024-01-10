@@ -47,6 +47,7 @@ public class TestAccountManager {
         Assert.assertTrue(ibWrapper.mainClient().isConnected(), "Is connected");
 
         portfolioManager.accountManager().accountUpdateTimeout = 20*1000;// TODO create setter & restore
+        portfolioManager.accountManager().managedAccounts("DU0000001"); // fake account list update
         portfolioManager.accountManager().updateCurrentAccount();
         portfolioManager.getPortfolio().reportValue();
         Assert.assertTrue(portfolioManager.accountManager().isAccountComplete(), "isAccountComplete");
@@ -59,6 +60,7 @@ public class TestAccountManager {
         IBWrapper ibWrapper = new IBWrapper();
         PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
         portfolioManager.getPortfolio().setAccountName("DU0000001");
+        portfolioManager.accountManager().managedAccounts("DU0000001");
         ibWrapper.disconnect();
 
         RunnableException re = null;

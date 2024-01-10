@@ -292,6 +292,7 @@ public class TestSimpleRebalanceStrategy {
             order.action(action);
             order.orderType(OrderType.MKT);
             order.totalQuantity(Decimal.get(qty));
+            order.account(p.getAccountName());
 
             StockOrder stockOrder = new StockOrder(si, order);
             plan.add(stockOrder);

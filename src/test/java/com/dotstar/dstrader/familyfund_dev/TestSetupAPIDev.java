@@ -8,6 +8,7 @@ import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.setup_api.TradePortfolio;
 import com.dotstar.dstrader.portfolio.utils.HTTPUtils;
+import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.ib.client.Types;
 import org.testng.Assert;
 import org.testng.annotations.DataProvider;
@@ -15,9 +16,10 @@ import org.testng.annotations.Test;
 
 import java.io.IOException;
 import java.net.URISyntaxException;
+import java.time.LocalDate;
 
 public class TestSetupAPIDev {
-    @DataProvider(name="API")
+    @DataProvider(name = "API")
     public Object[][] dpAPI() {
         return new Object[][]{
                 //Name, CashTarget, CashReserveTarget, MinimumOrder, MaxSingleOrder, Rebalance, Stocks
@@ -44,7 +46,7 @@ public class TestSetupAPIDev {
         _testAPI(name, cashTarget, cashReserveTarget, minimumOrder, maxSingleOrder, rebalancePeriod, stockCount, stocks);
     }
 
-    @DataProvider(name="APIErrors")
+    @DataProvider(name = "APIErrors")
     public Object[][] dpAPIErrors() {
         return new Object[][]{
                 //Name, CashTarget, CashReserveTarget, MinimumOrder, MaxSingleOrder, Rebalance, Stocks
@@ -90,12 +92,12 @@ public class TestSetupAPIDev {
         Portfolio portfolio = Portfolio.createPortfolioFromAPI(tradePortfolioAPI);
 
         Assert.assertEquals(portfolio.getName(), "API_" + name);
-        Assert.assertEquals(portfolio.getCashTarget(),              cashTarget);
-        Assert.assertEquals(portfolio.getCashReserveTarget(),       cashReserveTarget);
-        Assert.assertEquals(portfolio.getMinimumOrder(),            minimumOrder);
-        Assert.assertEquals(portfolio.getMaxSingleOrder(),          maxSingleOrder);
-        Assert.assertEquals(portfolio.getRunState().getRebalancePeriod(),           rebalancePeriod);
-        Assert.assertEquals(portfolio.getStocks().size(),           stockCount);
+        Assert.assertEquals(portfolio.getCashTarget(), cashTarget);
+        Assert.assertEquals(portfolio.getCashReserveTarget(), cashReserveTarget);
+        Assert.assertEquals(portfolio.getMinimumOrder(), minimumOrder);
+        Assert.assertEquals(portfolio.getMaxSingleOrder(), maxSingleOrder);
+        Assert.assertEquals(portfolio.getRunState().getRebalancePeriod(), rebalancePeriod);
+        Assert.assertEquals(portfolio.getStocks().size(), stockCount);
 
         if (stocks != null) {
             for (Object[] stock : stocks) {
@@ -108,5 +110,22 @@ public class TestSetupAPIDev {
             }
         }
         HTTPUtils.reload();
+    }
+
+    @Test
+    public void testAllApi()
+            throws IOException, URISyntaxException, APIException {
+        HTTPUtils.reload();
+        TradePortfolio tps[] = TradePortfolio.getAllTradePortfolios();
+        Assert.assertTrue(tps.length > 1);
+        for (TradePortfolio tp : tps) {
+            System.out.println("tp = " + PortfolioUtils.jsonString(tp));
+            Assert.assertTrue(tp.account_name.length() > 2);
+            Assert.assertTrue(tp.fund_id > 0);
+            Assert.assertNotNull(tp.items);
+            Assert.assertTrue(LocalDate.parse(tp.start_dt).isBefore(LocalDate.now()));
+            Assert.assertTrue(LocalDate.parse(tp.end_dt).isAfter(LocalDate.now()));
+        }
+
     }
 }

@@ -6,13 +6,18 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 import java.io.IOException;
+import java.lang.reflect.Array;
 import java.net.URISyntaxException;
+import java.util.ArrayList;
 import java.util.List;
 
 @AllArgsConstructor
 @Getter
 public class TradePortfolio {
     public int id;
+    public int fund_id;
+    public String start_dt;
+    public String end_dt;
     public String account_name;
     public String strategy_name;
     public double cash_target;
@@ -35,14 +40,30 @@ public class TradePortfolio {
         public double deviation_trigger;
     }
 
-    public static TradePortfolio createAPIPortfolio() throws IOException, URISyntaxException, APIException {
+    public static TradePortfolio[] getAllTradePortfolios() throws IOException, URISyntaxException, APIException {
         HTTPUtils post = new HTTPUtils();
         String mode = "portfolio_setup";
-        TradePortfolioResponse response = post.sendGet(mode, TradePortfolioResponse.class);
+        ;
+        TradePortfolioArrayResponse response = post.sendGet(mode, "", TradePortfolioArrayResponse.class);
+        return validateArrayResponse(response);
+    }
+
+    public static TradePortfolio getTradePortfolio(String accountName) throws IOException, URISyntaxException, APIException {
+        HTTPUtils post = new HTTPUtils();
+        String mode = "portfolio_setup";
+        TradePortfolioResponse response = post.sendGet(mode, accountName, TradePortfolioResponse.class);
         return validateResponse(response);
     }
 
     private static TradePortfolio validateResponse(TradePortfolioResponse response) throws APIException {
+        if (response.success) {// && response.data.size() > 0) {
+            return response.data;
+        } else {
+            throw new APIException(response.message);
+        }
+    }
+
+    private static TradePortfolio[] validateArrayResponse(TradePortfolioArrayResponse response) throws APIException {
         if (response.success) {// && response.data.size() > 0) {
             return response.data;
         } else {
