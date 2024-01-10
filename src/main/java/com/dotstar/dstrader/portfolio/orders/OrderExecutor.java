@@ -15,6 +15,15 @@ import java.util.List;
 
 public abstract class OrderExecutor {
     static Logger log = LogManager.getLogger();
+    private static boolean dryRun;
+
+    public static void setDryRun(boolean dryRun) {
+        OrderExecutor.dryRun = dryRun;
+    }
+
+    public static boolean getDryRun() {
+        return dryRun;
+    }
 
     public void placeOrder(StockOrder so) throws RunnableException, OrderIdException, UnsupportedOrderActionException,
             InsufficientCashException, InvalidOrderTypeException, CannotCreateStockInfo {

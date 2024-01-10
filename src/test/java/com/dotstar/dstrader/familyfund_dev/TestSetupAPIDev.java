@@ -21,8 +21,8 @@ public class TestSetupAPIDev {
     public Object[][] dpAPI() {
         return new Object[][]{
                 //Name, CashTarget, CashReserveTarget, MinimumOrder, MaxSingleOrder, Rebalance, Stocks
-                {"DU0000001", 0.15, 0.05, 100.0, 0.20, 90, 9,
-                        new Object[][] {
+                {"DU0000001", 0.51, 0.05, 100.0, 0.25, 90, 6,
+                        new Object[][]{
                                 {"SOXL", "STK", 0.12, 0.07},
                                 {"ETH", "CRYPTO", 0.05, 0.025}}},
         };
@@ -39,9 +39,8 @@ public class TestSetupAPIDev {
             int rebalancePeriod,
             int stockCount,
             Object[][] stocks
-            )
-            throws IOException, URISyntaxException, APIException, MissingSymbolException, ConfigurationException, CannotCreateStockInfo
-    {
+    )
+            throws IOException, URISyntaxException, APIException, MissingSymbolException, ConfigurationException, CannotCreateStockInfo {
         _testAPI(name, cashTarget, cashReserveTarget, minimumOrder, maxSingleOrder, rebalancePeriod, stockCount, stocks);
     }
 
@@ -49,19 +48,19 @@ public class TestSetupAPIDev {
     public Object[][] dpAPIErrors() {
         return new Object[][]{
                 //Name, CashTarget, CashReserveTarget, MinimumOrder, MaxSingleOrder, Rebalance, Stocks
-                {"acct2", 0.15, 0.05, 100.0, 0.20, 90, 1, null},
-                {"acct3", 0.15, 0.05, 100.0, 0.20, 90, 1, null},
-                {"acct4", 0.15, 0.05, 100.0, 0.20, 90, 1, null},
-                {"acct5", 0.15, 0.05, 100.0, 0.20, 90, 1, null},
-                {"acct6", 0.15, 0.05, 100.0, 0.20, 90, 1, new Object[][] {{"", "STK", 0.85, 1.0}}},
-                {"acct7", 0.15, 0.05, 100.0, 0.20, 90, 1, new Object[][] {{"SOXL", "", 0.85, 1.0}}},
-                {"acct8", 0.15, 0.05, 100.0, 0.20, 90, 1, new Object[][] {{"SOXL", "STK", -0.85, 1.0}}},
-                {"acct9", 0.15, 0.05, 100.0, 0.20, 90, 1, new Object[][] {{"SOXL", "STK", 0.85, -1.0}}},
-                {"acct10", 0.15, 0.05, 100.0, 0.20, 90, 1, new Object[][] {{"SOXL", "STK", 0.85, 0.31}}},
+                {"acct999", 0.49, 0.05, 100.0, 0.20, 90, 2, null, "not found"},
+                {"acct3", 0.15, 0.05, 100.0, 0.20, 90, 1, null, "maxSingleOrder cannot be zero or negative"},
+                {"acct4", 0.15, 0.05, 100.0, 0.20, 90, 1, null, "minimumOrder cannot be zero or negative"},
+                {"acct5", 0.15, 0.05, 100.0, 0.20, 90, 1, null, "rebalance period cannot be less than 1 week"},
+                {"acct6", 0.15, 0.05, 100.0, 0.20, 90, 1, null, "Invalid symbol"},
+                {"acct7", 0.15, 0.05, 100.0, 0.20, 90, 1, null, "No enum constant com.ib.client.Types.SecType"},
+                {"acct8", 0.15, 0.05, 100.0, 0.20, 90, 1, null, "targetShare cannot be zero or negative"},
+                {"acct9", 0.15, 0.05, 100.0, 0.20, 90, 1, null, "deviationTrigger cannot be zero or negative"},
+                {"acct10", 0.15, 0.05, 100.0, 0.20, 90, 1, new Object[][]{{"AAA", "STK", 0.85, 0.31}}, "deviationTrigger (1.0) cannot be more than targetShare"},
         };
     }
 
-    @Test(dataProvider = "APIErrors", expectedExceptions = {ConfigurationException.class})
+    @Test(dataProvider = "APIErrors", expectedExceptions = {ConfigurationException.class, APIException.class})
     public void testApiErrors(
             String name,
             double cashTarget,
@@ -70,24 +69,23 @@ public class TestSetupAPIDev {
             double maxSingleOrder,
             int rebalancePeriod,
             int stockCount,
-            Object[][] stocks
+            Object[][] stocks,
+            String msg
     )
-            throws Exception
-    {
+            throws Exception {
         try {
             _testAPI(name, cashTarget, cashReserveTarget, minimumOrder, maxSingleOrder, rebalancePeriod, stockCount, stocks);
         } catch (Exception e) {
             e.printStackTrace();
+            Assert.assertTrue(e.getMessage().contains(msg));
             throw e;
         }
     }
 
     private void _testAPI(String name, double cashTarget, double cashReserveTarget, double minimumOrder, double maxSingleOrder, int rebalancePeriod, int stockCount, Object[][] stocks)
-            throws IOException, URISyntaxException, APIException, MissingSymbolException, ConfigurationException, CannotCreateStockInfo
-    {
+            throws IOException, URISyntaxException, APIException, MissingSymbolException, ConfigurationException, CannotCreateStockInfo {
         HTTPUtils.reload();
-        HTTPUtils.properties.setProperty("familyfund.account_name", name);
-        TradePortfolio tradePortfolioAPI = TradePortfolio.createAPIPortfolio();
+        TradePortfolio tradePortfolioAPI = TradePortfolio.getTradePortfolio(name);
         Assert.assertEquals(tradePortfolioAPI.getAccount_name(), name);
         Portfolio portfolio = Portfolio.createPortfolioFromAPI(tradePortfolioAPI);
 
@@ -103,6 +101,7 @@ public class TestSetupAPIDev {
             for (Object[] stock : stocks) {
                 StockInfo si = portfolio.getStockInfoBySymbol(String.valueOf(stock[0]));
                 Assert.assertNotNull(si);
+                Assert.assertEquals(si.getSymbol(), stock[0]);
                 Assert.assertEquals(si.getType(), Types.SecType.valueOf(String.valueOf(stock[1])));
                 Assert.assertEquals(si.getTargetShare(), stock[2]);
                 Assert.assertEquals(si.getDeviationTrigger(), stock[3]);

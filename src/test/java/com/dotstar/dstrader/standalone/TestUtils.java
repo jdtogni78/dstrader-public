@@ -159,6 +159,7 @@ public class TestUtils {
 
         PortfolioManager pm = ibWrapper.getPortfolioManager();
         Portfolio p = pm.getPortfolio();
+        p.setCashValue(100000.0);
 
         if (live) {
             ibWrapper.port = IBWrapper.tws_live_port;
@@ -189,11 +190,11 @@ public class TestUtils {
         Order order;
         if (change == 0) {
             if (stockInfo.getType() == Types.SecType.FUND || stockInfo.getType() == Types.SecType.CRYPTO) {
-                change = 170.07;
-                qty = change / stockInfo.getPrice();
+                change = 100.00;
+//                qty = change / stockInfo.getPrice();
             } else {
                 change = stockInfo.getPrice();
-                qty = 1;
+//                qty = 1;
             }
         }
         order = OrderUtils.createMarketOrder(stockInfo, change);

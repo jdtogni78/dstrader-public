@@ -16,6 +16,7 @@ public class PortfolioConfig {
     private double maxSingleOrder;
     private double minimumOrder=10.0;
     private String strategyName;
+    private double maxCashLastYear;
 
     public double getCashReserveTarget() {
         return cashReserveTarget;
@@ -105,5 +106,13 @@ public class PortfolioConfig {
 
     public void setStrategyName(String strategyName) {
         this.strategyName = strategyName;
+    }
+
+    public void setMaxCashLastYear(double maxCashLastYear) {
+        this.maxCashLastYear = maxCashLastYear;
+    }
+
+    public double getMaxCashLastYear() {
+        return maxCashLastYear;
     }
 }

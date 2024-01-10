@@ -13,6 +13,14 @@ public class TestIBWrapper {
         // should only log on IBWrapper
     }
 
+    public void test513() {
+        RunReport.clear();
+        Assert.assertEquals(RunReport.errorCount(), 0);
+        IBWrapper ibWrapper = new IBWrapper();
+        ibWrapper.error(-1, 513, "Account Update Request Sending Error -java.net.SocketException: Broken pipe");
+        Assert.assertEquals(RunReport.errorCount(), 0);
+    }
+
     // no exception
     public void testOrderReportNullPlan() {
         IBWrapper ibWrapper = new IBWrapper();

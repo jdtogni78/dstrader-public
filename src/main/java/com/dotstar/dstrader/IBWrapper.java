@@ -33,7 +33,6 @@ public class IBWrapper implements EWrapper {
 	// utils
 	private long ts;
 
-	private IBWrapper wrapper;
 	private long patientConnectTimeout = 2*60*60*1000;
 	private int patienceStep = 1000;
 	private OrderStatusController orderStatusController = new OrderStatusController(this);
@@ -73,7 +72,6 @@ public class IBWrapper implements EWrapper {
 		this.portfolioManager = new PortfolioManager(this);
 		this.clientId = lastId++;
 		attachDisconnectHook(this);
-		wrapper = this;
 
 		// TODO: FISHY, sometimes it fails w message too long
 		// TODO: must be kept enabled for fractional transactions
@@ -85,7 +83,7 @@ public class IBWrapper implements EWrapper {
 //		String host = System.getProperty("jts.host");
 		String host = "127.0.0.1";
 		host = host != null ? host : "";
-		log.debug("Connect " + clientId);
+		log.debug("Connect " + clientId + " @ " + host + ":" + port);
 		m_client.eConnect(host, port, clientId);
 
         final EReader reader = new EReader(m_client, m_signal);

@@ -24,6 +24,7 @@ public class HTTPUtils {
 
     public static void reload() throws IOException {
         InputStream in = new FileInputStream("familyfund.properties");
+        properties.clear();
         properties.load(in);
     }
 

@@ -12,6 +12,11 @@ public class RunReport {
     private static List<String> errors = new ArrayList<>();
     private static List<String> warns = new ArrayList<>();
 
+    public static void clear() {
+        errors.clear();
+        warns.clear();
+    }
+
     public static void runError(String msg) {
         log.error(msg);
         errors.add(msg);

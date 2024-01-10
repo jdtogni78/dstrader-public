@@ -132,6 +132,9 @@ public class StockInfo {
     }
 
     public void afterLoad(boolean checkTarget) throws CannotCreateStockInfo, ConfigurationException {
+        if (symbol == null || symbol.isEmpty() || symbol.length() < 3) {
+            throw new ConfigurationException("Invalid symbol: " + symbol);
+        }
         if (contract == null) {
             createContract();
         }

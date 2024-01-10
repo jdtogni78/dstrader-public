@@ -51,12 +51,22 @@ public class IBOrderExecutor extends OrderExecutor {
 
         int orderId = getNextOrderId();
         so.order.orderId(orderId);
-        RunReport.log.info("Placing IB order " + orderId + " for " + so.stockInfo.getSymbol());
-        ibWrapper.mainClient().placeOrder(orderId, so.stockInfo.getContract(), so.order);
+        if (getDryRun()) {
+            RunReport.log.info("DRY RUN - Skip order " + orderId + " for " + so.stockInfo.getSymbol());
+            return;
+        } else {
+            RunReport.log.info("Placing IB order " + orderId + " for " + so.stockInfo.getSymbol());
+            ibWrapper.mainClient().placeOrder(orderId, so.stockInfo.getContract(), so.order);
+        }
     }
 
     @Override
     public void cancelOrder(Order order) {
+        // dont cancel if dry run is on
+        if (getDryRun()) {
+            RunReport.log.info("DRY RUN - Skip cancel order " + order.orderId());
+            return;
+        }
         ibWrapper.mainClient().cancelOrder(order.orderId());
     }
 

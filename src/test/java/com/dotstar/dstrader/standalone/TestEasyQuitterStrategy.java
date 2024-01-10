@@ -66,7 +66,7 @@ public class TestEasyQuitterStrategy {
                 {ouSOXLLmtBuy,  new Object[][]{{"SOXL", "STK", 2000.0, 0.10, 100.0, "SELL", 10.0}}, 10000.00, 1000.0, -1000.0},
 
                 {ouSOXLLmtSell,  new Object[][]{
-                        {"SOXL", "STK", 1000.0, 0.20, 100.0,   "NA", 10.0},
+                        {"SOXL", "STK", 2000.0, 0.10, 100.0,   "NA", 10.0},
                         {"SPXL", "STK", 3000.0, 0.20, 100.0, "SELL", 10.0},
                 }, 10000.0, 1000.0, -1000.0},
                 {ouSPXLLmtSell,  new Object[][]{

@@ -19,6 +19,7 @@ public class TradePortfolio {
     public double cash_reserve_target;
     public double max_single_order;
     public double minimum_order;
+    public double max_cash_last_year;
     public int rebalance_period;
     public String updated_at;
     public String created_at;

@@ -55,7 +55,8 @@
         "tag": null,
         "maxSingleOrder": 0.25,
         "minimumOrder": 10.0,
-        "strategyName":null
+        "strategyName": null,
+        "maxCashLastYear": 0.0
       }
     ],
     "2021-01-02T10:00": [
@@ -113,7 +114,8 @@
         "tag": null,
         "maxSingleOrder": 0.25,
         "minimumOrder": 10.0,
-        "strategyName":null
+        "strategyName": null,
+        "maxCashLastYear": 0.0
       }
     ]
   }
