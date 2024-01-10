@@ -51,6 +51,7 @@ public class OrderUtils {
         if (isFundOrCrypto1) {
             quantity = dollarAmount / stockInfo.getPrice();
         } else {
+            assert stockInfo.getPrice() > 0;
             quantity = (int) (dollarAmount > 0 ?
                     Math.floor(dollarAmount / stockInfo.getPrice()) :
                     Math.round(dollarAmount / stockInfo.getPrice()));

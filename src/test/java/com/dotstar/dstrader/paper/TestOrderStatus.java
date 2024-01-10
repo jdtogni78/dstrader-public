@@ -1,6 +1,7 @@
 package com.dotstar.dstrader.paper;
 
 import com.dotstar.dstrader.IBWrapper;
+import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.standalone.TestUtils;
 import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.model.Plan;
@@ -17,7 +18,7 @@ import java.time.LocalDateTime;
 @Test
 public class TestOrderStatus {
 
-    @Test(expectedExceptions = SkipException.class)
+//    @Test(expectedExceptions = SkipException.class)
     public void testOrderFilled() throws Exception {
         IBWrapper ibWrapper = new IBWrapper();
         ibWrapper.connect();
@@ -25,7 +26,10 @@ public class TestOrderStatus {
 
         ibWrapper.mainClient().reqGlobalCancel();
         IBOrderExecutor executor = new IBOrderExecutor(ibWrapper);
-        StockOrder stockOrder = TestUtils.createStockMarketOrder(ibWrapper.getPortfolioManager(), "SPXL", 1);
+        PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
+        portfolioManager.priceUpdateManager().updateMissingPrices();
+        StockOrder stockOrder = TestUtils.createStockMarketOrder(portfolioManager, "SPXL", 2);
+        portfolioManager.getPortfolio().setCashValue(1000000.0);
         executor.placeOrder(stockOrder);
         OrderStatusController osc = ibWrapper.getOrderStatusController();
         osc.setOrderExecutionTimeout(3*1000);
@@ -52,16 +56,16 @@ public class TestOrderStatus {
         osc.updateOpenOrders();
 
         IBOrderExecutor executor = new IBOrderExecutor(ibWrapper);
-        StockOrder stockOrder = TestUtils.createStockMarketOrder(ibWrapper.getPortfolioManager(), "SPY", 1);
+        PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
+        StockOrder stockOrder = TestUtils.createStockMarketOrder(portfolioManager, "SPXL", 2);
+        portfolioManager.getPortfolio().setCashValue(1000000.0);
         executor.placeOrder(stockOrder);
 
         Plan plan = new Plan();
         plan.add(stockOrder);
 
         osc.setOrderExecutionTimeout(3*1000);
-        osc.orderStatus(stockOrder.order.orderId(), OrderStatus.Filled.toString(),
-                1, 1, 1, 1, 1,1,1,null,1);
-        osc.waitForPlanOrderStatus(plan, OrderStatus.Filled);
+        Assert.assertTrue(osc.waitForOrderStatus(stockOrder, OrderStatus.Filled));
         ibWrapper.mainClient().reqGlobalCancel();
         ibWrapper.disconnect();
     }

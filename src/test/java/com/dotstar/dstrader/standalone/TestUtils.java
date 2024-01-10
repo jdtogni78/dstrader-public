@@ -100,9 +100,10 @@ public class TestUtils {
 
 
     public static StockOrder createStockMarketOrder(PortfolioManager portfolioManager, String symbol, double quantity)
-            throws CannotCreateStockInfo, MissingSymbolException, ConfigurationException {
+            throws RunnableException, MissingSymbolException, ConfigurationException, NoPriceException {
         StockInfo stockInfo = createStockInfo(portfolioManager, symbol, "STK");
-        Order order = OrderUtils.createMarketOrder(stockInfo, quantity);
+        portfolioManager.priceUpdateManager().updateMissingPrices();
+        Order order = OrderUtils.createMarketOrder(stockInfo, quantity * stockInfo.getPrice());
         return new StockOrder(stockInfo, order);
     }
 

@@ -18,7 +18,7 @@ public class TestOrders {
     @DataProvider(name="orderOne")
     public Object[][] dpOrderOne() {
         return new Object[][]{
-//                {"SPXL",  "STK"},
+                {"SPXL",  "STK"},
 //                {"SOXL",  "STK"},
 //                {"TECL",  "STK"},
 //                {"IAU",   "STK"},
