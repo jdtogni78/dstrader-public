@@ -34,7 +34,7 @@ public abstract class OrderExecutor {
         double totalPrice = so.getCost();
         if (so.order.action() == Types.Action.BUY
                 && (portfolio.getCashAvailableForTrades() - totalPrice < 0)) {
-            throw new InsufficientCashException("Order will violate cash reserve");
+            throw new InsufficientCashException("Order will violate cash available for trades");
         }
     }
 

@@ -10,15 +10,19 @@ import com.ib.client.Decimal;
 import com.ib.client.Order;
 import com.ib.client.OrderType;
 import com.ib.client.Types;
+import org.apache.logging.log4j.Logger;
 import org.testng.Assert;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Arrays;
 
 @Test
 public class TestSimpleRebalanceStrategy {
+    Logger log = org.apache.logging.log4j.LogManager.getLogger();
+
     @DataProvider(name="rebalancePlan")
     public Object[][] dpRebalancePlan() {
         return new Object[][]{
@@ -161,37 +165,15 @@ public class TestSimpleRebalanceStrategy {
         strategy.executePlan(new Plan());
     }
 
-    @DataProvider(name="execPlan")
-    public Object[][] dpExecPlan() {
-        return new Object[][]{
-                //       {symb, mktval, price, pos, action, qty, executed, new pos},
-                //       maxSingleOrder, totalCash, reserveTarget, cashRequired, reserve, left
-                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "BUY",  2, true,  4.0}},
-                        0.5,   100.0, 0.00, 100.0,   0.0,   0.0},
-                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "BUY",  2, false, 2.0}},
-                        0.45,  122.0, 0.10, 100.0,  22.2, 122.0},
-                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "BUY",  2, true,  4.0}},
-                        0.449, 123.0, 0.10, 100.0,  22.3,  23.0},
-                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "SELL", 2, true,  0.0}},
-                        0.45,  122.0, 0.10,   0.0,  22.2, 222.0},
-                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "SELL", 2, true,  0.0}},
-                        1.0,     0.0, 1.00,   0.0, 100.0, 100.0},
-        };
-    }
-
     @DataProvider(name="execPlanFail")
     public Object[][] dpExecPlanFail() {
         return new Object[][]{
                 // {symb, mktval, price, pos, action, qty, executed, new pos},
-                //  maxSingleOrder, totalCash, reserveTarget, cashRequired, reserve, left
-                {new Object[][]{{"SOXL", 100.0,100.0, 1.0, "SELL", 2, false, 2.0}},
-                        0.9,    122.0, 0.10,   0.0,  22.2, 122.0},
-                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0,"SELL2", 2, true,  0.0}},
-                        0.1,      0.0, 1.00,   0.0, 100.0, 100.0},
-                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "BUY",  2, true,  4.0}},
-                        0.49,   100.0, 0.00, 100.0,   0.0,   0.0},
-                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "BUY",  2, true,  4.0}},
-                        1.0,      0.0, 0.00, 100.0,   0.0,   0.0},
+                //  maxSingleOrder, totalCash, reserveTarget, cashRequired, reserve, value, max last year, available
+                {new Object[][]{{"SOXL", 100.0,100.0, 1.0, "SELL", 2, false, 2.0}}, 0.9,    122.0, 0.10, 0.10,   0.0,  22.2, 122.0, 30.0,  77.6, "Trying to sell (2.0) more than position: 1.0"},
+                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0,"SELL2", 2, true,  0.0}}, 0.1,      0.0, 1.00, 1.00,   0.0, 100.0, 100.0, 30.0,   0.0, "invalid order action null on order id 0"},
+                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "BUY",  2, true,  4.0}}, 0.49,   100.0, 0.00, 0.00, 100.0,   0.0,   0.0, 30.0,  70.0, "Order violates max single order"},
+                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "BUY",  2, true,  4.0}}, 1.0,      0.0, 0.00, 0.00, 100.0,   0.0,   0.0, 30.0,   0.0, "Order will violate cash"},
         };
     }
 
@@ -202,24 +184,76 @@ public class TestSimpleRebalanceStrategy {
             InsufficientCashException.class
     })
     public void testPlanExecutionFail(Object[][] stocks,
-                                  double maxSingleOrder, double totalCash, double cashReserveTarget,
-                                  double cashRequired, double cashReserve, double cashLeft)
+                                      double maxSingleOrder, double totalCash, double cashTarget, double reserveTarget,
+                                      double cashRequired, double cashReserve, double cashValue,
+                                      double cashMaxLastYear, double cashAvailable, String msg)
             throws Exception {
-        planExecution(stocks, maxSingleOrder, totalCash, cashReserveTarget, cashRequired, cashReserve, cashLeft, false);
+        try {
+            planExecution(stocks, maxSingleOrder, totalCash, cashTarget, reserveTarget, cashRequired, cashReserve, cashValue,
+                    cashMaxLastYear, cashAvailable, false);
+            Assert.fail("Expected exception");
+        } catch (Exception e) {
+            e.printStackTrace();
+            Assert.assertTrue(e.getMessage().contains(msg));
+            throw e;
+        }
+    }
+
+    @DataProvider(name="execPlan")
+    public Object[][] dpExecPlan() {
+        return new Object[][]{
+                //       {symb, mktval, price, pos, action, qty, executed, new pos},
+                //       maxSingleOrder, totalCash, cashTarget, reserveTarget, cashRequired, reserve, value, max last year, available
+
+                // base case with 4 existing positions & cash - how cash target/reserve and max last year impact cash available
+                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "BUY",  2, true,  4.0}},  0.5,   130.0, 0.00, 0.00, 100.0,   0.0,  30.0, 30.0, 100.0},
+                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "BUY",  2, true,  4.0}},  0.449, 130.0, 0.05, 0.05, 100.0,  11.5,  30.0, 30.0, 100.0},
+                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "BUY",  2, true,  4.0}},  0.449, 130.0, 0.05, 0.05, 100.0,  11.5,  30.0, -1.0, 107.0},
+                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "BUY",  2, true,  4.0}},  0.5,   130.0, 0.00, 0.00, 100.0,   0.0,  30.0, -1.0, 130.0},
+
+                // cases with 2 positions where there is not enough cash to buy -
+                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "BUY",  2, false, 2.0}},  0.45,  120.0, 0.00, 0.00, 100.0,   0.0, 120.0, 21.0,  99.0},
+                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "BUY",  2, false, 2.0}},  0.45,  120.0, 0.05, 0.05, 100.0,  11.0, 120.0, 20.0,  98.0},
+                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "BUY",  2, false, 2.0}},  0.45,  120.0, 0.10, 0.00, 100.0,   0.0, 120.0, 20.0,  98.0},
+                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "BUY",  2, false, 2.0}},  0.45,  120.0, 0.10, 0.00, 100.0,   0.0, 120.0, -1.0,  98.0},
+                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "BUY",  2, false, 2.0}},  0.45,  120.0, 0.10, 0.00, 100.0,   0.0, 120.0, 23.0,  97.0},
+
+                // cases for sell - always sells
+                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "SELL", 2, true,  0.0}},  0.45,  120.0, 0.10, 0.10,   0.0,  22.0, 220.0, 30.0,  76.0},
+                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "SELL", 2, true,  0.0}},  1.0,     0.0, 1.00, 1.00,   0.0, 100.0, 100.0, 30.0,   0.0},
+                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "SELL", 2, true,  0.0}},  0.45,  120.0, 0.10, 0.10,   0.0,  22.0, 220.0, -1.0,  76.0},
+                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "SELL", 2, true,  0.0}},  1.0,     0.0, 1.00, 1.00,   0.0, 100.0, 100.0, -1.0,   0.0},
+        };
     }
 
     @Test(dataProvider = "execPlan")
     public void testPlanExecution(Object[][] stocks,
-                                  double maxSingleOrder, double totalCash, double cashReserveTarget,
-                                  double cashRequired, double cashReserve, double cashLeft)
+                                  double maxSingleOrder, double totalCash, double cashTarget, double reserveTarget,
+                                  double cashRequired, double cashReserve, double cashValue,
+                                  double cashMaxLastYear, double cashAvailable)
             throws Exception {
-        planExecution(stocks, maxSingleOrder, totalCash, cashReserveTarget, cashRequired, cashReserve, cashLeft, true);
+        planExecution(stocks, maxSingleOrder, totalCash, cashTarget, reserveTarget, cashRequired, cashReserve, cashValue,
+                cashMaxLastYear, cashAvailable, true);
     }
 
     private void planExecution(Object[][] stocks,
-                               double maxSingleOrder, double totalCash, double cashReserveTarget,
-                               double cashRequired, double cashReserve, double cashLeft, boolean allowSellOnly)
+                               double maxSingleOrder, double totalCash, double cashTarget, double reserveTarget,
+                               double cashRequired, double cashReserve, double cashValue,
+                               double cashMaxLastYear, double cashAvailable,
+                               boolean allowSellOnly)
             throws Exception {
+        System.out.println("planExecution " +
+                "\n  stocks = " + java.util.Arrays.deepToString(stocks) +
+                ", \n  maxSingleOrder = " + maxSingleOrder +
+                ", \n  totalCash = " + totalCash +
+                ", \n  cashTarget = " + cashTarget +
+                ", \n  reserveTarget = " + reserveTarget +
+                ", \n  cashRequired = " + cashRequired +
+                ", \n  cashReserve = " + cashReserve +
+                ", \n  cashValue = " + cashValue +
+                ", \n  cashMaxLastYear = " + cashMaxLastYear +
+                ", \n  cashAvailable = " + cashAvailable +
+                ", \n  allowSellOnly = " + allowSellOnly);
         LocalDateTime today = LocalDateTime.parse("2021-01-01T10:00:00");
         LocalDateTime dt = today.plusDays(-1);
 
@@ -228,6 +262,9 @@ public class TestSimpleRebalanceStrategy {
         Assert.assertTrue(pm.getStrategy() instanceof SimpleRebalanceStrategy);
 
         Portfolio portfolio = pm.getPortfolio();
+        if (cashMaxLastYear >= 0)
+            portfolio.setUseMaxCashLastYear(true);
+        portfolio.setMaxCashLastYear(cashMaxLastYear);
 
         portfolio.getRunState().setProcessingDateTime(dt);
         portfolio.getRunState().setRebalancePeriod(10);
@@ -235,8 +272,8 @@ public class TestSimpleRebalanceStrategy {
 
         portfolio.setMaxSingleOrder(maxSingleOrder);
         portfolio.setCashValue(totalCash);
-        portfolio.setCashTarget(cashReserveTarget);
-        portfolio.setCashReserveTarget(cashReserveTarget);
+        portfolio.setCashTarget(cashTarget);
+        portfolio.setCashReserveTarget(reserveTarget);
         Plan plan = createPlan(stocks, portfolio);
 
         BaseStrategy strategy = pm.getStrategy();
@@ -245,13 +282,18 @@ public class TestSimpleRebalanceStrategy {
         SimulatedOrderExecutor executor = simulator.getOrderExecutor();
         strategy.setExecutor(executor);
 
-        System.out.println("available cash = " + portfolio.getCashAvailableForTrades());
+        System.out.println("  * available cash = " + portfolio.getCashAvailableForTrades());
+        Assert.assertEquals(portfolio.getCashAvailableForTrades(), cashAvailable, "cashAvailable");
         System.out.println(plan.json());
 
         strategy.executePlan(plan);
-        Assert.assertEquals(plan.calculateCashRequired(), cashRequired);
-        Assert.assertEquals(portfolio.getCashValue(), cashLeft);
-        Assert.assertEquals(Math.round((portfolio.getCashReserve() - cashReserve) * 100.0), 0);
+        Assert.assertEquals(plan.calculateCashRequired(), cashRequired, "cashRequired");
+        Assert.assertEquals(portfolio.getCashValue(), cashValue, "cashValue");
+        System.out.println("total market value = " + portfolio.getTotalMarketValue());
+        String message = "cashReserve expected " + cashReserve + ", found " + portfolio.getCashReserve();
+        System.out.println("message = " + message);
+        Assert.assertEquals(Math.round((portfolio.getCashReserve() - cashReserve) * 100.0), 0,
+                message);
 
         for (StockOrder stockOrder : plan.getOrders()) {
             boolean found = false;
@@ -261,7 +303,7 @@ public class TestSimpleRebalanceStrategy {
                     found = true;
                     boolean executed = (boolean) stock[6];
                     double position = (double) stock[7];
-                    Assert.assertEquals(stockOrder.started, executed);
+                    Assert.assertEquals(stockOrder.started, executed, "executed");
                     Assert.assertEquals(portfolio.getStockInfoBySymbol(symbol).getPosition(), position);
                 }
             }

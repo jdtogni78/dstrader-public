@@ -1,14 +1,20 @@
 package com.dotstar.dstrader.portfolio.model;
 
 import com.dotstar.dstrader.portfolio.exceptions.ConfigurationException;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.Setter;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+@Getter
+@Setter
 public class PortfolioConfig {
     protected double cashReserveTarget;
     protected double cashTarget;
     protected RunState runState = new RunState();
 
+    @Getter(AccessLevel.NONE)
     private transient boolean validateTradingHours = true;
 
     static final Logger log = LogManager.getLogger();
@@ -17,10 +23,7 @@ public class PortfolioConfig {
     private double minimumOrder=10.0;
     private String strategyName;
     private double maxCashLastYear;
-
-    public double getCashReserveTarget() {
-        return cashReserveTarget;
-    }
+    private boolean useMaxCashLastYear = false;
 
     public void setCashReserveTarget(double cashReserveTarget) throws ConfigurationException {
         this.cashReserveTarget = cashReserveTarget;
@@ -36,23 +39,6 @@ public class PortfolioConfig {
         runState.validate();
     }
 
-    public double getCashTarget() {
-        return cashTarget;
-    }
-
-    public void setCashTarget(double cashTarget) {
-        this.cashTarget = cashTarget;
-    }
-
-
-    public String getTag() {
-        return tag;
-    }
-
-    public void setTag(String tag) {
-        this.tag = tag;
-    }
-
     public boolean hasTag(String tag) {
         return tag == null || tag.equals(this.tag);
     }
@@ -61,29 +47,9 @@ public class PortfolioConfig {
         return validateTradingHours;
     }
 
-    public void setValidateTradingHours(boolean validateTradingHours) {
-        this.validateTradingHours = validateTradingHours;
-    }
-
     public void setRunState(RunState runState) {
         this.runState = runState;
         runState.calculateNextUpdate();
-    }
-
-    public double getMaxSingleOrder() {
-        return maxSingleOrder;
-    }
-
-    public void setMaxSingleOrder(double maxSingleOrder) {
-        this.maxSingleOrder = maxSingleOrder;
-    }
-
-    public double getMinimumOrder() {
-        return minimumOrder;
-    }
-
-    protected void setMinimumOrder(double minimum_order) {
-        this.minimumOrder = minimum_order;
     }
 
     public void validateSetup() throws ConfigurationException {
@@ -98,21 +64,5 @@ public class PortfolioConfig {
             throw new ConfigurationException("rebalance period cannot be less than 1 week (" + rebalancePeriod + ")");
         if (rebalancePeriod > 365)
             throw new ConfigurationException("rebalance period cannot be more than a year (" + rebalancePeriod + ")");
-    }
-
-    public String getStrategyName() {
-        return strategyName;
-    }
-
-    public void setStrategyName(String strategyName) {
-        this.strategyName = strategyName;
-    }
-
-    public void setMaxCashLastYear(double maxCashLastYear) {
-        this.maxCashLastYear = maxCashLastYear;
-    }
-
-    public double getMaxCashLastYear() {
-        return maxCashLastYear;
     }
 }

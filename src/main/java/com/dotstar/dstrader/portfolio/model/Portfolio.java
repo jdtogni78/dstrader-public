@@ -95,8 +95,16 @@ public class Portfolio extends PortfolioConfig {
         stocks.remove(si);
     }
 
+    public double getCashTargetValue() {
+        updateTotalMarketValue();
+        return cashTarget * totalMarketValue;
+    }
+
     public double getCashAvailableForTrades() {
-        return getCashValue() - getCashReserve();
+        double maxCashLastYear = isUseMaxCashLastYear() ? getMaxCashLastYear() : 0;
+        return Math.max(0, getCashValue() -
+                Math.max(getCashReserve() + getCashTargetValue(), maxCashLastYear)
+        );
     }
 
     public double getCashReserve() {
