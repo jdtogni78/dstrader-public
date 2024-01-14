@@ -10,16 +10,14 @@ import org.apache.logging.log4j.Level;
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.ChartPanel;
 import org.jfree.chart.JFreeChart;
-import org.jfree.chart.axis.CategoryAxis;
-import org.jfree.chart.axis.CategoryLabelPositions;
-import org.jfree.chart.ui.RectangleInsets;
+import org.jfree.chart.axis.*;
 import org.jfree.data.category.CategoryDataset;
 import org.jfree.data.category.DefaultCategoryDataset;
 import org.jfree.data.category.SlidingCategoryDataset;
 
 import java.awt.*;
 import java.io.Serial;
-import java.time.LocalDate;
+import java.text.SimpleDateFormat;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -63,14 +61,17 @@ public class PortfolioHistoryChart extends JFrame {
     }
 
     static void formatLabels(JFreeChart chart) {
-        CategoryAxis axis = chart.getCategoryPlot().getDomainAxis();
-//        axis.setLabelInsets(new RectangleInsets(20,20,20,20));
-        axis.setCategoryLabelPositions(CategoryLabelPositions.UP_45);
-//        axis.setTickLabelInsets(new RectangleInsets(1.0, 10.0, 1.0, 10.0));
+        DateAxis dateAxis = (DateAxis) chart.getXYPlot().getDomainAxis();
+//
+//        // Set a custom date tick unit (e.g., one tick per day)
+        dateAxis.setVerticalTickLabels(true);
+        dateAxis.setDateFormatOverride(new SimpleDateFormat("yyyy-MM-dd"));
 
-//        axis.setMaximumCategoryLabelWidthRatio(300.0f);
-//        axis.setMaximumCategoryLabelLines(2);
-//        axis.setTickLabelFont(axis.getTickLabelFont().deriveFont(5f));
+        // make 20 ticks
+        int itemCount = chart.getXYPlot().getDataset().getItemCount(0);
+        int max = Math.max(1, itemCount/20);
+        System.out.println("max = " + max);
+        dateAxis.setTickUnit(new DateTickUnit(DateTickUnitType.DAY, max));
     }
 
     private CategoryDataset createStockDataset(String tag) {
@@ -80,7 +81,7 @@ public class PortfolioHistoryChart extends JFrame {
         for (Map.Entry<LocalDateTime, List<Portfolio>> entry : history.getData().entrySet()) {
             LocalDateTime localDate = entry.getKey();
             for (Portfolio portfolio : entry.getValue()) {
-                if (portfolio.hasTag(tag)) {
+                if (portfolio.matchTag(tag)) {
                     for (StockInfo stockInfo : portfolio.getStocks()) {
                         String symbol = stockInfo.getSymbol();
                         dataset.addValue(stockInfo.getMarketValue(), symbol, PortfolioUtils.dateDashFormatter.format(localDate));
@@ -100,7 +101,7 @@ public class PortfolioHistoryChart extends JFrame {
 //            LocalDateTime localDate = entry.getKey();
             List<Portfolio> list = entry.getValue();
             for (Portfolio portfolio : list) {
-                if (portfolio.hasTag(tag)) {
+                if (portfolio.matchTag(tag)) {
                     portfolio.printBasics(Level.DEBUG);
                     dataset.addValue(portfolio.getTotalMarketValue(), series1,
                             portfolio.getRunState().getProcessingDateTime().toLocalDate());
@@ -119,7 +120,7 @@ public class PortfolioHistoryChart extends JFrame {
         for (Map.Entry<LocalDateTime, List<Portfolio>> entry : history.getData().entrySet()) {
             LocalDateTime localDate = entry.getKey();
             for (Portfolio portfolio : entry.getValue()) {
-                if (portfolio.hasTag(tag)) {
+                if (portfolio.matchTag(tag)) {
                     for (StockInfo stockInfo : portfolio.getStocks()) {
                         String symbol = stockInfo.getSymbol();
 //                        dataset.addValue(stockInfo.getTargetShare(), symbol + " target", PortfolioUtils.dateFormatter.format(localDate));

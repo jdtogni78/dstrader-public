@@ -2,6 +2,7 @@ package com.dotstar.dstrader.portfolio.model;
 
 import com.dotstar.dstrader.portfolio.exceptions.ConfigurationException;
 import lombok.AccessLevel;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
 import org.apache.logging.log4j.LogManager;
@@ -18,12 +19,17 @@ public class PortfolioConfig {
     private transient boolean validateTradingHours = true;
 
     static final Logger log = LogManager.getLogger();
-    private String tag;
+
+    private String tag = "";
     private double maxSingleOrder;
     private double minimumOrder=10.0;
     private String strategyName;
     private double maxCashLastYear;
-    private boolean useMaxCashLastYear = false;
+    private String mode = "STD";
+
+    public boolean shouldUseMaxCashLastYear() {
+        return mode != null && mode.equals("MAX");
+    }
 
     public void setCashReserveTarget(double cashReserveTarget) throws ConfigurationException {
         this.cashReserveTarget = cashReserveTarget;
@@ -39,8 +45,14 @@ public class PortfolioConfig {
         runState.validate();
     }
 
-    public boolean hasTag(String tag) {
-        return tag == null || tag.equals(this.tag);
+    public void addTag(String tag) {
+        if (tag == null) return;
+        this.tag += "|" + tag + "|";
+    }
+
+    public boolean matchTag(String tag) {
+        return tag == null && this.tag == null ||
+                (tag != null && this.tag != null && this.tag.contains("|" + tag + "|"));
     }
 
     public boolean shouldValidateTradingHours() {

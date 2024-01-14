@@ -1,6 +1,5 @@
 package com.dotstar.dstrader.portfolio.orders;
 
-import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.history.PriceCache;
 import com.dotstar.dstrader.portfolio.history.Simulator;
@@ -33,19 +32,19 @@ public class SimulatedOrderExecutor extends OrderExecutor {
         this.orderStatusController = orderStatusController;
     }
 
-    public void placeOrder(StockOrder so) throws RunnableException, OrderIdException, UnsupportedOrderActionException,
+    public void placeOrder(StockOrder so, double cashAvailable) throws RunnableException, OrderIdException, UnsupportedOrderActionException,
             InsufficientCashException, InvalidOrderTypeException, CannotCreateStockInfo {
-        super.placeOrder(so);
+        super.placeOrder(so, cashAvailable);
 
         OrderType type = so.order.orderType();
         switch (type) {
-            case MKT -> executeMarketOrder(so);
-            case TRAIL -> executeTrailOrder(so);
+            case MKT -> executeMarketOrder(so, cashAvailable);
+            case TRAIL -> executeTrailOrder(so, cashAvailable);
             default -> throw new InvalidOrderTypeException(so.order);
         }
     }
 
-    private void executeTrailOrder(StockOrder so) throws CannotCreateStockInfo {
+    private void executeTrailOrder(StockOrder so, double cashAvailable) throws CannotCreateStockInfo {
         if (simulator.hasOrder(so)) {
 
         } else {
@@ -72,22 +71,23 @@ public class SimulatedOrderExecutor extends OrderExecutor {
         return sell;
     }
 
-    private void executeMarketOrder(StockOrder so) throws InsufficientCashException, UnsupportedOrderActionException {
+    private void executeMarketOrder(StockOrder so, double cashAvailable) throws InsufficientCashException, UnsupportedOrderActionException {
         StockInfo stockInfo = so.stockInfo;
         int sell = getActionMultiplier(so);
         double quantity = -sell * so.getQuantity();
-        double totalPrice = sell * so.getCost();
+        double cost = sell * so.getAbsCost();
         String action = so.order.getAction();
 
         log.debug("placeOrder" +
                 " date = " + portfolio.getRunState().getProcessingDateTimeString() +
-                " position = " + stockInfo.getPosition() +
                 " action = " + action +
+                " symbol = " + stockInfo.getSymbol() +
+                " position = " + stockInfo.getPosition() +
                 " price = " + so.stockInfo.getPrice() +
-                " totalPrice = " + totalPrice +
+                " cost = " + cost +
                 " quantity = " + quantity);
-        if (portfolio.getCashAvailableForTrades() + totalPrice >= 0) {
-            portfolio.setCashValue(portfolio.getCashValue() + totalPrice);
+        if (cashAvailable + cost >= 0) {
+            portfolio.setCashValue(portfolio.getCashValue() + cost);
             stockInfo.setPosition(stockInfo.getPosition() + quantity);
         } else {
             throw new InsufficientCashException("Order will violate cash reserve"); // TODO Duplicate
@@ -118,7 +118,7 @@ public class SimulatedOrderExecutor extends OrderExecutor {
 
     private void triggerTrailOrder(StockOrder stockOrder) throws InsufficientCashException, InvalidOrderTypeException,
             RunnableException, OrderIdException, UnsupportedOrderActionException, CannotCreateStockInfo {
-        placeOrder(createTrailingTriggeredOrder(stockOrder));
+        placeOrder(createTrailingTriggeredOrder(stockOrder), 10000.0);
         orderStatusController.removeOrderUpdate(stockOrder.order.orderId());
     }
 

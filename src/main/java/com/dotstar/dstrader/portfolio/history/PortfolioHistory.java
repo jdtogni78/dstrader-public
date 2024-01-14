@@ -24,7 +24,7 @@ public class PortfolioHistory {
                 history.put(date, list);
             }
             Portfolio clone = (Portfolio) portfolio.clone();
-            clone.setTag(tag);
+            clone.addTag(tag);
             list.add(clone);
         } catch (CloneNotSupportedException e) {
             e.printStackTrace();

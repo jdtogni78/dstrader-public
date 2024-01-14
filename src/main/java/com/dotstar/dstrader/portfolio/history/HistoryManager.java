@@ -99,12 +99,12 @@ public class HistoryManager {
                 log.info("Monthly deposit added ($" + portfolio.getMonthlyDeposit() + ")");
             }
 
+            portfolio.printBasics(Level.DEBUG);
             portfolio.resetPrices();
             if (setHistoricalData(today) && isMarketOpen(today)) {
                 portfolio.adjustMultipliers();
                 portfolio.updateTotalMarketValue();
                 history.put(today, portfolio, "before");
-                portfolio.printBasics(Level.DEBUG);
 
                 portfolioManager.getSimulator().executePendingOrders(lastDay, today);
 
@@ -119,6 +119,9 @@ public class HistoryManager {
             } else {
                 log.warn("Could not update historical data, will skip today");
             }
+            portfolio.setMaxCashLastYear(
+                    Math.max(portfolio.getCashTargetValue() + portfolio.getCashReserve(),
+                            portfolio.getMaxCashLastYear()));
         }
     }
 
@@ -251,9 +254,16 @@ public class HistoryManager {
                 log.info("requestHistory " + stockInfo.getId() + " " + stockInfo.getSymbol() + " -" + queryTime + "- " +
                         days + " " + historyType);
                 ibWrapper.mainClient().cancelHistoricalData(stockInfo.getId()); // stop prev request
+                try {
+                    Thread.sleep(50);
+                } catch (InterruptedException e) {
+                    e.printStackTrace();
+                }
                 ibWrapper.mainClient().reqHistoricalData(stockInfo.getId(), stockInfo.getContract(), queryTime,
                         days + " D", "1 day", historyType, 1, 1,
                         false, null);
+            } else {
+                log.info("requestPriceHistory already has data for " + stockInfo.getSymbol() + " " + start + " - " + tmpDate);
             }
         }
         if (!needsFetch) {

@@ -139,7 +139,8 @@ public class TestStockInfo {
         portfolio.add(stockInfo);
         portfolio.updateTotalMarketValue();
 
-        Order order = SimpleRebalanceStrategy.rebalance(stockInfo, totalMarketValue, dueByDate);
+        double availableCash = portfolio.getCashAvailableForTrades();
+        Order order = SimpleRebalanceStrategy.rebalance(stockInfo, totalMarketValue, dueByDate, availableCash);
         if (quantity == 0) {
             Assert.assertNull(order);
             return;
@@ -246,7 +247,10 @@ public class TestStockInfo {
 
         double totalMarketValue = 1000.0;
         boolean dueByDate = false;
-        Order os = SimpleRebalanceStrategy.rebalance(stock, totalMarketValue, dueByDate);
+        Portfolio port = portfolioManager.getPortfolio();
+        port.setCashValue(totalMarketValue);
+        double availableCash = port.getCashAvailableForTrades();
+        Order os = SimpleRebalanceStrategy.rebalance(stock, totalMarketValue, dueByDate, availableCash);
         StockOrder sos = new StockOrder(stock, os);
 
         Assert.assertEquals(sos.getCost(), 100.0);
@@ -255,7 +259,7 @@ public class TestStockInfo {
         StockInfo fund  = TestUtils.createStockInfo(portfolioManager, "FTBFX", "FUND");
         fund.setPrice(price);
         fund.setTargetShare(targetShare);
-        Order of = SimpleRebalanceStrategy.rebalance(fund, totalMarketValue, dueByDate);
+        Order of = SimpleRebalanceStrategy.rebalance(fund, totalMarketValue, dueByDate, availableCash);
         StockOrder sof = new StockOrder(fund, of);
 
         // cost & quantity are calculated differently

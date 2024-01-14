@@ -1,8 +1,6 @@
 package com.dotstar.dstrader.portfolio.model;
 
 import com.dotstar.dstrader.RunReport;
-import com.dotstar.dstrader.portfolio.history.Simulator;
-import com.dotstar.dstrader.portfolio.orders.OrderStatusController;
 import com.dotstar.dstrader.portfolio.setup_api.TradePortfolio;
 import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.utils.HTTPUtils;
@@ -48,6 +46,7 @@ public class Portfolio extends PortfolioConfig {
     private boolean neededUpdate;
     private ArrayList<String> rebalanceStocks = new ArrayList<>();
     private long daysSinceRebalance;
+    private String nickName;
 
     public double getCashValue() {
         return cashValue;
@@ -101,10 +100,18 @@ public class Portfolio extends PortfolioConfig {
     }
 
     public double getCashAvailableForTrades() {
-        double maxCashLastYear = isUseMaxCashLastYear() ? getMaxCashLastYear() : 0;
-        return Math.max(0, getCashValue() -
+        double maxCashLastYear = shouldUseMaxCashLastYear() ? getMaxCashLastYear() : 0;
+        double available = Math.max(0, getCashValue() -
                 Math.max(getCashReserve() + getCashTargetValue(), maxCashLastYear)
         );
+
+        // log all values
+//        log.debug("cashValue: " + getCashValue());
+//        log.debug("cashReserve: " + getCashReserve());
+//        log.debug("cashTargetValue: " + getCashTargetValue());
+//        log.debug("maxCashLastYear: " + maxCashLastYear);
+//        log.debug("available: " + available);
+        return available;
     }
 
     public double getCashReserve() {
@@ -226,6 +233,7 @@ public class Portfolio extends PortfolioConfig {
         portfolio.setMinimumOrder(tradePortfolioAPI.minimum_order);
         portfolio.setStrategyName(tradePortfolioAPI.strategy_name);
         portfolio.setMaxCashLastYear(tradePortfolioAPI.max_cash_last_year);
+        portfolio.setMode(tradePortfolioAPI.mode);
 
         portfolio.runState.setRebalancePeriod(tradePortfolioAPI.rebalance_period);
 
@@ -365,8 +373,10 @@ public class Portfolio extends PortfolioConfig {
     }
 
     public void printBasics(Level level) {
-        log.log(level, "BASICS cashValue=" + cashValue  +
-                " totalMarketValue=" + totalMarketValue);
+        log.log(level, "BASICS cashValue=" + currencyFormat.format(cashValue)
+                + " totalMarketValue=" + currencyFormat.format(totalMarketValue)
+                + " maxCashLastYear=" + currencyFormat.format(getMaxCashLastYear())
+        );
         log.log(level, jsonStocks());
     }
 
@@ -540,5 +550,13 @@ public class Portfolio extends PortfolioConfig {
         }
 
         return mainData;
+    }
+
+    public String getNickName() {
+        return nickName;
+    }
+
+    public void setNickName(String nickName) {
+        this.nickName = nickName;
     }
 }

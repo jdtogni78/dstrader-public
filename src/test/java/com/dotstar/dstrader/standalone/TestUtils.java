@@ -227,7 +227,7 @@ public class TestUtils {
             Plan plan = new Plan();
             plan.add(stockOrder);
             plan.reportPlan();
-            executor.placeOrder(stockOrder);
+            executor.placeOrder(stockOrder, 10000.0);
 
             if (fill && isOpen) {
                 Assert.assertTrue(osc.waitForPlanOrderStatus(plan, OrderStatus.Filled));
@@ -248,7 +248,7 @@ public class TestUtils {
         plan.add(stockOrder);
         plan.reportPlan();
 
-        executor.placeOrder(stockOrder);
+        executor.placeOrder(stockOrder, 10000.0);
 
         if (fill && isOpen) {
             Assert.assertTrue(osc.waitForPlanOrderStatus(plan, expectedStatus));

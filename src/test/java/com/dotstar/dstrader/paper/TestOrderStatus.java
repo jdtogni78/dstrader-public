@@ -30,7 +30,7 @@ public class TestOrderStatus {
         portfolioManager.priceUpdateManager().updateMissingPrices();
         StockOrder stockOrder = TestUtils.createStockMarketOrder(portfolioManager, "SPXL", 2);
         portfolioManager.getPortfolio().setCashValue(1000000.0);
-        executor.placeOrder(stockOrder);
+        executor.placeOrder(stockOrder, 1000000.0);
         OrderStatusController osc = ibWrapper.getOrderStatusController();
         osc.setOrderExecutionTimeout(3*1000);
         try {
@@ -59,13 +59,14 @@ public class TestOrderStatus {
         PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
         StockOrder stockOrder = TestUtils.createStockMarketOrder(portfolioManager, "SPXL", 2);
         portfolioManager.getPortfolio().setCashValue(1000000.0);
-        executor.placeOrder(stockOrder);
+        executor.placeOrder(stockOrder, 1000000.0);
 
         Plan plan = new Plan();
         plan.add(stockOrder);
 
         osc.setOrderExecutionTimeout(3*1000);
-        Assert.assertTrue(osc.waitForOrderStatus(stockOrder, OrderStatus.Filled));
+        Assert.assertTrue(osc.waitForOrderStatus(stockOrder, OrderStatus.Filled),
+                "No filled orders returned for " + stockOrder.stockInfo.getSymbol());
         ibWrapper.mainClient().reqGlobalCancel();
         ibWrapper.disconnect();
     }

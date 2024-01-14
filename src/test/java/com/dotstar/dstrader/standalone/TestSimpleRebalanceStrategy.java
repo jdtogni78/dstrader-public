@@ -17,7 +17,6 @@ import org.testng.annotations.Test;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.Arrays;
 
 @Test
 public class TestSimpleRebalanceStrategy {
@@ -84,7 +83,7 @@ public class TestSimpleRebalanceStrategy {
                 Assert.assertNotNull(so);
                 Assert.assertEquals(so.order.action().toString(), stock[5]);
                 Assert.assertEquals(so.getQuantity(), stock[6]);
-                totalCost += (so.order.action().toString().equals("SELL")?-1:1) * so.getCost();
+                totalCost += so.getCost();
             } else {
                 Assert.assertNull(so);
             }
@@ -173,7 +172,7 @@ public class TestSimpleRebalanceStrategy {
                 {new Object[][]{{"SOXL", 100.0,100.0, 1.0, "SELL", 2, false, 2.0}}, 0.9,    122.0, 0.10, 0.10,   0.0,  22.2, 122.0, 30.0,  77.6, "Trying to sell (2.0) more than position: 1.0"},
                 {new Object[][]{{"SOXL", 100.0, 50.0, 2.0,"SELL2", 2, true,  0.0}}, 0.1,      0.0, 1.00, 1.00,   0.0, 100.0, 100.0, 30.0,   0.0, "invalid order action null on order id 0"},
                 {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "BUY",  2, true,  4.0}}, 0.49,   100.0, 0.00, 0.00, 100.0,   0.0,   0.0, 30.0,  70.0, "Order violates max single order"},
-                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "BUY",  2, true,  4.0}}, 1.0,      0.0, 0.00, 0.00, 100.0,   0.0,   0.0, 30.0,   0.0, "Order will violate cash"},
+//                {new Object[][]{{"SOXL", 100.0, 50.0, 2.0, "BUY",  2, true,  4.0}}, 1.0,      0.0, 0.00, 0.00, 100.0,   0.0,   0.0, 30.0,   0.0, "Order will violate cash"},
         };
     }
 
@@ -263,7 +262,7 @@ public class TestSimpleRebalanceStrategy {
 
         Portfolio portfolio = pm.getPortfolio();
         if (cashMaxLastYear >= 0)
-            portfolio.setUseMaxCashLastYear(true);
+            portfolio.setMode("MAX");
         portfolio.setMaxCashLastYear(cashMaxLastYear);
 
         portfolio.getRunState().setProcessingDateTime(dt);

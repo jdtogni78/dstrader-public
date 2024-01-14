@@ -46,8 +46,8 @@ public class IBOrderExecutor extends OrderExecutor {
         return nextOrderId;
     }
 
-    public void placeOrder(StockOrder so) throws RunnableException, OrderIdException, InsufficientCashException, UnsupportedOrderActionException, InvalidOrderTypeException, CannotCreateStockInfo {
-        super.placeOrder(so);
+    public void placeOrder(StockOrder so, double cashAvailable) throws RunnableException, OrderIdException, InsufficientCashException, UnsupportedOrderActionException, InvalidOrderTypeException, CannotCreateStockInfo {
+        super.placeOrder(so, cashAvailable);
 
         int orderId = getNextOrderId();
         so.order.orderId(orderId);

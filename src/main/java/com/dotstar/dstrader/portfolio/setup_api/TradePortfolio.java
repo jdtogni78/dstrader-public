@@ -6,9 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 import java.io.IOException;
-import java.lang.reflect.Array;
 import java.net.URISyntaxException;
-import java.util.ArrayList;
 import java.util.List;
 
 @AllArgsConstructor
@@ -25,6 +23,7 @@ public class TradePortfolio {
     public double max_single_order;
     public double minimum_order;
     public double max_cash_last_year;
+    public String mode;
     public int rebalance_period;
     public String updated_at;
     public String created_at;

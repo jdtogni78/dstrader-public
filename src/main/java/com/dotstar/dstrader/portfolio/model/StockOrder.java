@@ -3,6 +3,7 @@ package com.dotstar.dstrader.portfolio.model;
 import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.portfolio.exceptions.UnsupportedOrderActionException;
 import com.dotstar.dstrader.portfolio.exceptions.InvalidOrderSizeException;
+import com.dotstar.dstrader.portfolio.orders.OrderUtils;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.ib.client.Order;
 import com.ib.client.OrderStatus;
@@ -41,9 +42,9 @@ public class StockOrder {
                 stockInfo.portfolio.runState.getProcessingDateTimeString() + " " +
                 so.order.tif() +
                 " qty=" + numberFormat.format(so.getQuantity()) +
-                " tQty=" + so.order.totalQuantity() +
-                " cQty=" + so.order.cashQty() + " " +
-                " tStop=" + currencyFormat.format(so.order.trailStopPrice()) + " " +
+                (OrderUtils.isUndef(so.order.totalQuantity().longValue())? "": " tQty=" + so.order.totalQuantity() + " ") +
+                (OrderUtils.isUndef(so.order.cashQty())? "": " cQty=" + so.order.cashQty() + " ") +
+                (OrderUtils.isUndef(so.order.trailStopPrice())? "": " tStop=" + currencyFormat.format(so.order.trailStopPrice()) + " ") +
                 "estPrice=" + currencyFormat.format(so.stockInfo.getPrice()) + " " +
                 (so.stockInfo.getMultiplier()!=1? "mult:" + so.stockInfo.getMultiplier() + "x ":"") +
                 "estTotal=" + currencyFormat.format(so.getCost())
@@ -93,7 +94,7 @@ public class StockOrder {
         }
 
         double maxSingleOrder = stockInfo.getPortfolio().getMaxSingleOrder();
-        double cost = getCost(so);
+        double cost = getAbsCost(so);
         double percent = cost/stockInfo.getPortfolio().updateTotalMarketValue();
         double err = 0.006;
 
@@ -106,11 +107,11 @@ public class StockOrder {
         }
     }
 
-    public double getCost() {
-        return getCost(this);
+    public double getAbsCost() {
+        return getAbsCost(this);
     }
 
-    public static double getCost(StockOrder so) {
+    public static double getAbsCost(StockOrder so) {
         Order order = so.order;
         StockInfo stockInfo = so.stockInfo;
         if (stockInfo.getType() == Types.SecType.FUND || stockInfo.getType() == Types.SecType.CRYPTO) {
@@ -129,6 +130,13 @@ public class StockOrder {
             }
         }
         return order.totalQuantity().value().doubleValue();
+    }
+
+    public double getCost() {
+        if (order == null) return 0.0;
+        Types.Action action = order.action();
+        if (action == null) return 0.0;
+        return (action.equals(Types.Action.SELL) ? -1 : 1) * getAbsCost();
     }
 
     // This makes more sense over all orders

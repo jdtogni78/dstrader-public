@@ -30,13 +30,13 @@ public class TestSetupApi {
     public Object[][] dpPortfolios() {
         return new Object[][]{
                 {"portfolio_api_response1.json", "acct1",
-                        0.15, 0.05, 0.20, 100.00, 90,
+                        0.15, 0.05, 0.20, 100.00, 90, "MAX",
                         new Object[][]{
                                 {"SPXL", "STK", 0.15, 0.07},
                                 {"SOXL", "STK", 0.12, 0.08},
                         }},
                 {"portfolio_api_response.json", "acct1",
-                        0.15, 0.05, 0.20, 100.00, 90,
+                        0.15, 0.05, 0.20, 100.00, 90, null,
                         new Object[][]{
                                 {"SPXL", "STK", 0.15, 0.07},
                                 {"SOXL", "STK", 0.12, 0.07},
@@ -59,6 +59,7 @@ public class TestSetupApi {
             double maxSingleOffer,
             double minimumOrder,
             int rebalancePeriod,
+            String mode,
             Object[][] stocks) throws IOException, URISyntaxException {
         String content = PortfolioUtils.loadFromFile(PortfolioUtils.resourcePath(fileName));
         TradePortfolioResponse r = PortfolioUtils.loadJsonString(content, TradePortfolioResponse.class);
@@ -72,6 +73,7 @@ public class TestSetupApi {
         Assert.assertEquals(p.rebalance_period, rebalancePeriod);
         Assert.assertEquals(p.max_single_order, maxSingleOffer);
         Assert.assertEquals(p.minimum_order, minimumOrder);
+        Assert.assertEquals(p.mode, mode);
 
         for (Object[] stock : stocks) {
             String symbol = (String) stock[0];
@@ -96,38 +98,49 @@ public class TestSetupApi {
     @DataProvider(name="missing")
     public Object[][] dpMissing() {
         return new Object[][]{
-                {   null, 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL", "STK",   0.15, 0.07}, {"SOXL", "STK", 0.70, 0.08}}},
-                {"acct1",  0.0, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL", "STK",   0.15, 0.07}, {"SOXL", "STK", 0.70, 0.08}}},
-                {"acct1", 0.15,  0.0, 0.20,  100.00, 90, new Object[][]{ {"SPXL", "STK",   0.15, 0.07}, {"SOXL", "STK", 0.70, 0.08}}},
-                {"acct1", 0.15, 0.05,  0.0,  100.00, 90, new Object[][]{ {"SPXL", "STK",   0.15, 0.07}, {"SOXL", "STK", 0.70, 0.08}}},
-                {"acct1", 0.15, 0.05, 0.20,    0.00, 90, new Object[][]{ {"SPXL", "STK",   0.15, 0.07}, {"SOXL", "STK", 0.70, 0.08}}},
-                {"acct1", 0.15, 0.05, 0.20,  100.00,  0, new Object[][]{ {"SPXL", "STK",   0.15, 0.07}, {"SOXL", "STK", 0.70, 0.08}}},
-                {"acct1", 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {null,   "STK",   0.15, 0.07}, {"SOXL", "STK", 0.70, 0.08}}},
-                {"acct1", 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL",  null,   0.15, 0.07}, {"SOXL", "STK", 0.70, 0.08}}},
-                {"acct1", 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL", "STK",    0.0, 0.07}, {"SOXL", "STK", 0.70, 0.08}}},
-                {"acct1", 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL", "STK",   0.15,  0.0}, {"SOXL", "STK", 0.70, 0.08}}},
+                {   null, 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL", "STK",   0.15, 0.07}, {"SOXL", "STK", 0.70, 0.08}}, "Missing accountName for"},
+                {"acct1",  0.0, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL", "STK",   0.15, 0.07}, {"SOXL", "STK", 0.70, 0.08}}, "Cash reserve (0.05) must be smaller than cash target: 0.0"},
+                {"acct1", 0.15,  0.0, 0.20,  100.00, 90, new Object[][]{ {"SPXL", "STK",   0.15, 0.07}, {"SOXL", "STK", 0.70, 0.08}}, "cashReserveTarget cannot be zero or negative (0.0) for API_acct1"},
+                {"acct1", 0.15, 0.05,  0.0,  100.00, 90, new Object[][]{ {"SPXL", "STK",   0.15, 0.07}, {"SOXL", "STK", 0.70, 0.08}}, "maxSingleOrder cannot be zero or negative (0.0)"},
+                {"acct1", 0.15, 0.05, 0.20,    0.00, 90, new Object[][]{ {"SPXL", "STK",   0.15, 0.07}, {"SOXL", "STK", 0.70, 0.08}}, "minimumOrder cannot be zero or negative (0.0)"},
+                {"acct1", 0.15, 0.05, 0.20,  100.00,  0, new Object[][]{ {"SPXL", "STK",   0.15, 0.07}, {"SOXL", "STK", 0.70, 0.08}}, "rebalance period cannot be less than 1 week (0)"},
+                {"acct1", 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {null,   "STK",   0.15, 0.07}, {"SOXL", "STK", 0.70, 0.08}}, "Missing symbol"},
+                {"acct1", 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL",  null,   0.15, 0.07}, {"SOXL", "STK", 0.70, 0.08}}, "Name is null"},
+                {"acct1", 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL", "STK",    0.0, 0.07}, {"SOXL", "STK", 0.70, 0.08}}, "targetShare cannot be zero or negative (0.0)"},
+                {"acct1", 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL", "STK",   0.15,  0.0}, {"SOXL", "STK", 0.70, 0.08}}, "deviationTrigger cannot be zero or negative (0.0)"},
 
-                {"acct1", 0.16, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL",   "STK", 0.15,  0.07}, {"SOXL", "STK", 0.70, 0.08}}},
-                {"acct1", 0.15, 0.16, 0.20,  100.00, 90, new Object[][]{ {"SPXL",   "STK", 0.15,  0.07}, {"SOXL", "STK", 0.70, 0.08}}},
-                {"acct1", 0.15, 0.05, 1.01,  100.00, 90, new Object[][]{ {"SPXL",   "STK", 0.15,  0.07}, {"SOXL", "STK", 0.70, 0.08}}},
-                {"acct1", 0.15, 0.05, 0.20, -100.00, 90, new Object[][]{ {"SPXL",   "STK", 0.15,  0.07}, {"SOXL", "STK", 0.70, 0.08}}},
-                {"acct1", 0.15, 0.05, 0.20,  100.00,  1, new Object[][]{ {"SPXL",   "STK", 0.15,  0.07}, {"SOXL", "STK", 0.70, 0.08}}},
-                {"acct1", 0.15, 0.05, 0.20,  100.00,366, new Object[][]{ {"SPXL",   "STK", 0.15,  0.07}, {"SOXL", "STK", 0.70, 0.08}}},
+                {"acct1", 0.16, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL",   "STK", 0.15,  0.07}, {"SOXL", "STK", 0.70, 0.08}}, "Target needs to add to 100%, found 101.0%"},
+                {"acct1", 0.15, 0.16, 0.20,  100.00, 90, new Object[][]{ {"SPXL",   "STK", 0.15,  0.07}, {"SOXL", "STK", 0.70, 0.08}}, "Cash reserve (0.16) must be smaller than cash target: 0.15"},
+                {"acct1", 0.15, 0.05, 1.01,  100.00, 90, new Object[][]{ {"SPXL",   "STK", 0.15,  0.07}, {"SOXL", "STK", 0.70, 0.08}}, "maxSingleOrder cannot be more than 100% (1.01)"},
+                {"acct1", 0.15, 0.05, 0.20, -100.00, 90, new Object[][]{ {"SPXL",   "STK", 0.15,  0.07}, {"SOXL", "STK", 0.70, 0.08}}, "minimumOrder cannot be zero or negative (-100.0)"},
+                {"acct1", 0.15, 0.05, 0.20,  100.00,  1, new Object[][]{ {"SPXL",   "STK", 0.15,  0.07}, {"SOXL", "STK", 0.70, 0.08}}, "rebalance period cannot be less than 1 week (1)"},
+                {"acct1", 0.15, 0.05, 0.20,  100.00,366, new Object[][]{ {"SPXL",   "STK", 0.15,  0.07}, {"SOXL", "STK", 0.70, 0.08}}, "rebalance period cannot be more than a year (366)"},
 //                {"acct1", 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {"XXXXXX", "STK", 0.15,  0.07}, {"SOXL", "STK", 0.70, 0.08}}},
-                {"acct1", 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL", "AAAAA", 0.15,  0.07}, {"SOXL", "STK", 0.70, 0.08}}},
-                {"acct1", 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL", "STK",   0.16, -0.01}, {"SOXL", "STK", 0.70, 0.08}}},
+                {"acct1", 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL", "AAAAA", 0.15,  0.07}, {"SOXL", "STK", 0.70, 0.08}}, "No enum constant"},
+                {"acct1", 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL", "STK",   0.16, -0.01}, {"SOXL", "STK", 0.70, 0.08}}, "deviationTrigger cannot be zero or negative (-0.01)"},
         };
     }
 
     @Test(dataProvider = "missing", expectedExceptions = {ConfigurationException.class, MissingSymbolException.class})
     public void testMissingFields(
             String accountName,
-            Double cashTarget,
-            Double cashReserveTarget,
-            Double maxSingleOrder,
-            Double minimumOrder,
-            Integer rebalancePeriod,
-            Object[][] stocks) throws IOException, URISyntaxException, MissingSymbolException, ConfigurationException, CannotCreateStockInfo {
+            Double cashTarget, Double cashReserveTarget, Double maxSingleOrder, Double minimumOrder, Integer rebalancePeriod,
+            Object[][] stocks, String msg)
+            throws IOException, URISyntaxException, MissingSymbolException, ConfigurationException, CannotCreateStockInfo {
+        try {
+            _testMissingFields(accountName, cashTarget, cashReserveTarget, maxSingleOrder, minimumOrder, rebalancePeriod, stocks);
+        } catch (Exception e) {
+            e.printStackTrace();
+            Assert.assertTrue(e.getMessage().contains(msg));
+            throw e;
+        }
+    }
+
+    private void _testMissingFields(
+            String accountName,
+            Double cashTarget, Double cashReserveTarget, Double maxSingleOrder, Double minimumOrder, Integer rebalancePeriod,
+            Object[][] stocks)
+            throws IOException, URISyntaxException, MissingSymbolException, ConfigurationException, CannotCreateStockInfo {
 
         String fileName = "portfolio_api_response1.json";
         String content = PortfolioUtils.loadFromFile(PortfolioUtils.resourcePath(fileName));

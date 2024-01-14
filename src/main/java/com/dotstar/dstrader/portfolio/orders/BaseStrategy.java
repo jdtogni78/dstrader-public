@@ -4,14 +4,11 @@ import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.model.*;
-import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.utils.TradingHours;
-import com.ib.client.Order;
+import com.ib.client.Types;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-
-import java.util.List;
 
 public abstract class BaseStrategy {
     static Logger log = LogManager.getLogger();
@@ -77,31 +74,32 @@ public abstract class BaseStrategy {
     public void executePlan(Plan plan) throws HasOpenOrderException, UnsupportedOrderActionException,
             InvalidOrderQuantityException, InsufficientCashException, RunnableException, OrderIdException,
             InvalidOrderSizeException, InvalidOrderTypeException {
-        double cashRequired = plan.calculateCashRequired();
-        boolean sellOnly = portfolio.getCashAvailableForTrades() < cashRequired;
-        if (sellOnly && allowSellOnly) {
-            String msg = "ONLY SELL: Not enough cash available " +
-                    PortfolioUtils.currencyFormat.format(portfolio.getCashAvailableForTrades()) + ", needed " +
-                    PortfolioUtils.currencyFormat.format(cashRequired);
-            RunReport.log.warn(msg);
-            log.warn(msg);
-        } else {
-            sellOnly = false;
-        }
-
         for (StockOrder so : plan.getOrders()) {
-            if (sellOnly && so.order.action().toString().equals("BUY")) {
-                continue;
-            }
             executor.canPlaceOrder(so);
         }
 
+        double cashAvaliable = portfolio.getCashAvailableForTrades();
+        plan.getOrders().sort((o1, o2) -> {
+            boolean o1sell = o1.order.action().equals(Types.Action.SELL);
+            boolean o2sell = o2.order.action().equals(Types.Action.SELL);
+            if (o1sell && o2sell) return 0;
+            if (o1sell) return -1;
+            return 1;
+        });
         for (StockOrder so : plan.getOrders()) {
-            if (sellOnly && so.order.action().toString().equals("BUY")) {
+            //log order
+            RunReport.log.info("***" + so.order.action() + " "
+                    + so.stockInfo.getSymbol() + " "
+                    + so.order.totalQuantity() + " "
+                    + so.order.lmtPrice() + " "
+                    + so.order.orderType() + " " + so.order.account());
+            log.info("Cash available for trades: " + cashAvaliable + " order cost: " + so.getCost());
+            if (cashAvaliable < so.getCost()) {
                 continue;
             }
 
-            executor.placeOrder(so);
+            executor.placeOrder(so, cashAvaliable);
+            cashAvaliable -= so.getCost();
             this.ordersPlacedCount++;
         }
         portfolio.updateTotalMarketValue();

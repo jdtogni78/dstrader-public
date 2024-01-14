@@ -94,6 +94,7 @@ public class MultiPortfolioRunner {
 
             File outputfile = new File(PortfolioUtils.outPath(filename) + "_" + tag + ".png");
             ImageIO.write(bi, "png", outputfile);
+            log.info("Saved image to " + outputfile.getAbsolutePath());
         } catch (Exception e) {
             e.printStackTrace();
         }

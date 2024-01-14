@@ -8,6 +8,7 @@
     "max_single_order": "0.20",
     "minimum_order": "100.00",
     "rebalance_period": 90,
+    "mode": "MAX",
     "updated_at": null,
     "created_at": "2022-07-23T13:53:53.000000Z",
     "items": [

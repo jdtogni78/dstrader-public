@@ -88,9 +88,9 @@ public class OrderUtils {
                 order.action() + " " +
                 order.orderType() + " " +
                 order.tif() +
-                " tQty=" + order.totalQuantity() +
-                " cQty=" + order.cashQty() +
-                " tStop=" + currencyFormat.format(order.trailStopPrice()) +
+                (isUndef(order.totalQuantity().longValue())? "": " tQty=" + order.totalQuantity()) +
+                (isUndef(order.cashQty())? "": " cQty=" + order.cashQty()) +
+                (isUndef(order.trailStopPrice())? "": " tStop=" + currencyFormat.format(order.trailStopPrice())) +
                 " "
         );
     }
@@ -151,7 +151,7 @@ public class OrderUtils {
         boolean isBuy = isBuy(order);
         double newStopPrice = stopAdjustPrice * factor; // could be ydayClosePrice
         double stopPrice = prevStopPrice;
-        if (prevStopPrice == IBWrapper.UNDEF_DOUBLE) {
+        if (isUndef(prevStopPrice)) {
             stopPrice = newStopPrice;
         } else if (isBuy && newStopPrice < prevStopPrice) {
             stopPrice = newStopPrice;
@@ -159,6 +159,10 @@ public class OrderUtils {
             stopPrice = newStopPrice;
         }
         return stopPrice;
+    }
+
+    public static boolean isUndef(double value) {
+        return value == IBWrapper.UNDEF_DOUBLE;
     }
 
     public static boolean isBuy(Order order) {

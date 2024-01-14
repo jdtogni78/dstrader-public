@@ -3,6 +3,7 @@ package com.dotstar.dstrader.portfolio.model;
 import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.portfolio.exceptions.UnsupportedOrderActionException;
 import com.dotstar.dstrader.portfolio.exceptions.InvalidOrderSizeException;
+import com.dotstar.dstrader.portfolio.orders.OrderUtils;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
@@ -31,7 +32,7 @@ public class Plan {
                 "symbol:" + so.stockInfo.getSymbol() + " " +
                 "action:" + so.order.action() + " " +
                 "orderType:" + so.order.orderType() + " " +
-                "trailStopPrice:" + so.order.trailStopPrice() + " " +
+                (OrderUtils.isUndef(so.order.trailStopPrice())? "" : "trailStopPrice:" + so.order.trailStopPrice() + " ") +
                 "quantity:" + so.getQuantity() + " " +
                 "price:" + so.stockInfo.getPrice() + " " +
                 "multiplier:" + so.stockInfo.getMultiplier() + " " +

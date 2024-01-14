@@ -44,6 +44,7 @@
         "neededUpdate": false,
         "rebalanceStocks": [],
         "daysSinceRebalance": 0,
+        "nickName":null,
         "cashReserveTarget": 0.02,
         "cashTarget": 0.5,
         "runState": {
@@ -52,11 +53,12 @@
           "rebalancePeriod": 30,
           "recencyThreshold": 10
         },
-        "tag": null,
+        "tag": "",
         "maxSingleOrder": 0.25,
         "minimumOrder": 10.0,
         "strategyName": null,
-        "maxCashLastYear": 0.0
+        "maxCashLastYear": 0.0,
+        "mode":"STD"
       }
     ],
     "2021-01-02T10:00": [
@@ -103,6 +105,7 @@
         "neededUpdate": false,
         "rebalanceStocks": [],
         "daysSinceRebalance": 0,
+        "nickName":null,
         "cashReserveTarget": 0.02,
         "cashTarget": 0.5,
         "runState": {
@@ -111,11 +114,12 @@
           "rebalancePeriod": 30,
           "recencyThreshold": 10
         },
-        "tag": null,
+        "tag": "",
         "maxSingleOrder": 0.25,
         "minimumOrder": 10.0,
         "strategyName": null,
-        "maxCashLastYear": 0.0
+        "maxCashLastYear": 0.0,
+        "mode":"STD"
       }
     ]
   }

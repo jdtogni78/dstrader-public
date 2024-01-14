@@ -105,7 +105,7 @@ public class StockInfo {
         if (portfolio == null) {
             return false;
         }
-        double curShare = portfolio.totalMarketValue == 0 ? 0 : getMarketValue()/portfolio.totalMarketValue;
+        double curShare = portfolio.getTotalMarketValue() == 0 ? 0 : getMarketValue()/portfolio.totalMarketValue;
         double trigger = deviationTrigger * percent;
         double low = targetShare - trigger;
         double high = targetShare + trigger;
@@ -115,8 +115,10 @@ public class StockInfo {
         log.debug(PortfolioUtils.jsonString(this));
         boolean ret = isHigh || isLow;
         if (ret) {
-            log.info("needsRebalance "+symbol+
+            log.info("needsRebalance " + symbol +
                     (portfolio != null?" cycleDay=" + portfolio.getRunState().cycleDay():"") +
+                    " tMkt=" + portfolio.getTotalMarketValue() +
+                    " mkt2=" + getMarketValue()/portfolio.totalMarketValue +
                     " cur=" + percentFormat.format(curShare) +
                     " low=" + percentFormat.format(low) + " isLow? " + isLow +
                     " high=" + percentFormat.format(high) + " isHigh? " + isHigh);

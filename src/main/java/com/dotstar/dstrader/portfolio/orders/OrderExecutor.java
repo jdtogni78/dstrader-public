@@ -25,15 +25,16 @@ public abstract class OrderExecutor {
         return dryRun;
     }
 
-    public void placeOrder(StockOrder so) throws RunnableException, OrderIdException, UnsupportedOrderActionException,
+    public void placeOrder(StockOrder so, double cashAvailable) throws RunnableException, OrderIdException, UnsupportedOrderActionException,
             InsufficientCashException, InvalidOrderTypeException, CannotCreateStockInfo {
         so.started = true;
         so.orderPlacedTimestamp = System.currentTimeMillis();
 
         Portfolio portfolio = so.stockInfo.getPortfolio();
         double totalPrice = so.getCost();
+//        double cashAvailable = portfolio.getCashAvailableForTrades();
         if (so.order.action() == Types.Action.BUY
-                && (portfolio.getCashAvailableForTrades() - totalPrice < 0)) {
+                && (cashAvailable - totalPrice < 0)) {
             throw new InsufficientCashException("Order will violate cash available for trades");
         }
     }
