@@ -18,7 +18,7 @@ public class PortfolioConfig {
     @Getter(AccessLevel.NONE)
     private transient boolean validateTradingHours = true;
 
-    static final Logger log = LogManager.getLogger();
+    static final Logger log = LogManager.getLogger("PortfolioConfig");
 
     private String tag = "";
     private double maxSingleOrder;

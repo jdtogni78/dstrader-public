@@ -21,7 +21,7 @@ import javax.mail.Transport;
 import javax.mail.internet.*;
 
 public class SendMail {
-    static Logger log = LogManager.getLogger();
+    static Logger log = LogManager.getLogger("SendMail");
 
     private final Session session;
     private final MimeMessage message;

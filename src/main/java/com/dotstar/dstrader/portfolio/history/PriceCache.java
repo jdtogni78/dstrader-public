@@ -23,7 +23,7 @@ public class PriceCache {
         PRICE_OPEN()
     }
 
-    private static Logger log = LogManager.getLogger();
+    private static Logger log = LogManager.getLogger("PriceCache");
     private final Set<String> priceCacheFetched = new HashSet<String>();
     private SortedMap<String, Map<String, Bar>> priceCache;
 

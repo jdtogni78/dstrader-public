@@ -23,7 +23,7 @@ import static com.dotstar.dstrader.portfolio.utils.PortfolioUtils.percentFormat;
 @NoArgsConstructor
 @AllArgsConstructor
 public class StockInfo {
-    protected static final Logger log = LogManager.getLogger();
+    protected static final Logger log = LogManager.getLogger("StockInfo");
 
     private transient Contract contract;
     protected transient Portfolio portfolio;

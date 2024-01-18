@@ -29,7 +29,7 @@ import java.util.function.BooleanSupplier;
 import static java.lang.Thread.sleep;
 
 public class PortfolioUtils {
-    static Logger log = LogManager.getLogger();
+    static Logger log = LogManager.getLogger("PortfolioUtils");
 
     public static final DateTimeFormatter dateNumbersOnlyFormatter  = DateTimeFormatter.ofPattern("yyyyMMdd");
     public static final DateTimeFormatter dateTimeFormatter         = DateTimeFormatter.ofPattern("yyyyMMdd HH:mm:ss");

@@ -14,7 +14,7 @@ import org.apache.logging.log4j.Logger;
 import java.util.function.BooleanSupplier;
 
 public class IBOrderExecutor extends OrderExecutor {
-    static Logger log = LogManager.getLogger();
+    static Logger log = LogManager.getLogger("IBOrderExecutor");
     private IBWrapper ibWrapper;
 
     public IBOrderExecutor(IBWrapper ibWrapper) {

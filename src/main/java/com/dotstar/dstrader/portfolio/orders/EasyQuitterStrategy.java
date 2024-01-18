@@ -18,9 +18,8 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 public class EasyQuitterStrategy extends BaseStrategy {
+    static Logger log = LogManager.getLogger("EasyQuitterStrategy");
     public static final String NAME = "EasyQuitter";
-
-    static Logger log = LogManager.getLogger();
 
     public EasyQuitterStrategy(IBWrapper ibWrapper, Portfolio portfolio) {
         setPortfolio(portfolio);

@@ -18,7 +18,7 @@ import static com.dotstar.dstrader.portfolio.utils.PortfolioUtils.currencyFormat
 import static com.dotstar.dstrader.portfolio.utils.PortfolioUtils.numberFormat;
 
 public class StockOrder {
-    static final Logger log = LogManager.getLogger();
+    static final Logger log = LogManager.getLogger("StockOrder");
 
     public StockInfo stockInfo;
     public Order order;

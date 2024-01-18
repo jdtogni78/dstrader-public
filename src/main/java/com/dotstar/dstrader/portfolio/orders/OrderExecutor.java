@@ -14,7 +14,7 @@ import org.apache.logging.log4j.Logger;
 import java.util.List;
 
 public abstract class OrderExecutor {
-    static Logger log = LogManager.getLogger();
+    static Logger log = LogManager.getLogger("OrderExecutor");
     private static boolean dryRun;
 
     public static void setDryRun(boolean dryRun) {

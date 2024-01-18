@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
 import static java.time.temporal.ChronoUnit.DAYS;
 
 public class RunState {
-    static Logger log = LogManager.getLogger();
+    static Logger log = LogManager.getLogger("RunState");
 
     protected String lastRebalance = "2000-01-01";
     protected transient LocalDate nextUpdate;

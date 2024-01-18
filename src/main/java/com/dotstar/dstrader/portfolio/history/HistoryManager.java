@@ -23,7 +23,7 @@ import java.util.stream.Collectors;
 import static java.time.temporal.ChronoUnit.DAYS;
 
 public class HistoryManager {
-    private static final Logger log = LogManager.getLogger();
+    private static final Logger log = LogManager.getLogger("HistoryManager");
 
     private final PortfolioManager portfolioManager;
     private final PortfolioHistory history = new PortfolioHistory();

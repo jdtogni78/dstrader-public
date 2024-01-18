@@ -20,7 +20,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public class OrderStatusController {
-    static Logger log = LogManager.getLogger();
+    static Logger log = LogManager.getLogger("OrderStatusController");
 
     private boolean openOrdersEnded;
     private final List<OrderUpdate> orderUpdates = new ArrayList<>();

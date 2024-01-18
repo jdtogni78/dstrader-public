@@ -13,8 +13,8 @@ import java.time.LocalDateTime;
 import java.util.*;
 
 public class PortfolioHistory {
+    static Logger log = LogManager.getLogger("PortfolioHistory");
     private final Map<LocalDateTime, List<Portfolio>> history = new TreeMap<>();
-    static Logger log = LogManager.getLogger();
 
     public void put(LocalDateTime date, Portfolio portfolio, String tag) {
         try {

@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
 
 @Test
 public class TestPaperHistoryManager {
-    private static final Logger log = LogManager.getLogger();
+    private static final Logger log = LogManager.getLogger("TestPaperHistoryManager");
 
     public void testHistoricalRun() throws Exception {
         IBWrapper ibWrapper = new IBWrapper();

@@ -11,7 +11,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 public abstract class BaseStrategy {
-    static Logger log = LogManager.getLogger();
+    static Logger log = LogManager.getLogger("BaseStrategy");
 
     protected Portfolio portfolio;
     protected OrderStatusController orderStatusController;

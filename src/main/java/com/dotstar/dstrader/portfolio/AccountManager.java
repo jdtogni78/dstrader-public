@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 
 public class AccountManager {
-    static Logger log = LogManager.getLogger();
+    static Logger log = LogManager.getLogger("AccountManager");
 
     private List<String> accountsList = new ArrayList<>();
     private Portfolio portfolio;
@@ -200,15 +200,15 @@ public class AccountManager {
     }
 
     public void updateAccountList() throws RunnableException, NoAccountException {
-        if (accountsList != null) {
+        if (accountsList.size() > 0) {
             return;
         }
         PortfolioUtils.waitAndRetry(
-                ibWrapper, () -> (getAccount() != null),
+                ibWrapper, () -> (accountsList.size() > 0),
                 () -> {
                     ibWrapper.mainClient().reqManagedAccts();},
                 accountListTimeout);
-        if (getAccount()==null) {
+        if (accountsList.size() == 0) {
             RunReport.runError("No accounts found");
             throw new NoAccountException("updateAccountList");
         } else {

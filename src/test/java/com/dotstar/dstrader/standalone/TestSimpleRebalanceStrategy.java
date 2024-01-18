@@ -10,6 +10,7 @@ import com.ib.client.Decimal;
 import com.ib.client.Order;
 import com.ib.client.OrderType;
 import com.ib.client.Types;
+import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.testng.Assert;
 import org.testng.annotations.DataProvider;
@@ -20,7 +21,7 @@ import java.time.LocalDateTime;
 
 @Test
 public class TestSimpleRebalanceStrategy {
-    Logger log = org.apache.logging.log4j.LogManager.getLogger();
+    Logger log = LogManager.getLogger("TestSimpleRebalanceStrategy");
 
     @DataProvider(name="rebalancePlan")
     public Object[][] dpRebalancePlan() {

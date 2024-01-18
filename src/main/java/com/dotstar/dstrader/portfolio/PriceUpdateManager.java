@@ -19,10 +19,11 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public class PriceUpdateManager {
+    static final Logger log = LogManager.getLogger("PriceUpdateManager");
+    
     private Portfolio portfolio;
     private IBWrapper ib;
     private Set<Integer> snapshotComplete = new HashSet<>();
-    static final Logger log = LogManager.getLogger();
 
     public PriceUpdateManager(IBWrapper ib, Portfolio portfolio) {
         this.ib = ib;

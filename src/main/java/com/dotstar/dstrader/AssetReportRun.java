@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
 import java.util.Objects;
 
 public class AssetReportRun {
-    static Logger log = LogManager.getLogger();
+    static Logger log = LogManager.getLogger("AssetReportRun");
 
     public static void main(String[] args) {
         String status = "Failed";

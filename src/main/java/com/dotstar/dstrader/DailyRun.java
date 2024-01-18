@@ -20,7 +20,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 public class DailyRun {
-    static Logger log = LogManager.getLogger();
+    static Logger log = LogManager.getLogger("DailyRun");
 
     public static void main(String[] args) {
         RunReport.log.info("Starting daily run");

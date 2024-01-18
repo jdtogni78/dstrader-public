@@ -19,7 +19,7 @@ import org.apache.logging.log4j.Logger;
 import java.io.IOException;
 
 public class PortfolioManager {
-    static Logger log = LogManager.getLogger();
+    static Logger log = LogManager.getLogger("PortfolioManager");
 
 //    private static PortfolioManager main;
     private final IBWrapper ibWrapper;

@@ -12,7 +12,7 @@ import org.apache.logging.log4j.Logger;
 
 public class SimpleRebalanceStrategy extends BaseStrategy {
 
-    static Logger log = LogManager.getLogger();
+    static Logger log = LogManager.getLogger("SimpleRebalanceStrategy");
 
     public SimpleRebalanceStrategy(IBWrapper ibWrapper, Portfolio portfolio) {
         setPortfolio(portfolio);

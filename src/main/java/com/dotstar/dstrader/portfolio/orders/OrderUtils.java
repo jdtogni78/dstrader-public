@@ -15,7 +15,7 @@ import static com.dotstar.dstrader.portfolio.utils.PortfolioUtils.currencyFormat
 import static com.dotstar.dstrader.portfolio.utils.PortfolioUtils.numberFormat;
 
 public class OrderUtils {
-    static Logger log = LogManager.getLogger();
+    static Logger log = LogManager.getLogger("OrderUtils");
 
 //[Thread-3] 2022-04-14 11:52:54,289 ERROR IBWrapper            - ERR-ID 5, 10207, For funds non-zero Order Size cannot contain more than 3 decimals.
 //[Thread-3] 2022-04-14 11:52:54,290 ERROR RunReport            - Error id=5 code=10207 msg=For funds non-zero Order Size cannot contain more than 3 decimals.

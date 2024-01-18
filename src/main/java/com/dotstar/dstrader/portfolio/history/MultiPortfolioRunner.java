@@ -22,7 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class MultiPortfolioRunner {
-    static Logger log = LogManager.getLogger();
+    static Logger log = LogManager.getLogger("MultiPortfolioRunner");
     private List<PortfolioManager> portfolioManagers = new ArrayList<>();
     private IBWrapper ibWrapper;
 
