@@ -35,7 +35,7 @@ public class StockOrder {
 
     public void report() {
         StockOrder so = this;
-        RunReport.log.info(" " + (so.order.orderId()==0?"":so.order.orderId() + " ") +
+        RunReport.info(" " + (so.order.orderId()==0?"":so.order.orderId() + " ") +
                 so.stockInfo.getSymbol() + " " +
                 so.order.action() + " " +
                 so.order.orderType() + " " +
@@ -102,7 +102,7 @@ public class StockOrder {
         if (maxSingleOrder < percent - err) {
             String msg = "Order violates max single order (" + PortfolioUtils.percentFormat.format(maxSingleOrder) + "): "
                     + PortfolioUtils.percentFormat.format(percent);
-            RunReport.runError(msg);
+            RunReport.loggedError(msg);
             throw new InvalidOrderSizeException(msg);
         }
     }

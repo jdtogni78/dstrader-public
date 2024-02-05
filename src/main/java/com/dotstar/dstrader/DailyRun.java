@@ -1,6 +1,7 @@
 package com.dotstar.dstrader;
 
 import com.dotstar.dstrader.portfolio.PortfolioManager;
+import com.dotstar.dstrader.portfolio.model.RunState;
 import com.dotstar.dstrader.portfolio.orders.BaseStrategy;
 import com.dotstar.dstrader.portfolio.orders.OrderExecutor;
 import com.dotstar.dstrader.portfolio.setup_api.TradePortfolio;
@@ -18,61 +19,66 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.List;
 
 public class DailyRun {
     static Logger log = LogManager.getLogger("DailyRun");
+    private static boolean dontRunStrategy;
+    private static boolean dontExecuteOrders;
+    private static boolean dontValidateTradingHours;
+    private static boolean dontUpdateAccountAfterRun;
+    private static List<String> allErros;
+    private static List<String> allWarns;
 
     public static void main(String[] args) {
-        RunReport.log.info("Starting daily run");
-        String status = "Failed";
-        String runtime = "NA";
-        IBWrapper ibWrapper = null;
+        RunReport.info("Starting daily run");
 
         if (args.length < 2) {
-            log.error("Usage: <portfolio json|API> <runtime> " +
-                      "[opt: <tws port> <validate trading hours (true|false)> <dry run: true|false>]");
+            log.error("Usage: <portfolio json|API> <runtime> [opt: <tws port>]");
             return;
         }
-        runtime = args[1];
-
-        String base;
-        String nameOnly;
-        Portfolio portfolio;
+        String runtime = args[1];
         String source = args[0];
-        ibWrapper = new IBWrapper();
+        IBWrapper ibWrapper = new IBWrapper();
 
         if (args.length > 2) {
             ibWrapper.port = Integer.parseInt(args[2]);
         }
 
-        boolean validateHours = true;
-        if (args.length > 3) {
-            validateHours = Boolean.parseBoolean(args[3]);
-        }
+        RunReport.info("Reading environment variables");
+        dontExecuteOrders         = getEnvBoolean("DSTRADER_DONT_EXECUTE_ORDERS");
+        dontRunStrategy           = getEnvBoolean("DSTRADER_DONT_RUN_STRATEGY");
+        dontValidateTradingHours  = getEnvBoolean("DSTRADER_DONT_VALIDATE_TRADING_HOURS");
+        dontUpdateAccountAfterRun = getEnvBoolean("DSTRADER_DONT_UPDATE_ACCOUNT_AFTER_RUN");
 
-        boolean dry = false;
-        if (args.length > 4) {
-            dry = Boolean.parseBoolean(args[4]);
-        }
-        OrderExecutor.setDryRun(dry);
+        OrderExecutor.setDryRun(dontExecuteOrders);
 
         try {
-            RunReport.log.info("Processing " + source + " @ " + runtime);
-            runPortfolioLoop(ibWrapper, source, validateHours);
-            status = "Success";
+            RunReport.info("Processing " + source + " @ " + runtime);
+            runPortfolioLoop(runtime, ibWrapper, source);
         } catch (Exception e) {
             e.printStackTrace();
-            RunReport.runError(e);
+            RunReport.loggedError(e);
         } finally {
-            if (ibWrapper != null)
-                ibWrapper.disconnect();
+            if (ibWrapper != null) ibWrapper.disconnect();
+            allErros.forEach(RunReport::loggedError);
+            allWarns.forEach(RunReport::loggedWarn);
         }
 
-        sendReport(status, runtime, ibWrapper);
-        RunReport.log.info("End of daily run");
+        if (RunReport.errorCount() > 0) {
+            sendReport(runtime, "Reading error", "Error");
+        }
+        RunReport.info("End of daily run");
     }
 
-    private static void runPortfolioLoop(IBWrapper ibWrapper, String source, boolean validateHours) throws Exception {
+    private static boolean getEnvBoolean(String varName) {
+        boolean b = Boolean.parseBoolean(System.getenv(varName));
+        if (b) RunReport.info(varName + " is set");
+        return b;
+    }
+
+    private static void runPortfolioLoop(String runtime, IBWrapper ibWrapper, String source)
+            throws Exception {
         String nameOnly;
         Portfolio portfolio;
         String base;
@@ -83,41 +89,74 @@ public class DailyRun {
                 base = PortfolioUtils.outPath("API_" + tradePortfolio.getAccount_name()).toString();
                 nameOnly = "API_" + tradePortfolio.getAccount_name();
                 portfolio = Portfolio.createPortfolioFromAPI(tradePortfolio);
-                runDailyLoop(ibWrapper, portfolio, base, nameOnly, validateHours);
+                runDailyLoopAndSendEmail(runtime, ibWrapper, portfolio, base, nameOnly);
             }
         } else {
             String fileName = source;
             nameOnly = Path.of(fileName).getFileName().toString();
             base = PortfolioUtils.outPath(nameOnly).toString();
             portfolio = Portfolio.createPortfolioFromFile(fileName);
-            runDailyLoop(ibWrapper, portfolio, base, nameOnly, validateHours);
+            runDailyLoopAndSendEmail(runtime, ibWrapper, portfolio, base, nameOnly);
         }
     }
 
-    private static void sendReport(String status, String runtime, IBWrapper ibWrapper) {
+    private static void sendPortfolioReport(String status, String runtime, IBWrapper ibWrapper) {
         assert ibWrapper != null;
-        Portfolio p = ibWrapper.getPortfolioManager().getPortfolio();
-        if (p.neededUpdate() || !status.equals("Success")) {
-            try {
-                String reasons = p.getReasons();
-                String body = reasons + PortfolioUtils.loadFromFile("logs/run_report.log");
-                String[] files = new String[]{"logs/dstrader.log", "logs/tws.log"};
+        Portfolio portfolio = ibWrapper.getPortfolioManager().getPortfolio();
+        String reasons = portfolio.getReasons();
+        String name = portfolio.getName();
+        boolean neededUpdate = portfolio.neededUpdate();
 
-                SendMail.sendMail(new String[]{"redacted2@users.noreply"},
-                        "[DSTrader][" + runtime + "] Daily Run - " + status + " - " +
-                                p.getName() + " - " +
-                                PortfolioUtils.dateTimeDashFormatter.format(LocalDateTime.now()),
-                        body, files);
-            } catch (MessagingException | IOException e) {
-                e.printStackTrace();
-            }
+        if (neededUpdate || !status.equals("Success")) {
+            sendReport(runtime, reasons, status + " - " + name);
         } else {
-            RunReport.log.info("No updates to portfolio: wont send email");
+            RunReport.info("No updates to portfolio: wont send email");
+        }
+        try {
+            allErros = RunReport.getErrors();
+            allWarns = RunReport.getWarns();
+            RunReport.clear();
+            RunReport.rotateLogs();
+        } catch (Exception e) {
+            e.printStackTrace();
+            RunReport.loggedWarn("Error rotating logs: " + e.getMessage());
+        }
+    }
+
+    private static void sendReport(String runtime, String reasons, String title) {
+        try {
+            String body = reasons + PortfolioUtils.loadFromFile("logs/run_report.log");
+            String[] files = new String[]{"logs/dstrader.log", "logs/tws.log"};
+            String subject = "[DSTrader][" + runtime + "] Daily Run - " + title + " - " +
+                    PortfolioUtils.dateTimeDashFormatter.format(LocalDateTime.now());
+            SendMail.sendMail(new String[]{"redacted2@users.noreply"}, subject, body, files);
+        } catch (MessagingException | IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+
+    private static void runDailyLoopAndSendEmail(String runtime, IBWrapper ibWrapper, Portfolio portfolio, String base,
+                                                    String nameOnly) {
+        String status = "Failed";
+        try {
+            log.info("########################");
+            log.info("### Daily run for " + portfolio.getName() + " @ " + runtime);
+            log.info("########################");
+            RunReport.info("Processing account " + portfolio.getAccountName()
+                    + " - source " + portfolio.getSource() + " @ " + runtime);
+            runDailyLoop(ibWrapper, portfolio, base, nameOnly);
+            status = "Success";
+        } catch (Exception e) {
+            e.printStackTrace();
+            RunReport.loggedError(e);
+        } finally {
+            sendPortfolioReport(status, runtime, ibWrapper);
         }
     }
 
     private static void runDailyLoop(IBWrapper ibWrapper, Portfolio portfolio, String base,
-                                     String nameOnly, boolean validateHours)
+                                     String nameOnly)
             throws Exception {
 
         String stateFileName = base + ".state";
@@ -129,40 +168,55 @@ public class DailyRun {
 
         PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
         portfolioManager.setPortfolio(portfolio);
+        RunState runState = portfolioManager.getPortfolio().getRunState();
         try {
             portfolioManager.restoreState(stateFileName);
+            runState = portfolioManager.getPortfolio().getRunState(); // make sure runstate is same object
+            runState.setPhase(RunState.Phase.STATE_RESTORED);
         } catch (Exception e) {
             e.printStackTrace();
-            RunReport.runError(e);
+            RunReport.loggedWarn(e.getMessage());
         }
 
-        ibWrapper.connect();
+        ibWrapper.disconnect();
+        ibWrapper.reconnect();
 
-        portfolioManager.getPortfolio().getRunState().report();
-        portfolioManager.getPortfolio().getRunState().setProcessingDateTime(LocalDateTime.now());
-        portfolioManager.getPortfolio().setValidateTradingHours(validateHours);
-        // DU0000001
+        runState.report();
+        runState.setProcessingDateTime(LocalDateTime.now());
+        portfolioManager.getPortfolio().setValidateTradingHours(!dontValidateTradingHours);
 
         portfolioManager.accountManager().updateAccountList();
+        runState.setPhase(RunState.Phase.ACCOUNTS_LISTED);
         portfolioManager.accountManager().updateCurrentAccount();
         portfolioManager.priceUpdateManager().updateMissingPrices();
+        runState.setPhase(RunState.Phase.ACCOUNT_UPDATED);
 
         portfolioManager.getPortfolio().report();
         portfolioManager.getPortfolio().exportAsCSVToOut(beforeCSVFileName);
         portfolioManager.getPortfolio().exportAsJsonToOut(beforeJsonFileName);
 
         if (!portfolioManager.getPortfolio().validateRebalance()) {
-            RunReport.runWarn("PORTFOLIO IS TOO DISTANT FROM TARGET TOO SOON");
+            RunReport.loggedWarn("PORTFOLIO IS TOO DISTANT FROM TARGET TOO SOON");
         }
 
         BaseStrategy am = portfolioManager.getStrategy();
-        Plan plan = am.runStrategy();
+        Plan plan = null;
+        if (!dontRunStrategy) {
+            plan = am.runStrategy();
+        }
 
-        try {
-            portfolioManager.accountManager().updateCurrentAccountAt(LocalTime.now().plusMinutes(1));
-        } catch (RunnableException e) {
-            e.printStackTrace();
-            RunReport.runError(e);
+        if (runState.getPhase() != RunState.Phase.PLAN_SKIPPED) {
+            if (dontUpdateAccountAfterRun) {
+                runState.setPhase(RunState.Phase.ACCOUNT_UPDATE_SKIPPED_AFTER_TRADE);
+            } else {
+                try {
+                    portfolioManager.accountManager().updateCurrentAccountAt(LocalTime.now().plusMinutes(1));
+                    runState.setPhase(RunState.Phase.ACCOUNT_UPDATED_AFTER_TRADE);
+                } catch (RunnableException e) {
+                    e.printStackTrace();
+                    RunReport.loggedError(e);
+                }
+            }
         }
 
         portfolioManager.exportState(stateFileName);
@@ -171,9 +225,7 @@ public class DailyRun {
         portfolioManager.getPortfolio().exportAsCSVToOut(afterCSVFileName);
         portfolioManager.getPortfolio().exportAsJsonToOut(afterJsonFileName);
 
-        if (RunReport.errorCount() > 0) {
-            throw new Exception("Finished with " + RunReport.errorCount() + " errors.");
-        }
+        RunReport.finalReport(portfolio.getAccountName());
     }
 
 }

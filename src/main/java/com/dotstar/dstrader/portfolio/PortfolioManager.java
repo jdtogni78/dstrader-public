@@ -91,12 +91,12 @@ public class PortfolioManager {
     }
 
     public void exportState(String stateFileName) throws IOException {
-        RunReport.log.info("Export state to " + stateFileName);
+        RunReport.info("Export state to " + stateFileName);
         PortfolioUtils.exportAsJSONtoFile(stateFileName, getPortfolio().getRunState());
     }
 
     public void restoreState(String stateFileName) throws IOException {
-        RunReport.log.info("Restore state from " + stateFileName);
+        RunReport.info("Restore state from " + stateFileName);
         RunState runState = PortfolioUtils.loadJsonFromFile(stateFileName, RunState.class);
         if (runState != null) {
             runState.calculateNextUpdate();

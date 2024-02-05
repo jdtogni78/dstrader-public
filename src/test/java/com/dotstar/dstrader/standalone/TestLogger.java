@@ -15,7 +15,7 @@ import java.time.LocalDate;
 public class TestLogger {
     public void testLogger() {
         log(IBWrapper.log);
-        log(RunReport.log);
+        log(RunReport.getLogger());
     }
 
     private void log(Logger log) {

@@ -45,7 +45,7 @@ public abstract class BaseStrategy {
             InvalidOrderSizeException, NoPortfolioException, InvalidOrderTypeException {
         ordersPlacedCount = 0;
         RunState runState = portfolio.getRunState();
-        RunReport.log.info("Cycle day: " + runState.cycleDay() + " date: " + runState.getProcessingDateTime());
+        RunReport.info("Cycle day: " + runState.cycleDay() + " date: " + runState.getProcessingDateTime());
 
         if (portfolio.shouldValidateTradingHours()) {
             TradingHours.validateTradingHours(runState.getProcessingDateTime());
@@ -56,15 +56,24 @@ public abstract class BaseStrategy {
 
             try {
                 createTradingPlan(runState.isDueByDate());
+                runState.setPhase(RunState.Phase.PLAN_CREATED);
                 plan.reportPlan();
                 executor.setOrderIds(plan);
                 executor.resetOrderStatus();
-                executePlan(plan);
+                if (plan.getOrders().isEmpty()) {
+                    log.debug("NO ORDERS, SKIP");
+                    runState.setPhase(RunState.Phase.PLAN_SKIPPED);
+                } else {
+                    executePlan(plan);
+                    runState.setPhase(RunState.Phase.PLAN_EXECUTED);
+                }
             } catch (Exception e) {
                 log.error("Error running strategy", e);
+                runState.setPhase(RunState.Phase.PLAN_FAILED);
             }
         } else {
-            log.debug("AM run SKIP");
+            log.debug("NO NEED TO UPDATE, SKIP");
+            runState.setPhase(RunState.Phase.PLAN_SKIPPED);
         }
         return plan;
     }
@@ -88,7 +97,7 @@ public abstract class BaseStrategy {
         });
         for (StockOrder so : plan.getOrders()) {
             //log order
-            RunReport.log.info("***" + so.order.action() + " "
+            RunReport.info("***" + so.order.action() + " "
                     + so.stockInfo.getSymbol() + " "
                     + so.order.totalQuantity() + " "
                     + so.order.lmtPrice() + " "

@@ -34,7 +34,7 @@ public class PriceUpdateManager {
         for (StockInfo stockInfo : portfolio.getStocks()) {
             if (stockInfo.getPrice() == 0) {
                 ib.reconnect();
-                RunReport.log.info("Requesting prices for " + stockInfo.getSymbol());
+                RunReport.info("Requesting prices for " + stockInfo.getSymbol());
                 ib.mainClient().reqMktData(stockInfo.getId(), stockInfo.getContract(), "", true,
                         false, null);
                 snapshotComplete.remove(stockInfo.getId());
@@ -51,15 +51,18 @@ public class PriceUpdateManager {
 
             PortfolioUtils.waitAndRetry(ib, () -> (!haveMissingPrices()), () -> {startUpdateMissingPrices();});
 
-            reportFoundPrices();
+            reportFoundPrices(false);
             portfolio.updateTotalMarketValue();
             log.debug(portfolio.jsonStocks());
 
             if (!haveMissingPrices()) {
                 return;
             }
+            ib.disconnect();
+            ib.reconnect();
         }
 
+        reportFoundPrices(true);
         throw new NoPriceException("updateMissingPrices failed to update prices");
     }
 
@@ -70,21 +73,24 @@ public class PriceUpdateManager {
         return missing.count() > 0;
     }
 
-    private void reportFoundPrices() {
+    private void reportFoundPrices(boolean error) {
         String missing = portfolio.getStocks().stream()
                 .filter(stockInfo -> stockInfo.getPrice() == 0)
                 .map(StockInfo::getSymbol).collect(Collectors.joining(","));
         if (missing.length() > 0) {
-            RunReport.runError("Missing prices for " + missing);
+            if (error)
+                RunReport.loggedError("Missing prices for " + missing);
+            else
+                RunReport.loggedWarn("Missing prices for " + missing);
         } else {
-            RunReport.log.info("No prices missing");
+            RunReport.info("No prices missing");
         }
 
         String having = portfolio.getStocks().stream()
                 .filter(stockInfo -> stockInfo.getPrice() > 0)
                 .map(StockInfo::getSymbol).collect(Collectors.joining(","));
         if (having.length() > 0) {
-            RunReport.log.info("Have prices for " + having);
+            RunReport.info("Have prices for " + having);
         }
     }
 

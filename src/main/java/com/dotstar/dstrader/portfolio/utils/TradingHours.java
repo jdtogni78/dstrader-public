@@ -9,17 +9,19 @@ import java.time.format.DateTimeFormatter;
 public class TradingHours {
     public static void validateTradingHours(LocalDateTime tradingDate) throws MarketIsClosedException {
         validateWeekends(tradingDate);
-        //https://www.nyse.com/markets/hours-calendars
-        validateHolidays(tradingDate);
+        validateHours(tradingDate);
+
         String latest = "2027-01-01";
         if (!tradingDate.toLocalDate().isBefore(LocalDate.parse(latest))) {
-            throw new MarketIsClosedException("Need to review holidays by " + latest);
+            RunReport.loggedError("Need to review holidays by " + latest);
+            return;
         }
-        if (!tradingDate.toLocalDate().isBefore(LocalDate.parse(latest).minusDays(90))) {
-            RunReport.log.error("Need to review holidays by " + latest);
-        }
+        //https://www.nyse.com/markets/hours-calendars
+        validateHolidays(tradingDate);
 
-        validateHours(tradingDate);
+        if (!tradingDate.toLocalDate().isBefore(LocalDate.parse(latest).minusDays(90))) {
+            RunReport.loggedWarn("Need to review holidays by " + latest);
+        }
     }
 
     public static void validateHours(LocalDateTime tradingDate) throws MarketIsClosedException {

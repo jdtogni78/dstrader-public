@@ -4,11 +4,9 @@ import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.portfolio.exceptions.HasOpenOrderException;
 import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
-import com.dotstar.dstrader.portfolio.model.OrderUpdate;
 import com.dotstar.dstrader.portfolio.model.Plan;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.model.StockOrder;
-import com.ib.client.Order;
 import com.ib.client.OrderStatus;
 
 import java.util.List;
@@ -30,10 +28,10 @@ public class SimpleRebalanceStrategyEx extends SimpleRebalanceStrategy {
         if (!filled) {
             String message = "Cancelling unfilled orders that also timed out";
             log.error(message);
-            RunReport.log.error(message);
+            RunReport.loggedError(message);
             int count = cancelUnfilledOrders(plan);
             if (count > 0) {
-                RunReport.log.error("As we cancelled one stock order, will give up on all other orders (mutual funds)");
+                RunReport.loggedError("As we cancelled one stock order, will give up on all other orders (mutual funds)");
                 List<Integer> orders = plan.getOrders().stream()
                         .map(o -> o.order.orderId())
                         .collect(Collectors.toList());

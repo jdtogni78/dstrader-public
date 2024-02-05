@@ -47,6 +47,7 @@ public class Portfolio extends PortfolioConfig {
     private ArrayList<String> rebalanceStocks = new ArrayList<>();
     private long daysSinceRebalance;
     private String nickName;
+    private String source;
 
     public double getCashValue() {
         return cashValue;
@@ -59,7 +60,7 @@ public class Portfolio extends PortfolioConfig {
     public synchronized void add(StockInfo stockInfo) throws MissingSymbolException {
         if (stockInfo != null) {
             if (getStockInfoBySymbol(stockInfo.getSymbol()) != null) {
-                RunReport.runError("Trying to add a duplicate symbol to portfolio: " + stockInfo.getSymbol());
+                RunReport.loggedError("Trying to add a duplicate symbol to portfolio: " + stockInfo.getSymbol());
             } else {
                 stocks.add(stockInfo);
                 stockInfo.setPortfolio(this);
@@ -234,6 +235,7 @@ public class Portfolio extends PortfolioConfig {
         portfolio.setStrategyName(tradePortfolioAPI.strategy_name);
         portfolio.setMaxCashLastYear(tradePortfolioAPI.max_cash_last_year);
         portfolio.setMode(tradePortfolioAPI.mode);
+        portfolio.setSource(tradePortfolioAPI.source);
 
         portfolio.runState.setRebalancePeriod(tradePortfolioAPI.rebalance_period);
 
@@ -354,7 +356,7 @@ public class Portfolio extends PortfolioConfig {
         if (getTotalMarketValue() > 0) {
             return getCashValue() / getTotalMarketValue();
         } else {
-            RunReport.runError("getCashCurrentShare: NO TOTAL MARKET VALUE");
+            RunReport.loggedError("getCashCurrentShare: NO TOTAL MARKET VALUE");
         }
         return 0;
     }
@@ -390,25 +392,25 @@ public class Portfolio extends PortfolioConfig {
     }
 
     public synchronized void report() {
-        RunReport.log.info("### Report Portfolio " + name);
-        RunReport.log.info("* Account Name=" + accountName);
-        RunReport.log.info("* Cash Value=" + currencyFormat.format(cashValue));
-        RunReport.log.info("* Total Market Value=" + currencyFormat.format(totalMarketValue));
+        RunReport.info("### Report Portfolio " + name);
+        RunReport.info("* Account Name=" + accountName);
+        RunReport.info("* Cash Value=" + currencyFormat.format(cashValue));
+        RunReport.info("* Total Market Value=" + currencyFormat.format(totalMarketValue));
 
-        RunReport.log.info("## RunState");
+        RunReport.info("## RunState");
         runState.report();
-        RunReport.log.info("## Positions");
+        RunReport.info("## Positions");
         stocks.forEach(StockInfo::report);
-        RunReport.log.info("### Report Finished");
+        RunReport.info("### Report Finished");
     }
 
     public synchronized void reportValue() {
-        RunReport.log.info("### Report Portfolio " + name);
-        RunReport.log.info("## Value");
-        RunReport.log.info("Cash," + currencyFormat.format(cashValue));
-        RunReport.log.info("Market Value," + currencyFormat.format(totalMarketValue));
+        RunReport.info("### Report Portfolio " + name);
+        RunReport.info("## Value");
+        RunReport.info("Cash," + currencyFormat.format(cashValue));
+        RunReport.info("Market Value," + currencyFormat.format(totalMarketValue));
         stocks.forEach(StockInfo::reportCSV);
-        RunReport.log.info("### Report Finished");
+        RunReport.info("### Report Finished");
     }
 
     public void setGrossPositionValue(double value) {
@@ -443,7 +445,7 @@ public class Portfolio extends PortfolioConfig {
             report();
             throw new IncompleteAccountException(message + "do not match");
         } else {
-            RunReport.log.info(message + "match");
+            RunReport.info(message + "match");
         }
 
         err = netLiquidation/100.0; // 1% off is ok
@@ -457,7 +459,7 @@ public class Portfolio extends PortfolioConfig {
         if (Math.abs(cashValue + calcNetLiq - netLiquidation) > err) {
             throw new IncompleteAccountException(message + "do not match");
         } else {
-            RunReport.log.info(message + "match");
+            RunReport.info(message + "match");
         }
     }
 
@@ -527,29 +529,33 @@ public class Portfolio extends PortfolioConfig {
         }
 
         for (StockInfo stockInfo : stocks) {
-            String type = stockInfo.getType().name();
-            String value;
-
-            if (mode.equals("position")) {
-                if (stockInfo.getPosition() != 0) {
-                    value = String.format("%.8f", stockInfo.getPosition());
-                    data.add(new HashMap<>(Map.of(
-                            "name", stockInfo.getSymbol(),
-                            "position", value,
-                            "type", type
-                    )));
-                }
-            } else {
-                value= String.format("%.2f", stockInfo.getPrice());
-                data.add(new HashMap<>(Map.of(
-                        "name", stockInfo.getSymbol(),
-                        "price", value,
-                        "type", type
-                )));
-            }
+            addAssetForStockInfo(mode, data, stockInfo);
         }
 
         return mainData;
+    }
+
+    private void addAssetForStockInfo(String mode, List<Object> data, StockInfo stockInfo) {
+        String type = stockInfo.getType().name();
+        String value;
+
+        if (mode.equals("position")) {
+            if (stockInfo.getPosition() != 0) {
+                value = String.format("%.8f", stockInfo.getPosition());
+                data.add(new HashMap<>(Map.of(
+                        "name", stockInfo.getSymbol(),
+                        "position", value,
+                        "type", type
+                )));
+            }
+        } else {
+            value= String.format("%.2f", stockInfo.getPrice());
+            data.add(new HashMap<>(Map.of(
+                    "name", stockInfo.getSymbol(),
+                    "price", value,
+                    "type", type
+            )));
+        }
     }
 
     public String getNickName() {
@@ -558,5 +564,13 @@ public class Portfolio extends PortfolioConfig {
 
     public void setNickName(String nickName) {
         this.nickName = nickName;
+    }
+
+    public void setSource(String source) {
+        this.source = source;
+    }
+
+    public String getSource() {
+        return source;
     }
 }

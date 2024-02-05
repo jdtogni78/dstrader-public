@@ -3,7 +3,6 @@ package com.dotstar.dstrader.portfolio.orders;
 import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.portfolio.exceptions.*;
-import com.dotstar.dstrader.portfolio.model.Plan;
 import com.dotstar.dstrader.portfolio.model.StockOrder;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.model.RunnableWithException;
@@ -52,10 +51,10 @@ public class IBOrderExecutor extends OrderExecutor {
         int orderId = getNextOrderId();
         so.order.orderId(orderId);
         if (getDryRun()) {
-            RunReport.log.info("DRY RUN - Skip order " + orderId + " for " + so.stockInfo.getSymbol());
+            RunReport.info("DRY RUN - Skip order " + orderId + " for " + so.stockInfo.getSymbol());
             return;
         } else {
-            RunReport.log.info("Placing IB order " + orderId + " for " + so.stockInfo.getSymbol());
+            RunReport.info("Placing IB order " + orderId + " for " + so.stockInfo.getSymbol());
             ibWrapper.mainClient().placeOrder(orderId, so.stockInfo.getContract(), so.order);
         }
     }
@@ -64,7 +63,7 @@ public class IBOrderExecutor extends OrderExecutor {
     public void cancelOrder(Order order) {
         // dont cancel if dry run is on
         if (getDryRun()) {
-            RunReport.log.info("DRY RUN - Skip cancel order " + order.orderId());
+            RunReport.info("DRY RUN - Skip cancel order " + order.orderId());
             return;
         }
         ibWrapper.mainClient().cancelOrder(order.orderId());

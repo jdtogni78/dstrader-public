@@ -3,16 +3,13 @@ package com.dotstar.dstrader.portfolio.orders;
 import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.portfolio.exceptions.*;
-import com.dotstar.dstrader.portfolio.history.Simulator;
 import com.dotstar.dstrader.portfolio.model.*;
-import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.utils.TradingHours;
 import com.ib.client.Order;
 import com.ib.client.Types;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import twslaunch.jtscomponents.O;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -103,7 +100,7 @@ public class EasyQuitterStrategy extends BaseStrategy {
             InvalidOrderSizeException, NoPortfolioException, InvalidOrderTypeException {
         ordersPlacedCount = 0;
         RunState runState = portfolio.getRunState();
-        RunReport.log.info("Cycle day: " + runState.cycleDay() + " date: " + runState.getProcessingDateTime());
+        RunReport.info("Cycle day: " + runState.cycleDay() + " date: " + runState.getProcessingDateTime());
 
         if (portfolio.shouldValidateTradingHours()) {
             TradingHours.validateTradingHours(runState.getProcessingDateTime());

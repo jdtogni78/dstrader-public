@@ -51,12 +51,12 @@ public abstract class OrderExecutor {
             // can sell more than we have
             if (quantity > stockInfo.getPosition()) {
                 String message = "Trying to sell (" + quantity + ") more than position: " + stockInfo.getPosition();
-                RunReport.runError(message);
+                RunReport.loggedError(message);
                 throw new InvalidOrderQuantityException(message);
             }
         } else {
             UnsupportedOrderActionException e = new UnsupportedOrderActionException(so.order);
-            RunReport.runError(e.getMessage());
+            RunReport.loggedError(e.getMessage());
             throw e;
         }
     }
@@ -67,7 +67,7 @@ public abstract class OrderExecutor {
 
     public void cancelOrderById(Integer orderId) {
         String message = "Cancel order " + orderId;
-        RunReport.log.error(message);
+        RunReport.loggedError(message);
         log.info(message);
     }
 

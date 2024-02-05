@@ -45,6 +45,7 @@
         "rebalanceStocks": [],
         "daysSinceRebalance": 0,
         "nickName":null,
+        "source": null,
         "cashReserveTarget": 0.02,
         "cashTarget": 0.5,
         "runState": {
@@ -106,6 +107,7 @@
         "rebalanceStocks": [],
         "daysSinceRebalance": 0,
         "nickName":null,
+        "source": null,
         "cashReserveTarget": 0.02,
         "cashTarget": 0.5,
         "runState": {

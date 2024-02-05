@@ -100,7 +100,7 @@ public class OrderStatusController {
     }
 
     public void updateOpenOrders() throws HasOpenOrderException, RunnableException {
-        RunReport.log.info("updateOpenOrders");
+        RunReport.info("updateOpenOrders");
         openOrdersEnded = false;
         orderUpdates.clear();
         PortfolioUtils.waitAndRetry(ibWrapper, () -> (openOrdersEnded), () -> {
@@ -109,19 +109,19 @@ public class OrderStatusController {
         );
 
         if (openOrdersEnded) {
-            RunReport.log.info("updateOpenOrders ended");
-            RunReport.log.info("updateOpenOrders hasOpenOrders? " + hasOpenOrders());
+            RunReport.info("updateOpenOrders ended");
+            RunReport.info("updateOpenOrders hasOpenOrders? " + hasOpenOrders());
             reportOpenOrders();
             return;
         }
 
-        RunReport.runError("updateOpenOrders haveOpenOrders");
+        RunReport.loggedError("updateOpenOrders haveOpenOrders");
         throw new HasOpenOrderException("haveOpenOrders");
     }
 
     private void reportOpenOrders() {
-        RunReport.log.info("OPEN ORDERS REPORT");
-        orderUpdates.forEach(orderUpdate -> RunReport.log.info(PortfolioUtils.jsonString(orderUpdate)));
+        RunReport.info("OPEN ORDERS REPORT");
+        orderUpdates.forEach(orderUpdate -> RunReport.info(PortfolioUtils.jsonString(orderUpdate)));
     }
 
     public void openOrderEnd() {
@@ -170,7 +170,7 @@ public class OrderStatusController {
                         .forEach(stockOrder::addUpdate));
         if (!end.getAsBoolean()) {
             report(plan);
-            RunReport.runError("Not all orders are filled");
+            RunReport.loggedError("Not all orders are filled");
             return false;
         }
         return true;
@@ -217,16 +217,18 @@ public class OrderStatusController {
     }
 
     public void report(Plan plan) {
-        RunReport.log.info("### Order Status Report");
+        RunReport.info("### Order Status Report");
         if (plan != null) {
             for (StockOrder stockOrder : plan.getOrders()) {
                 int orderId = stockOrder.order.orderId();
                 String statuses = getAllStatuses(orderId)
                         .map(String::valueOf)
                         .collect(Collectors.joining(","));
-                RunReport.log.info(stockOrder.stockInfo.getSymbol() + " Statuses: " + statuses);
+                RunReport.info(stockOrder.stockInfo.getSymbol() + " Statuses: " + statuses);
                 log.debug("** " + stockOrder.stockInfo.getSymbol() + ": " + logOrderUpdates(orderId));
             }
+        } else {
+            log.debug("NO PLAN");
         }
     }
 

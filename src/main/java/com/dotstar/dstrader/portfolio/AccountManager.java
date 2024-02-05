@@ -65,14 +65,14 @@ public class AccountManager {
 
         if (!isAccountComplete()) {
             if (topLevel) {
-                RunReport.runError("Account update incomplete");
+                RunReport.loggedError("Account update incomplete");
             } else {
-                RunReport.log.error("Account update incomplete");
+                RunReport.error("Account update incomplete");
             }
             log.debug(portfolio.jsonStocks());
             throw new IncompleteAccountException("Account update incomplete");
         } else if (topLevel) {
-            RunReport.log.info("Account " + getAccount() +  " updated");
+            RunReport.info("Account " + getAccount() +  " updated");
         }
         portfolio.updateTotalMarketValue();
         if (topLevel) {
@@ -146,7 +146,7 @@ public class AccountManager {
         if (accountName.equals(portfolio.getAccountName())) {
             return true;
         }
-        RunReport.runError(new ConfigurationException(
+        RunReport.loggedError(new ConfigurationException(
                 "Unexpected current account name " + accountName + ", expected " + portfolio.getAccountName()));
         return false;
     }
@@ -174,7 +174,7 @@ public class AccountManager {
     }
 
     public void accountDownloadEnd(String accountName) {
-        log.debug("Account download finished: " + accountName + " (" + accountUpdateTime + ")");
+        log.debug("Account download finished: " + accountName + " (" + accountUpdateTime + ") [" + this + "]");
         accountComplete = true;
     }
 
@@ -209,10 +209,10 @@ public class AccountManager {
                     ibWrapper.mainClient().reqManagedAccts();},
                 accountListTimeout);
         if (accountsList.size() == 0) {
-            RunReport.runError("No accounts found");
+            RunReport.loggedError("No accounts found");
             throw new NoAccountException("updateAccountList");
         } else {
-            RunReport.log.info("Account list updated");
+            RunReport.info("Account list updated");
         }
     }
 
@@ -228,7 +228,7 @@ public class AccountManager {
         };
         RunnableWithException finalFunc = () -> {
             if (isAccountComplete()) {
-                RunReport.log.info("Account " + getAccount() + " updated");
+                RunReport.info("Account " + getAccount() + " updated");
             }
             portfolio.validateCompleteness();
         };
@@ -236,7 +236,7 @@ public class AccountManager {
     }
 
     public void runFuncAt(LocalTime when, RunnableWithException func, RunnableWithException finalFunc) throws RunnableException {
-        log.debug("Sleep until " + when.format(PortfolioUtils.timeFormatter)+ " to get updated account info");
+        log.debug("Sleep until " + when.format(PortfolioUtils.timeSecFormatter)+ " to get updated account info");
 
         ZoneId zone = ZoneId.of("America/New_York");
         ZoneId here = ZoneId.systemDefault();
@@ -258,7 +258,8 @@ public class AccountManager {
             snapshotTime = getSnapshotTime(accountUpdateTime);
             log.debug("updateCurrentAccountAt " + accountUpdateTime + " "
                     + snapshotTime.format(PortfolioUtils.dateTimeDashFormatter)
-                    + " until " + end.format(PortfolioUtils.dateTimeDashFormatter));
+                    + " until " + end.format(PortfolioUtils.dateTimeDashFormatter)
+                    + " isAfter? " + end.isAfter(snapshotTime));
         }
         finalFunc.runEx();
     }

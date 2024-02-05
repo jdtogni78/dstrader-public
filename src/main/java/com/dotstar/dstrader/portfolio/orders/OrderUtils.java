@@ -101,6 +101,10 @@ public class OrderUtils {
         order.action(dollarAmount > 0 ? Types.Action.BUY : Types.Action.SELL);
         order.orderType(OrderType.MKT);
         order.account(stockInfo.getPortfolio().getAccountName()); // prevent orders from being mixed up
+        log.debug("[set order] " + stockInfo.getSymbol()
+                + " action=" + order.action()
+                + " type=" + order.orderType()
+                + " account=" + order.account());
 
         setQuantityFromDollarAmount(order, stockInfo, dollarAmount);
         setTimeInForce(order, stockInfo.getType());
@@ -120,29 +124,36 @@ public class OrderUtils {
         Decimal qty = Decimal.get(Math.floor(Math.abs(quantity)*100000000.0)/100000000.0);
         if (type == Types.SecType.CRYPTO) {
             if (order.action() == Types.Action.BUY) {
+                log.debug("[set order] crypto buy set cashQty=" + dollarAmount);
                 order.cashQty(dollarAmount);
             } else {
+                log.debug("[set order] crypto sell set totalQty=" + qty);
                 order.totalQuantity(qty);
             }
         } else if (type == Types.SecType.FUND) {
             if (order.action() == Types.Action.BUY) {
+                log.debug("[set order] fund buy set cashQty=" + dollarAmount);
                 order.cashQty(dollarAmount);
             } else {
                 // ERR-ID 2, 10207, For funds non-zero Order Size cannot contain more than 3 decimals.
                 qty = Decimal.get(Math.floor(Math.abs(quantity)*1000.0)/1000.0);
+                log.debug("[set order] fund sell set totalQty=" + qty);
                 order.totalQuantity(qty);
             }
         } else {
+            log.debug("[set order] stock set totalQty=" + qty);
             order.totalQuantity(qty);
         }
     }
 
     private static void setTimeInForce(Order order, Types.SecType type) {
         if (type == Types.SecType.CRYPTO) {
+            log.debug("[set order] crypto set tif=IOC");
             order.tif(Types.TimeInForce.IOC);
 //        } else if (type == Types.SecType.FUND) {
 //            order.tif(Types.TimeInForce.DAY);
         } else {
+            log.debug("[set order] stock set tif=DAY");
             order.tif(Types.TimeInForce.DAY);
         }
     }

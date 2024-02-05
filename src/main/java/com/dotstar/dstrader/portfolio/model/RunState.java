@@ -13,6 +13,31 @@ import java.time.LocalDateTime;
 import static java.time.temporal.ChronoUnit.DAYS;
 
 public class RunState {
+    // create an enum for the phase
+    public enum Phase {
+        CREATED("Created"),
+        ACCOUNTS_LISTED("Accounts Listed"),
+        ACCOUNT_UPDATED("Account Updated"),
+        PLAN_CREATED("Plan Created"),
+        PLAN_EXECUTED("Plan Executed"),
+        ACCOUNT_UPDATED_AFTER_TRADE("Account Updated After Trade"),
+        ACCOUNT_UPDATE_SKIPPED_AFTER_TRADE("Account Update SKIPPED After Trade"),
+        STATE_RESTORED("State Restored"),
+        PLAN_SKIPPED("Plan SKIPPED"),
+        PLAN_FAILED("Plan Failed");
+
+        private final String displayName;
+
+        Phase(String displayName) {
+            this.displayName = displayName;
+        }
+
+        public String getDisplayName() {
+            return displayName;
+        }
+    }
+    private transient Phase phase = Phase.CREATED;
+
     static Logger log = LogManager.getLogger("RunState");
 
     protected String lastRebalance = "2000-01-01";
@@ -22,6 +47,15 @@ public class RunState {
 
     private int rebalancePeriod;
     private final int recencyThreshold = 10;
+
+    public void setPhase(Phase phase) {
+        this.phase = phase;
+        RunReport.info("Run state phase: " + this.phase);
+    }
+    public Phase getPhase() {
+        RunReport.info("Run state phase: " + this.phase);
+        return phase;
+    }
 
     public int getRebalancePeriod() {
         return rebalancePeriod;
@@ -113,7 +147,7 @@ public class RunState {
         if (isDue) {
             log.info("isDueByDate " + getNextUpdate() + " processingDate " + getProcessingDateTime() + " " + isDue);
         }
-        RunReport.log.info("isDueByDate nextUpdate=" + getNextUpdate() + " processingDate=" + getProcessingDateTime() +
+        RunReport.info("isDueByDate nextUpdate=" + getNextUpdate() + " processingDate=" + getProcessingDateTime() +
                 (isDue? " IS DUE": " NOT YET"));
         return isDue;
     }
@@ -123,9 +157,9 @@ public class RunState {
     }
 
     public void report() {
-        RunReport.log.info("Next Update=" + nextUpdate);
-        RunReport.log.info("Processing Date=" + processingDateTimeString);
-        RunReport.log.info("Last Rebalance=" + lastRebalance);
+        RunReport.info("Next Update=" + nextUpdate);
+        RunReport.info("Processing Date=" + processingDateTimeString);
+        RunReport.info("Last Rebalance=" + lastRebalance);
     }
 
     public void restoreClone(RunState runState) {

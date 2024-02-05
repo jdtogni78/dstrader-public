@@ -23,11 +23,11 @@ public class TestSetupAPIDev {
     public Object[][] dpAPI() {
         return new Object[][]{
                 //Name, CashTarget, CashReserveTarget, MinimumOrder, MaxSingleOrder, Rebalance, Stocks
-                {"DU0000001", 0.51, 0.05, 100.0, 0.25, 90, "STD", 6,
+                {"DU0000001", 0.51, 0.05, 100.0, 0.25, 90, "STD", "FFFidelity", 6,
                         new Object[][]{{"SOXL", "STK", 0.12, 0.07}, {"ETH", "CRYPTO", 0.05, 0.025}}},
-                {"acct2",     0.49, 0.05, 100.0, 0.20, 90, "STD", 2,
+                {"acct2",     0.49, 0.05, 100.0, 0.20, 90, "STD", "FFIB", 2,
                         new Object[][]{{"SOXL", "STK", 0.25, 0.07}, {"TECL", "STK", 0.26, 0.07}}},
-                {"acct2_max", 0.49, 0.05, 100.0, 0.20, 90, "MAX", 2,
+                {"acct2_max", 0.49, 0.05, 100.0, 0.20, 90, "MAX", "FFFidelity", 2,
                         new Object[][]{{"SOXL", "STK", 0.25, 0.07}, {"TECL", "STK", 0.26, 0.07}}},
         };
     }
@@ -42,12 +42,14 @@ public class TestSetupAPIDev {
             double maxSingleOrder,
             int rebalancePeriod,
             String mode,
+            String source,
             int stockCount,
             Object[][] stocks
     )
             throws IOException, URISyntaxException, APIException, MissingSymbolException, ConfigurationException,
             CannotCreateStockInfo {
-        _testAPI(name, cashTarget, cashReserveTarget, minimumOrder, maxSingleOrder, rebalancePeriod, mode, stockCount, stocks);
+        _testAPI(name, cashTarget, cashReserveTarget, minimumOrder, maxSingleOrder, rebalancePeriod, mode, source,
+                stockCount, stocks);
     }
 
     @DataProvider(name = "APIErrors")
@@ -76,7 +78,7 @@ public class TestSetupAPIDev {
             throws Exception {
         try {
             _testAPI(name, cashTarget, cashReserveTarget, minimumOrder, maxSingleOrder, rebalancePeriod, mode,
-                    stockCount, stocks);
+                    null, stockCount, stocks);
         } catch (Exception e) {
             e.printStackTrace();
             Assert.assertTrue(e.getMessage().contains(msg));
@@ -85,7 +87,8 @@ public class TestSetupAPIDev {
     }
 
     private void _testAPI(String name, double cashTarget, double cashReserveTarget, double minimumOrder,
-                          double maxSingleOrder, int rebalancePeriod, String mode, int stockCount, Object[][] stocks)
+                          double maxSingleOrder, int rebalancePeriod, String mode, String source, int stockCount,
+                          Object[][] stocks)
             throws IOException, URISyntaxException, APIException, MissingSymbolException, ConfigurationException,
             CannotCreateStockInfo {
         HTTPUtils.reload();
@@ -102,6 +105,7 @@ public class TestSetupAPIDev {
         Assert.assertEquals(portfolio.getStocks().size(), stockCount);
         Assert.assertEquals(portfolio.getMode(), mode);
         Assert.assertEquals(portfolio.shouldUseMaxCashLastYear(), portfolio.getMode().equals("MAX"));
+        Assert.assertEquals(portfolio.getSource(), source);
 
         if (stocks != null) {
             for (Object[] stock : stocks) {
@@ -125,7 +129,7 @@ public class TestSetupAPIDev {
         for (TradePortfolio tp : tps) {
             System.out.println("tp = " + PortfolioUtils.jsonString(tp));
             Assert.assertTrue(tp.account_name.length() > 2);
-            Assert.assertTrue(tp.fund_id > 0);
+            Assert.assertTrue(tp.portfolio_id > 0);
             Assert.assertNotNull(tp.items);
             Assert.assertTrue(LocalDate.parse(tp.start_dt).isBefore(LocalDate.now()));
             Assert.assertTrue(LocalDate.parse(tp.end_dt).isAfter(LocalDate.now()));

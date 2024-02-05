@@ -38,7 +38,7 @@ public class SendMail {
     }
 
     public static void sendMail(String[] to, String subject, String body, String[] filenames) throws MessagingException, IOException {
-        RunReport.log.info("Sending email: " + subject);
+        RunReport.info("Sending email: " + subject);
 
         SendMail sendMail = new SendMail();
         Multipart multipart = new MimeMultipart();
@@ -56,7 +56,7 @@ public class SendMail {
 
 
     public static void sendMail(String[] to, String subject, String body) throws MessagingException, IOException {
-        RunReport.log.info("Sending email: " + subject);
+        RunReport.info("Sending email: " + subject);
         SendMail sendMail = new SendMail();
 
         Message message = sendMail.getMessage();

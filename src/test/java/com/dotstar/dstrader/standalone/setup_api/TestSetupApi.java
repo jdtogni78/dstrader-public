@@ -106,7 +106,7 @@ public class TestSetupApi {
                 {"acct1", 0.15, 0.05, 0.20,  100.00,  0, new Object[][]{ {"SPXL", "STK",   0.15, 0.07}, {"SOXL", "STK", 0.70, 0.08}}, "rebalance period cannot be less than 1 week (0)"},
                 {"acct1", 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {null,   "STK",   0.15, 0.07}, {"SOXL", "STK", 0.70, 0.08}}, "Missing symbol"},
                 {"acct1", 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL",  null,   0.15, 0.07}, {"SOXL", "STK", 0.70, 0.08}}, "Name is null"},
-                {"acct1", 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL", "STK",    0.0, 0.07}, {"SOXL", "STK", 0.70, 0.08}}, "targetShare cannot be zero or negative (0.0)"},
+                {"acct1", 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL", "STK",    0.0, 0.07}, {"SOXL", "STK", 0.70, 0.08}}, "deviationTrigger (0.07) cannot be more than targetShare (0.0)"},
                 {"acct1", 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL", "STK",   0.15,  0.0}, {"SOXL", "STK", 0.70, 0.08}}, "deviationTrigger cannot be zero or negative (0.0)"},
 
                 {"acct1", 0.16, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL",   "STK", 0.15,  0.07}, {"SOXL", "STK", 0.70, 0.08}}, "Target needs to add to 100%, found 101.0%"},

@@ -123,7 +123,7 @@ public class StockInfo {
                     " low=" + percentFormat.format(low) + " isLow? " + isLow +
                     " high=" + percentFormat.format(high) + " isHigh? " + isHigh);
         }
-        RunReport.log.info(symbol +
+        RunReport.info(symbol +
                 " Value=" + currencyFormat.format(getMarketValue()) +
                 " Share=" + percentFormat.format(curShare) +
                 " (" + percentFormat.format(low) +
@@ -141,11 +141,11 @@ public class StockInfo {
             createContract();
         }
         if (checkTarget) {
-            if (deviationTrigger <= 0)
+            if (deviationTrigger < 0)
                 throw new ConfigurationException("deviationTrigger cannot be zero or negative (" + deviationTrigger + ")");
-            if (targetShare <= 0)
+            if (targetShare < 0)
                 throw new ConfigurationException("targetShare cannot be zero or negative (" + targetShare + ")");
-            if (deviationTrigger > targetShare)
+            if (deviationTrigger > targetShare && !(deviationTrigger == 0 && targetShare == 0))
                 throw new ConfigurationException("deviationTrigger (" + deviationTrigger + ") cannot be more than targetShare (" + targetShare + ")");
             if (deviationTrigger >= 0.9)
                 throw new ConfigurationException("deviationTrigger cannot be more than 30% (" + deviationTrigger + ")");
@@ -271,11 +271,11 @@ public class StockInfo {
         if (multiplier != 1) {
             stringBuilder.append(" Mult=").append(multiplier).append("x");
         }
-        RunReport.log.info(stringBuilder);
+        RunReport.info(stringBuilder.toString());
     }
 
     public void reportCSV() {
-        RunReport.log.info(symbol + "," + currencyFormat.format(getMarketValue()));
+        RunReport.info(symbol + "," + currencyFormat.format(getMarketValue()));
     }
 
     public void addPriceInfo(int field, double price) {

@@ -13,7 +13,6 @@ import lombok.SneakyThrows;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.Map.Entry;
 
@@ -39,6 +38,7 @@ public class IBWrapper implements EWrapper {
 	private int clientId;
 	private PortfolioManager portfolioManager;
 	private boolean shouldDisconnect = false;
+	private Thread connThread;
 
 	public OrderStatusController getOrderStatusController() {
 		return orderStatusController;
@@ -95,8 +95,9 @@ public class IBWrapper implements EWrapper {
 		} catch (InterruptedException e) {
 			e.printStackTrace();
 		}
-		new Thread(() -> {
+		connThread = new Thread(() -> {
             while (m_client.isConnected()) {
+				retries = 3;
                 m_signal.waitForSignal();
                 try {
                     reader.processMsgs();
@@ -105,18 +106,40 @@ public class IBWrapper implements EWrapper {
                     error(e);
                 }
             }
-        }).start();
+        });
+		connThread.start();
 	}
 
 	public void disconnect() {
 		shouldDisconnect = true;
-		client().eDisconnect();
-		while (client().isConnected()) {
-			try {
-				Thread.sleep(100);
-			} catch (InterruptedException e) {
-				e.printStackTrace();
+		// try to disconnect 3 times, waiting for 3*100ms each time
+		int discRetries = 3;
+		while (discRetries-- > 0) {
+			client().eDisconnect();
+			int waitRetries = 3;
+			while (client().isConnected() && waitRetries-- > 0) {
+				try {
+					Thread.sleep(100);
+				} catch (InterruptedException e) {
+					e.printStackTrace();
+				}
 			}
+		}
+		if (connThread != null) {
+			connThread.interrupt();
+		}
+		// force kill thread after 1 sec - hanging on waitForSignal
+		Thread myThread = connThread;
+		try {
+			Thread.sleep(1000);
+			if (myThread != null) {
+				myThread.stop();
+				log.debug("connThread {} stopped, hmm!", myThread);
+			} else {
+				log.debug("connThread is null, great!");
+			}
+		} catch (InterruptedException e) {
+			e.printStackTrace();
 		}
 	}
 
@@ -135,7 +158,7 @@ public class IBWrapper implements EWrapper {
 					default: // extra log for unknown
 						log.error("ERR-EE " + e.getMessage());
 					case "Connection reset", "Socket closed":
-						RunReport.runError(e);
+						RunReport.loggedError(e);
 						log.error(e);
 						reconnectIfNeeded();
 						break;
@@ -144,7 +167,7 @@ public class IBWrapper implements EWrapper {
 				log.error(e);
 			}
 		} else {
-			RunReport.runError("NULL Error");
+			RunReport.loggedError("NULL Error");
 		}
 	}
 
@@ -157,7 +180,7 @@ public class IBWrapper implements EWrapper {
 
 	public void error(String str) {
 		log.error("ERR-STR " + str);
-		RunReport.runError(str);
+		RunReport.loggedError(str);
 	}
 
 	// grep ERR tws.log | sed -e 's/.*ERROR/ERROR/' -e 's/\(.*connection is \S+:\).*/\1/'| sort -u
@@ -168,29 +191,49 @@ public class IBWrapper implements EWrapper {
 // - ERR-ID -1, 2119, Market data farm is connecting:xxx
 // - ERR-ID -1, 2157, Sec-def data farm connection is broken:xxx
 // - ERR-ID -1, 2158, Sec-def data farm connection is OK:xxx
-// - ERR-ID -1, 502, Couldn't connect to TWS. Confirm that "Enable ActiveX and Socket Clients" is enabled and connection port is the same as "Socket Port" on the TWS "Edit->Global Configuration...->API->Settings" menu. Live Trading ports: TWS: 7496; IB Gateway: 4001. Simulated Trading ports for new installations of version 954.1 or newer: TWS: 7497; IB Gateway: 4002
-// - ERR-ID -1, 504, Not connected
 // - ERR-ID XX, 201, Order rejected - reason:The account does not have trading permissions for this product.  Please visit the Trading Access section of Account Management to review or request trading permissions.
 // - ERR-ID XX, 399, Order Message:
+// - ERR-ID -1, 501, Already connected.
+// - ERR-ID -1, 502, Couldn't connect to TWS. Confirm that "Enable ActiveX and Socket Clients" is enabled and connection port is the same as "Socket Port" on the TWS "Edit->Global Configuration...->API->Settings" menu. Live Trading ports: TWS: 7496; IB Gateway: 4001. Simulated Trading ports for new installations of version 954.1 or newer: TWS: 7497; IB Gateway: 4002
+// - ERR-ID -1, 504, Not connected
 // - ERR-ID -1, 513, Account Update Request Sending Error -java.net.SocketException: Broken pipe
 	// TODO Did not get message about FTBFX trading permissions error
+	static int retries = 3;
 	public void error(int id, int errorCode, String errorMsg) {
+		String message = "ERR-ID " + id + ", " + errorCode + ", " + errorMsg;
 		switch (errorCode) {
 			// skip RunReport for some errors
+			case 2100: // API client has been unsubscribed from account data.
+				log.info(message);
+				break;
+			case 501:
+				log.warn(message);
+				break;
 			case 502, 504, 513:
 				// connection related
-			case 2100: // API client has been unsubscribed from account data.
+				if (retries-- > 0) {
+					log.warn(message);
+					Thread.dumpStack();
+					try {
+						patientlyConnect();
+					} catch (ConnectionException e) {
+						e.printStackTrace();
+						RunReport.loggedError(e);
+					}
+					break;
+				}
 			case 2103, 2104, 2105, 2106, 2107, 2108, 2119, 2157, 2158:
 				// market data related
-				log.error("ERR-ID " + id + ", " + errorCode + ", " + errorMsg);
+				log.error(message);
 				break;
 			case 162: // Historical Market Data Service error message:No market data permissions for ISLAND STK
 			case 366: // No historical data query found for ticker id:1619
 			case 399, 201:
 				// order related
 			default:
-				log.error("ERR-ID " + id + ", " + errorCode + ", " + errorMsg);
-				RunReport.runError("Error id=" + id + " code=" + errorCode + " msg=" + errorMsg);
+				log.error(message);
+				RunReport.loggedError(message);
+				Thread.dumpStack();
 				break;
 		}
 	}
@@ -763,10 +806,10 @@ public class IBWrapper implements EWrapper {
 			sleep(patienceStep);
 		}
 		if (!client().isConnected()) {
-			RunReport.runError("connect: Failed to connect");
+			RunReport.loggedError("connect: Failed to connect");
 			throw new ConnectionException("Cannot connect");
 		} else {
-			RunReport.log.info("Connected to TWS");
+			RunReport.info("Connected to TWS");
 		}
 	}
 

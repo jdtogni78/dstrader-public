@@ -6,7 +6,6 @@ import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.model.*;
 import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
 import com.ib.client.Order;
-import com.ib.client.Types;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -66,7 +65,7 @@ public class SimpleRebalanceStrategy extends BaseStrategy {
         plan.validate();
 
         if (orderStatusController.hasOpenOrders()) {
-            RunReport.runError("Refusing to issue more orders with other orders open");
+            RunReport.loggedError("Refusing to issue more orders with other orders open");
             throw new HasOpenOrderException("Refusing to issue more orders with other orders open");
         }
 

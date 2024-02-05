@@ -13,7 +13,7 @@ import java.util.List;
 @Getter
 public class TradePortfolio {
     public int id;
-    public int fund_id;
+    public int portfolio_id;
     public String start_dt;
     public String end_dt;
     public String account_name;
@@ -23,6 +23,7 @@ public class TradePortfolio {
     public double max_single_order;
     public double minimum_order;
     public double max_cash_last_year;
+    public String source;
     public String mode;
     public int rebalance_period;
     public String updated_at;

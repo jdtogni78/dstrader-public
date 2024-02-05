@@ -10,6 +10,7 @@ import com.dotstar.dstrader.portfolio.orders.OrderUtils;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.history.PortfolioHistory;
 import com.dotstar.dstrader.portfolio.utils.TradingHours;
+import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.ib.client.*;
@@ -91,11 +92,13 @@ public class TestUtils {
     public static void compareResourceToOutJsonFile(String filename) throws IOException, URISyntaxException {
         byte[] f2 = Files.readAllBytes(PortfolioUtils.outPath(filename));
         byte[] f1 = Files.readAllBytes(Path.of(PortfolioUtils.resourcePath(filename)));
-        JsonParser parser = new JsonParser();
-        JsonObject obj = (JsonObject) parser.parse(new String(f1, StandardCharsets.UTF_8));
-        JsonParser parser1 = new JsonParser();
-        JsonObject obj1 = (JsonObject) parser1.parse(new String(f2, StandardCharsets.UTF_8));
-        Assert.assertEquals(obj1, obj);
+        // parse json from f1 into obj using gson
+        Gson gson = new Gson();
+        JsonObject obj1 = gson.fromJson(new String(f1, StandardCharsets.UTF_8), JsonObject.class);
+        JsonObject obj2 = gson.fromJson(new String(f2, StandardCharsets.UTF_8), JsonObject.class);
+//        JsonObject obj1 = (JsonObject) new JsonParser().parse(new String(f1, StandardCharsets.UTF_8));
+//        JsonObject obj2 = (JsonObject) new JsonParser().parse(new String(f2, StandardCharsets.UTF_8));
+        Assert.assertEquals(obj1, obj2);
     }
 
 
@@ -200,7 +203,7 @@ public class TestUtils {
         Order order;
         if (change == 0) {
             if (stockInfo.getType() == Types.SecType.FUND || stockInfo.getType() == Types.SecType.CRYPTO) {
-                change = 100.00;
+                change = 103.22;
 //                qty = change / stockInfo.getPrice();
             } else {
                 change = stockInfo.getPrice();
@@ -209,7 +212,6 @@ public class TestUtils {
         }
         order = OrderUtils.createMarketOrder(stockInfo, change);
         Assert.assertNotNull(order.account());
-        System.out.println("order.account() = " + order.account());
         StockOrder stockOrder = new StockOrder(stockInfo, order);
 
         OrderStatusController osc = ibWrapper.getOrderStatusController();
