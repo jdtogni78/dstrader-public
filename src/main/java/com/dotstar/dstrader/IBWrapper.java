@@ -149,6 +149,7 @@ public class IBWrapper implements EWrapper {
 // - ERR-EE Cannot invoke "java.io.DataInputStream.read(byte[], int, int)" because "this.m_dis" is null
 // - ERR-EE Connection reset
 // - ERR-EE Socket closed
+// - ERR-EE message is too long: ...
 	public void error(Exception e) {
 		if (e != null) {
 			if (e.getMessage() != null) {
@@ -197,6 +198,7 @@ public class IBWrapper implements EWrapper {
 // - ERR-ID -1, 502, Couldn't connect to TWS. Confirm that "Enable ActiveX and Socket Clients" is enabled and connection port is the same as "Socket Port" on the TWS "Edit->Global Configuration...->API->Settings" menu. Live Trading ports: TWS: 7496; IB Gateway: 4001. Simulated Trading ports for new installations of version 954.1 or newer: TWS: 7497; IB Gateway: 4002
 // - ERR-ID -1, 504, Not connected
 // - ERR-ID -1, 513, Account Update Request Sending Error -java.net.SocketException: Broken pipe
+// - ERR-ID -1, 505, Fatal Error: Unknown message id.
 	// TODO Did not get message about FTBFX trading permissions error
 	static int retries = 3;
 	public void error(int id, int errorCode, String errorMsg) {

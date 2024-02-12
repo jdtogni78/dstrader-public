@@ -508,9 +508,10 @@ public class Portfolio extends PortfolioConfig {
 
     public void sendAssetReport(String source, String mode) throws IOException, URISyntaxException {
         String json = PortfolioUtils.jsonString(getAssetReport(source, mode));
-        log.debug("Send Asset Report: " + json);
+        log.debug("Sending Asset Report: " + json);
         HTTPUtils post = new HTTPUtils();
         post.sendPost(json, mode);
+        RunReport.info("Asset Report sent for " + source + " mode " + mode);
     }
 
     public Map<String, Object> getAssetReport(String source, String mode) {
