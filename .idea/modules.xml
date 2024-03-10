@@ -2,6 +2,8 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
+      <module fileurl="file://$PROJECT_DIR$/DSTrader.iml" filepath="$PROJECT_DIR$/DSTrader.iml" />
+      <module fileurl="file://$PROJECT_DIR$/../DSTraderAnalysis/DSTraderAnalysis.iml" filepath="$PROJECT_DIR$/../DSTraderAnalysis/DSTraderAnalysis.iml" />
       <module fileurl="file://$PROJECT_DIR$/../FamilyFund/FamilyFund.iml" filepath="$PROJECT_DIR$/../FamilyFund/FamilyFund.iml" />
       <module fileurl="file://$PROJECT_DIR$/../FamilyFund_leadconcept/FamilyFund_leadconcept.iml" filepath="$PROJECT_DIR$/../FamilyFund_leadconcept/FamilyFund_leadconcept.iml" />
       <module fileurl="file://$PROJECT_DIR$/../dstrader-docker/dstrader-docker.iml" filepath="$PROJECT_DIR$/../dstrader-docker/dstrader-docker.iml" />

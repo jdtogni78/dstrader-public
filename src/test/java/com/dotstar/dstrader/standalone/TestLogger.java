@@ -2,7 +2,7 @@ package com.dotstar.dstrader.standalone;
 
 import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.RunReport;
-import com.dotstar.dstrader.portfolio.history.HistoryManager;
+import com.dotstar.dstrader.portfolio.history.SimulatedHistoryManager;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import org.apache.logging.log4j.Logger;
 import org.testng.Assert;
@@ -28,7 +28,7 @@ public class TestLogger {
 
     public void testDate () {
         String d = "20181025  16:00:00";
-        LocalDate date = HistoryManager.convertHistoricalTime(d).toLocalDate();
+        LocalDate date = SimulatedHistoryManager.convertHistoricalTime(d).toLocalDate();
         System.out.println("date = " + date);
         Assert.assertEquals(date.getYear(), 2018);
         Assert.assertEquals(date.getMonthValue(), 10);

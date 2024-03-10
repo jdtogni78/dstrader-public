@@ -142,7 +142,7 @@ public class StockInfo {
         }
         if (checkTarget) {
             if (deviationTrigger < 0)
-                throw new ConfigurationException("deviationTrigger cannot be zero or negative (" + deviationTrigger + ")");
+                throw new ConfigurationException("deviationTrigger cannot be negative (" + deviationTrigger + ")");
             if (targetShare < 0)
                 throw new ConfigurationException("targetShare cannot be zero or negative (" + targetShare + ")");
             if (deviationTrigger > targetShare && !(deviationTrigger == 0 && targetShare == 0))

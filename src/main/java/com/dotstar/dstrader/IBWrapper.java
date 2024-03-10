@@ -4,6 +4,7 @@
 package com.dotstar.dstrader;
 
 import com.dotstar.dstrader.portfolio.exceptions.ConnectionException;
+import com.dotstar.dstrader.portfolio.history.HistoricalDateListener;
 import com.dotstar.dstrader.portfolio.orders.IBOrderExecutor;
 import com.dotstar.dstrader.portfolio.orders.OrderStatusController;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
@@ -39,6 +40,7 @@ public class IBWrapper implements EWrapper {
 	private PortfolioManager portfolioManager;
 	private boolean shouldDisconnect = false;
 	private Thread connThread;
+	private HistoricalDateListener historicalDateListener;
 
 	public OrderStatusController getOrderStatusController() {
 		return orderStatusController;
@@ -452,7 +454,7 @@ public class IBWrapper implements EWrapper {
 		log.debug("historicalData " +
 				"reqId = " + reqId +
 				", bar = " + bar);
-		portfolioManager.getHistoryManager().historicalData(reqId, bar);
+		historicalDateListener.historicalData(reqId, bar);
 	}
 
 	public void scannerParameters(String xml) {
@@ -627,7 +629,7 @@ public class IBWrapper implements EWrapper {
 				"reqId = " + reqId +
 				", startDateStr = " + startDateStr +
 				", endDateStr = " + endDateStr);
-		portfolioManager.getHistoryManager().historicalDataEnd(reqId, startDateStr, endDateStr);
+		historicalDateListener.historicalDataEnd(reqId, startDateStr, endDateStr);
 	}
 
 	@Override
@@ -672,7 +674,7 @@ public class IBWrapper implements EWrapper {
 
 	@Override
 	public void headTimestamp(int reqId, String headTimestamp) {
-		portfolioManager.getHistoryManager().headTimestamp(reqId, headTimestamp);
+		historicalDateListener.headTimestamp(reqId, headTimestamp);
 	}
 
 	@Override
@@ -685,7 +687,7 @@ public class IBWrapper implements EWrapper {
 		log.debug("historicalDataUpdate " +
 				"reqId = " + reqId +
 				", bar = " + bar);
-        portfolioManager.getHistoryManager().historicalDataUpdate(reqId, bar);
+        historicalDateListener.historicalDataUpdate(reqId, bar);
     }
 
     @Override
@@ -827,5 +829,7 @@ public class IBWrapper implements EWrapper {
 
 	public void setPortfolioManager(PortfolioManager portfolioManager) {
 		this.portfolioManager = portfolioManager;
+		this.historicalDateListener = portfolioManager.getHistoryManager();
 	}
+
 }

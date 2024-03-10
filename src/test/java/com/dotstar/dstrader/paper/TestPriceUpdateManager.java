@@ -3,6 +3,7 @@ package com.dotstar.dstrader.paper;
 import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.portfolio.exceptions.ConfigurationException;
 import com.dotstar.dstrader.portfolio.exceptions.MissingSymbolException;
+import com.dotstar.dstrader.portfolio.history.RebalanceHistoryManager;
 import com.dotstar.dstrader.standalone.TestUtils;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
@@ -58,7 +59,7 @@ public class TestPriceUpdateManager {
     @Test(dataProvider = "prices") // TODO need to move away from singletons
     public void testPrices(String symbol, String type) throws Exception {
         IBWrapper ibWrapper = updateMissingPrices(symbol, type, true);
-        ibWrapper.getPortfolioManager().getHistoryManager().findEarliestTrade();
+        new RebalanceHistoryManager(ibWrapper.getPortfolioManager()).findEarliestTrade();
         ibWrapper.disconnect();
     }
 

@@ -1,6 +1,8 @@
 package com.dotstar.dstrader.paper;
 
 import com.dotstar.dstrader.IBWrapper;
+import com.dotstar.dstrader.portfolio.history.SimulatedHistoryManager;
+import com.dotstar.dstrader.portfolio.history.RebalanceHistoryManager;
 import com.dotstar.dstrader.standalone.TestUtils;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.history.PriceCache;
@@ -58,7 +60,7 @@ public class TestIBUsage {
         PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
         StockInfo stockInfo = TestUtils.createStockInfo(portfolioManager, symbol, type);
         Assert.assertNull(stockInfo.getHeadTimestamp());
-        portfolioManager.getHistoryManager().findEarliestTrade();
+        new RebalanceHistoryManager(portfolioManager).findEarliestTrade();
         log.info(stockInfo.getHeadTimestamp());
         Assert.assertNotNull(stockInfo.getHeadTimestamp());
     }
@@ -90,9 +92,10 @@ public class TestIBUsage {
             TestUtils.createStockInfo(portfolioManager, symbol, type);
 //            portfolioManager.makeMain();
             LocalDateTime when = LocalDate.parse("2018-10-30").atTime(10,0);
-            portfolioManager.getHistoryManager().fetchHistory(when, 5);
-            Assert.assertTrue(portfolioManager.getHistoryManager().isHistoryUpdated());
-            System.out.println(portfolioManager.getHistoryManager().jsonStringPriceCache());
+            SimulatedHistoryManager hm = new RebalanceHistoryManager(portfolioManager);
+            hm.fetchHistory(when, 5);
+            Assert.assertTrue(hm.isHistoryUpdated());
+            System.out.println(hm.jsonStringPriceCache());
             // we expect 4 as start was a tue, so no data for sat
             Assert.assertEquals(PriceCache.mainCache().getHistorySize(symbol, when, when.plusDays(5)), days);
             ibWrapper.disconnect();

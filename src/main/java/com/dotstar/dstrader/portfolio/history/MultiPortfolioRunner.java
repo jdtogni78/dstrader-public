@@ -25,6 +25,7 @@ public class MultiPortfolioRunner {
     static Logger log = LogManager.getLogger("MultiPortfolioRunner");
     private List<PortfolioManager> portfolioManagers = new ArrayList<>();
     private IBWrapper ibWrapper;
+    private RebalanceHistoryManager historyManager;
 
     public MultiPortfolioRunner(IBWrapper ibWrapper) {
         this.ibWrapper = ibWrapper;
@@ -48,7 +49,8 @@ public class MultiPortfolioRunner {
 //            portfolioManager.makeMain();
             try {
                 ibWrapper.setPortfolioManager(portfolioManager);
-                portfolioManager.getHistoryManager().simulatePeriod(startDate, endDate);
+                historyManager = new RebalanceHistoryManager(portfolioManager);
+                historyManager.simulate(startDate, endDate);
             } catch (Exception e) {
                 ex = e;
                 e.printStackTrace();
@@ -102,7 +104,9 @@ public class MultiPortfolioRunner {
 
     public void exportChangesAsCSVToOut(String multi) throws IOException, URISyntaxException {
         for (PortfolioManager portfolioManager : portfolioManagers) {
-            portfolioManager.getHistoryManager().getChanges().exportAsCSVToOut(multi + portfolioManager.getFileName() + ".csv");
+            new RebalanceHistoryManager(portfolioManager)
+                    .getChanges()
+                    .exportAsCSVToOut(multi + portfolioManager.getFileName() + ".csv");
         }
     }
 

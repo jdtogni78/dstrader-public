@@ -63,7 +63,7 @@ public class TestSetupAPIDev {
                 {"acct6", 0.15, 0.05, 100.0, 0.20, 90, "STD", 1, null, "Invalid symbol"},
                 {"acct7", 0.15, 0.05, 100.0, 0.20, 90, "STD", 1, null, "No enum constant com.ib.client.Types.SecType"},
                 {"acct8", 0.15, 0.05, 100.0, 0.20, 90, "STD", 1, null, "targetShare cannot be zero or negative"},
-                {"acct9", 0.15, 0.05, 100.0, 0.20, 90, "STD", 1, null, "deviationTrigger cannot be zero or negative"},
+                {"acct9", 0.15, 0.05, 100.0, 0.20, 90, "STD", 1, null, "deviationTrigger cannot be negative"},
                 {"acct10", 0.15, 0.05, 100.0, 0.20, 90, "MAX", 1, new Object[][]{{"AAA", "STK", 0.85, 0.31}}, "deviationTrigger (1.0) cannot be more than targetShare"},
         };
     }

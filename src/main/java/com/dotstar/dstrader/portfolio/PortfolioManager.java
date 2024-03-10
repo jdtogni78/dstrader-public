@@ -5,8 +5,9 @@ import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
 import com.dotstar.dstrader.portfolio.exceptions.ConfigurationException;
 import com.dotstar.dstrader.portfolio.exceptions.MissingSymbolException;
-import com.dotstar.dstrader.portfolio.history.HistoryManager;
+import com.dotstar.dstrader.portfolio.history.SimulatedHistoryManager;
 import com.dotstar.dstrader.portfolio.history.PriceCache;
+import com.dotstar.dstrader.portfolio.history.RebalanceHistoryManager;
 import com.dotstar.dstrader.portfolio.history.Simulator;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.model.RunState;
@@ -28,7 +29,7 @@ public class PortfolioManager {
     private transient final PriceUpdateManager priceUpdateManager;
     private transient final AccountManager accountManager;
     private transient final BaseStrategy investStrategy;
-    private transient final HistoryManager historyManager;
+    private transient final SimulatedHistoryManager historyManager;
     private transient Simulator simulator;
 
     public PortfolioManager(IBWrapper ibWrapper, Portfolio portfolio) {
@@ -40,7 +41,7 @@ public class PortfolioManager {
         this.portfolio = portfolio;
         priceUpdateManager = new PriceUpdateManager(ibWrapper, portfolio);
         accountManager = new AccountManager(ibWrapper, portfolio);
-        historyManager = new HistoryManager(this); // TODO: update on add portfolio
+        historyManager = new RebalanceHistoryManager(this); // TODO: update on add portfolio
     }
 
     public PortfolioManager(IBWrapper ibWrapper) {
@@ -71,7 +72,7 @@ public class PortfolioManager {
         return investStrategy;
     }
 
-    public HistoryManager getHistoryManager() {
+    public SimulatedHistoryManager getHistoryManager() {
         return historyManager;
     }
 

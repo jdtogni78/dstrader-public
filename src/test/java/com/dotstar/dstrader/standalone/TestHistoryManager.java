@@ -1,8 +1,8 @@
 package com.dotstar.dstrader.standalone;
 
+import com.dotstar.dstrader.portfolio.history.SimulatedHistoryManager;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
-import com.dotstar.dstrader.portfolio.history.HistoryManager;
 import com.dotstar.dstrader.portfolio.history.PortfolioHistory;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -34,8 +34,8 @@ public class TestHistoryManager {
     }
 
     public void tesTimeConversions() {
-        Assert.assertNotNull(HistoryManager.convertBarTime("20150904"));
-        Assert.assertNotNull(HistoryManager.convertHistoricalTime("20151001  16:00:00"));
-        Assert.assertNotNull(HistoryManager.convertHistoricalTime("20151130  16:00:00"));
+        Assert.assertNotNull(SimulatedHistoryManager.convertBarTime("20150904"));
+        Assert.assertNotNull(SimulatedHistoryManager.convertHistoricalTime("20151001  16:00:00"));
+        Assert.assertNotNull(SimulatedHistoryManager.convertHistoricalTime("20151130  16:00:00"));
     }
 }

@@ -2,8 +2,9 @@ package com.dotstar.dstrader.paper;
 
 import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
-import com.dotstar.dstrader.portfolio.history.HistoryManager;
+import com.dotstar.dstrader.portfolio.history.SimulatedHistoryManager;
 import com.dotstar.dstrader.portfolio.history.PriceCache;
+import com.dotstar.dstrader.portfolio.history.RebalanceHistoryManager;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.ib.client.Types;
 import org.apache.logging.log4j.LogManager;
@@ -63,7 +64,8 @@ public class TestHistPrices {
         portfolioManager.getPortfolio().add(stockInfo);
         LocalDateTime startDate = LocalDate.parse(start).atTime(10,0);
         LocalDateTime endDate   = LocalDate.parse(end).atTime(10,0);
-        HistoryManager historyManager = portfolioManager.getHistoryManager();
+
+        SimulatedHistoryManager historyManager = new RebalanceHistoryManager(portfolioManager);
         PriceCache.mainCache().clear();
 
         historyManager.setTimeout(2*1000);

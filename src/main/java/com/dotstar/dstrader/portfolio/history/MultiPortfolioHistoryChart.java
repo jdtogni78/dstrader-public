@@ -5,7 +5,6 @@ import com.dotstar.dstrader.portfolio.exceptions.MissingSymbolException;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
 import org.apache.logging.log4j.Level;
-import org.jetbrains.annotations.Nullable;
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.ChartPanel;
 import org.jfree.chart.JFreeChart;
@@ -82,7 +81,7 @@ public class MultiPortfolioHistoryChart extends JFrame {
         double first = 0;
 
         for (PortfolioManager portfolioManager : portfolioManagers) {
-            HistoryManager history = portfolioManager.getHistoryManager();
+            SimulatedHistoryManager history = new RebalanceHistoryManager(portfolioManager);
             for (Map.Entry<LocalDateTime, List<Portfolio>> entry : history.getHistory().getData().entrySet()) {
                 for (Portfolio portfolio : entry.getValue()) {
                     String name = getPortfolioName(portfolioManager) + (title != null? " - " + title : "");

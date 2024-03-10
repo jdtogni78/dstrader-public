@@ -106,11 +106,13 @@ public class TestEasyQuitterStrategy {
         double amount = 100.0;
         Order order = OrderUtils.createTrailingStopOrder(stockInfo, amount); // testing setQuantity actually
         StockOrder stockOrder = new StockOrder(stockInfo, order);
+
         String message = "expected cost: " + amount + " actual: " + stockOrder.getCost();
         System.out.println("message = " + message);
         System.out.println("amount = " + amount);
         System.out.println("price = " + stockInfo.getPrice());
         System.out.println("quantity = " + order.totalQuantity());
+
         Assert.assertTrue(amount > stockOrder.getCost());
         Assert.assertTrue(amount - stockOrder.getCost() < stockInfo.getPrice());
     }

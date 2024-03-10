@@ -98,6 +98,8 @@ public class TestSetupApi {
     @DataProvider(name="missing")
     public Object[][] dpMissing() {
         return new Object[][]{
+                // accountName, cashTarget, cashReserveTarget, maxSingleOrder, minimumOrder, rebalancePeriod, stocks, msg
+                // stocks = {symbol, type, target, deviation}
                 {   null, 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL", "STK",   0.15, 0.07}, {"SOXL", "STK", 0.70, 0.08}}, "Missing accountName for"},
                 {"acct1",  0.0, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL", "STK",   0.15, 0.07}, {"SOXL", "STK", 0.70, 0.08}}, "Cash reserve (0.05) must be smaller than cash target: 0.0"},
                 {"acct1", 0.15,  0.0, 0.20,  100.00, 90, new Object[][]{ {"SPXL", "STK",   0.15, 0.07}, {"SOXL", "STK", 0.70, 0.08}}, "cashReserveTarget cannot be zero or negative (0.0) for API_acct1"},
@@ -107,7 +109,7 @@ public class TestSetupApi {
                 {"acct1", 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {null,   "STK",   0.15, 0.07}, {"SOXL", "STK", 0.70, 0.08}}, "Missing symbol"},
                 {"acct1", 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL",  null,   0.15, 0.07}, {"SOXL", "STK", 0.70, 0.08}}, "Name is null"},
                 {"acct1", 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL", "STK",    0.0, 0.07}, {"SOXL", "STK", 0.70, 0.08}}, "deviationTrigger (0.07) cannot be more than targetShare (0.0)"},
-                {"acct1", 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL", "STK",   0.15,  0.0}, {"SOXL", "STK", 0.70, 0.08}}, "deviationTrigger cannot be zero or negative (0.0)"},
+//                {"acct1", 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL", "STK",   0.15,  0.0}, {"SOXL", "STK", 0.70, 0.08}}, "deviationTrigger cannot be negative (0.0)"},
 
                 {"acct1", 0.16, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL",   "STK", 0.15,  0.07}, {"SOXL", "STK", 0.70, 0.08}}, "Target needs to add to 100%, found 101.0%"},
                 {"acct1", 0.15, 0.16, 0.20,  100.00, 90, new Object[][]{ {"SPXL",   "STK", 0.15,  0.07}, {"SOXL", "STK", 0.70, 0.08}}, "Cash reserve (0.16) must be smaller than cash target: 0.15"},
@@ -117,7 +119,7 @@ public class TestSetupApi {
                 {"acct1", 0.15, 0.05, 0.20,  100.00,366, new Object[][]{ {"SPXL",   "STK", 0.15,  0.07}, {"SOXL", "STK", 0.70, 0.08}}, "rebalance period cannot be more than a year (366)"},
 //                {"acct1", 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {"XXXXXX", "STK", 0.15,  0.07}, {"SOXL", "STK", 0.70, 0.08}}},
                 {"acct1", 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL", "AAAAA", 0.15,  0.07}, {"SOXL", "STK", 0.70, 0.08}}, "No enum constant"},
-                {"acct1", 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL", "STK",   0.16, -0.01}, {"SOXL", "STK", 0.70, 0.08}}, "deviationTrigger cannot be zero or negative (-0.01)"},
+                {"acct1", 0.15, 0.05, 0.20,  100.00, 90, new Object[][]{ {"SPXL", "STK",   0.16, -0.01}, {"SOXL", "STK", 0.70, 0.08}}, "deviationTrigger cannot be negative (-0.01)"},
         };
     }
 

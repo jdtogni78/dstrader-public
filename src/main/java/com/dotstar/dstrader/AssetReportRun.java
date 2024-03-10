@@ -1,7 +1,8 @@
 package com.dotstar.dstrader;
 
 import com.dotstar.dstrader.portfolio.PortfolioManager;
-import com.dotstar.dstrader.portfolio.history.HistoryManager;
+import com.dotstar.dstrader.portfolio.history.AssetReportHistoryManager;
+import com.dotstar.dstrader.portfolio.history.SimulatedHistoryManager;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.setup_api.TradePortfolio;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
@@ -165,7 +166,7 @@ public class AssetReportRun {
         LocalDateTime startDate = LocalDate.parse(start).atTime(10,0);
         LocalDate endDate = LocalDate.parse(end);
 
-        HistoryManager hm = portfolioManager.getHistoryManager();
-        hm.sendAssetReportPeriod(portfolio.getSource(), startDate, endDate, mode);
+        SimulatedHistoryManager hm = new AssetReportHistoryManager(portfolioManager, portfolio.getSource(), mode);
+        hm.simulate(startDate, endDate);
     }
 }
