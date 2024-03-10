@@ -192,7 +192,11 @@ public class IBWrapper implements EWrapper {
 // - ERR-ID -1, 2119, Market data farm is connecting:xxx
 // - ERR-ID -1, 2157, Sec-def data farm connection is broken:xxx
 // - ERR-ID -1, 2158, Sec-def data farm connection is OK:xxx
-// - ERR-ID XX, 201, Order rejected - reason:The account does not have trading permissions for this product.  Please visit the Trading Access section of Account Management to review or request trading permissions.
+// - ERR-ID XX, 201, Order rejected - reason:The account does not have trading permissions for this product.
+// Please visit the Trading Access section of Account Management to review or request trading permissions.
+// - ERR-ID  2, 201, Order rejected - reason:Order rejected - if executed, your order would cause your crypto account(s)
+// to exceed the lesser of: 10% of your total account equity across your brokerage and crypto account(s);
+// and USD 1 million. <a href="https://www.clientam.com/portal.proxy/v1/portal/faq/tag/crypto_limit?isEmbedded=1">More information </a>.
 // - ERR-ID XX, 399, Order Message:
 // - ERR-ID -1, 501, Already connected.
 // - ERR-ID -1, 502, Couldn't connect to TWS. Confirm that "Enable ActiveX and Socket Clients" is enabled and connection port is the same as "Socket Port" on the TWS "Edit->Global Configuration...->API->Settings" menu. Live Trading ports: TWS: 7496; IB Gateway: 4001. Simulated Trading ports for new installations of version 954.1 or newer: TWS: 7497; IB Gateway: 4002
