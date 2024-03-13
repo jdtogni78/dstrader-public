@@ -4,6 +4,7 @@ import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
+import com.dotstar.dstrader.portfolio.utils.ChartUtils;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import lombok.SneakyThrows;
 import org.apache.logging.log4j.LogManager;
@@ -64,11 +65,12 @@ public class MultiPortfolioRunner {
     public void createChart(String title, String tag) {
         SwingUtilities.invokeLater(() -> {
             try {
-                MultiPortfolioHistoryChart example = new MultiPortfolioHistoryChart(portfolioManagers, title, tag, null);
-                example.pack();
-                example.setSize(3000, 1500);
-                example.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
-                example.setVisible(true);
+                DSChart myChart = new DSChart("Portfolio History Chart");
+                myChart.marketValueChart(portfolioManagers, title, tag, null);
+                myChart.pack();
+                myChart.setSize(3000, 1500);
+                myChart.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+                myChart.setVisible(true);
             } catch (Exception e) {
                 e.printStackTrace();
             }
@@ -77,26 +79,9 @@ public class MultiPortfolioRunner {
 
     public void saveImage(String filename, String tag, Dimension size) {
         try {
-            MultiPortfolioHistoryChart example = new MultiPortfolioHistoryChart(portfolioManagers, filename, tag, size);
-//            example.setMinimumSize(new Dimension(6000, 1500));
-//            example.pack();
-
-            Component c = example.getContentPane();
-            JFrame frame = new JFrame();
-            frame.setBackground(Color.WHITE);
-            frame.setUndecorated(true);
-            frame.getContentPane().add(c);
-            frame.pack();
-            BufferedImage bi = new BufferedImage(c.getWidth(), c.getHeight(), BufferedImage.TYPE_INT_ARGB);
-            Graphics2D graphics = bi.createGraphics();
-            c.print(graphics);
-            graphics.dispose();
-            frame.dispose();
-            example.dispose();
-
-            File outputfile = new File(PortfolioUtils.outPath(filename) + "_" + tag + ".png");
-            ImageIO.write(bi, "png", outputfile);
-            log.info("Saved image to " + outputfile.getAbsolutePath());
+            DSChart myChart = new DSChart("Portfolio History Chart");
+            myChart.marketValueChart(portfolioManagers, filename, tag, size);
+            ChartUtils.saveImage(filename, tag, myChart);
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -117,9 +102,4 @@ public class MultiPortfolioRunner {
     public void setMonthlyDeposit(double depositValue) {
         portfolioManagers.forEach(portfolioManager -> portfolioManager.getPortfolio().setMonthlyDeposit(depositValue));
     }
-
-    public void exportImage() {
-
-    }
-
 }

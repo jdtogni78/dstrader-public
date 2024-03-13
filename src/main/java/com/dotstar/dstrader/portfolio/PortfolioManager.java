@@ -14,6 +14,8 @@ import com.dotstar.dstrader.portfolio.model.RunState;
 import com.dotstar.dstrader.portfolio.orders.BaseStrategy;
 import com.dotstar.dstrader.portfolio.orders.OrderStatusController;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
+import lombok.Getter;
+import lombok.Setter;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -23,17 +25,22 @@ public class PortfolioManager {
     static Logger log = LogManager.getLogger("PortfolioManager");
 
 //    private static PortfolioManager main;
+    @Getter
     private final IBWrapper ibWrapper;
+    @Getter
     private Portfolio portfolio;
 
     private transient final PriceUpdateManager priceUpdateManager;
     private transient final AccountManager accountManager;
     private transient final BaseStrategy investStrategy;
-    private transient final SimulatedHistoryManager historyManager;
+    @Getter
+    private transient SimulatedHistoryManager historyManager;
+    @Getter
     private transient Simulator simulator;
 
     public PortfolioManager(IBWrapper ibWrapper, Portfolio portfolio) {
         this.ibWrapper = ibWrapper;
+        historyManager = new RebalanceHistoryManager(this); // TODO: update on add portfolio
         if (ibWrapper != null) {
             this.ibWrapper.setPortfolioManager(this);
         }
@@ -41,11 +48,15 @@ public class PortfolioManager {
         this.portfolio = portfolio;
         priceUpdateManager = new PriceUpdateManager(ibWrapper, portfolio);
         accountManager = new AccountManager(ibWrapper, portfolio);
-        historyManager = new RebalanceHistoryManager(this); // TODO: update on add portfolio
     }
 
     public PortfolioManager(IBWrapper ibWrapper) {
         this(ibWrapper, new Portfolio());
+    }
+
+    public void setHistoryManager(SimulatedHistoryManager historyManager) {
+        this.historyManager = historyManager;
+        this.ibWrapper.setPortfolioManager(this);
     }
 
     public void setPortfolioFile(String fileName) throws ConfigurationException, IOException, MissingSymbolException, CannotCreateStockInfo {
@@ -72,19 +83,11 @@ public class PortfolioManager {
         return investStrategy;
     }
 
-    public SimulatedHistoryManager getHistoryManager() {
-        return historyManager;
-    }
-
     public void startSimulation(PriceCache priceCache, OrderStatusController orderStatusController) {
         portfolio.startSimulation();
         orderStatusController.reset();
         simulator = new Simulator(portfolio, priceCache, orderStatusController);
         getStrategy().setExecutor(simulator.getOrderExecutor());
-    }
-
-    public Portfolio getPortfolio() {
-        return portfolio;
     }
 
     public String getFileName() {
@@ -105,11 +108,8 @@ public class PortfolioManager {
         }
     }
 
-    public IBWrapper getIBWrapper() {
-        return ibWrapper;
-    }
+//    public IBWrapper getIBWrapper() {
+//        return ibWrapper;
+//    }
 
-    public Simulator getSimulator() {
-        return simulator;
-    }
 }

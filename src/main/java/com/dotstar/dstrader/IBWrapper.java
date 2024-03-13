@@ -85,7 +85,7 @@ public class IBWrapper implements EWrapper {
 //		String host = System.getProperty("jts.host");
 		String host = "127.0.0.1";
 		host = host != null ? host : "";
-		log.debug("Connect " + clientId + " @ " + host + ":" + port);
+		log.info("Connect " + clientId + " @ " + host + ":" + port);
 		m_client.eConnect(host, port, clientId);
 
         final EReader reader = new EReader(m_client, m_signal);

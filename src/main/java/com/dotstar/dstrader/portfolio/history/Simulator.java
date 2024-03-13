@@ -15,14 +15,12 @@ import org.apache.logging.log4j.Logger;
 
 public class Simulator {
 
-    private final PriceCache priceCache;
     private ArrayList<StockOrder> orders = new ArrayList<>();
     private SimulatedOrderExecutor executor;
     static final Logger log = LogManager.getLogger("Simulator");
 
     public Simulator(Portfolio portfolio, PriceCache priceCache, OrderStatusController orderStatusController) {
         executor = new SimulatedOrderExecutor(portfolio, this, priceCache, orderStatusController);
-        this.priceCache = priceCache;
     }
 
     public void addOrder(StockOrder so) {

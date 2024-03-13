@@ -63,11 +63,7 @@ public abstract class SimulatedHistoryManager extends HistoryManager {
             portfolio.printBasics(Level.DEBUG);
             portfolio.resetPrices();
             if (isMarketOpen(today) && setHistoricalData(today)) {
-                portfolio.adjustMultipliers();
-                portfolio.updateTotalMarketValue();
-                history.put(today, portfolio, "before");
-
-                simulateDay(portfolio, lastDay, today);
+                simulateDayLoop(portfolio, today, lastDay);
                 lastDay = today;
             } else {
                 log.warn("Could not update historical data, will skip today");
@@ -76,6 +72,16 @@ public abstract class SimulatedHistoryManager extends HistoryManager {
                     Math.max(portfolio.getCashTargetValue() + portfolio.getCashReserve(),
                             portfolio.getMaxCashLastYear()));
         }
+    }
+
+    protected void simulateDayLoop(Portfolio portfolio, LocalDateTime today, LocalDateTime lastDay) throws Exception {
+        portfolio.adjustMultipliers();
+        portfolio.updateTotalMarketValue();
+        history.put(today, portfolio, "before");
+
+        simulateDay(portfolio, lastDay, today);
+        lastDay = today;
+        return;
     }
 
     protected abstract void startSimulation();

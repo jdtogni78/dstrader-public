@@ -38,7 +38,8 @@ public class PortfolioHistory {
     public void createChart(String tag) {
         SwingUtilities.invokeLater(() -> {
             try {
-                PortfolioHistoryChart example = new PortfolioHistoryChart(this, tag);
+                DSChart example = new DSChart("Portfolio History Chart");
+                example.historyChart(this, tag);
                 example.pack();
                 example.setSize(1900, 1000);
                 example.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);

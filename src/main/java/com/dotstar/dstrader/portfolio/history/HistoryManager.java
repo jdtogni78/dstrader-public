@@ -29,7 +29,7 @@ public abstract class HistoryManager implements HistoricalDateListener {
 
     public HistoryManager(PortfolioManager portfolioManager) {
         this.portfolioManager = portfolioManager;
-        this.ibWrapper = portfolioManager.getIBWrapper();
+        this.ibWrapper = portfolioManager.getIbWrapper();
 //        log.setLevel(Level.DEBUG);
     }
 

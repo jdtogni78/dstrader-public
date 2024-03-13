@@ -15,6 +15,9 @@ import java.time.LocalDateTime;
 import java.util.*;
 
 public class PriceCache {
+    private static String defaultCacheFile = "defPriceCache.json";
+    private static String cacheFileName;
+
     public enum PriceType {
         PRICE_DEFAULT(),
         PRICE_LOW(),
@@ -32,6 +35,11 @@ public class PriceCache {
     public static PriceCache mainCache() {
         if (main == null) {
             main = new PriceCache();
+            try {
+                loadCache(defaultCacheFile);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
         }
         return main;
     }
@@ -189,10 +197,13 @@ public class PriceCache {
     public void saveCache(String fileName) throws IOException, URISyntaxException {
         String content = jsonStringPriceCache();
         PortfolioUtils.writeToOut(fileName, content, true);
+        log.info("PriceCache saved to " + fileName);
     }
 
     public static PriceCache loadCache(String fileName) throws IOException, URISyntaxException {
+        cacheFileName = fileName;
         main = PortfolioUtils.loadJsonFromOut(fileName, PriceCache.class);
+        log.info("PriceCache loaded from " + fileName);
         return main;
     }
 
@@ -203,6 +214,15 @@ public class PriceCache {
     public void clear() {
         priceCache.clear();
         priceCacheFetched.clear();
+    }
+
+    // on destroy, save cache
+    public void close() {
+        try {
+            saveCache(cacheFileName);
+        } catch (IOException | URISyntaxException e) {
+            e.printStackTrace();
+        }
     }
 
 }
