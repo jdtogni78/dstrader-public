@@ -71,8 +71,14 @@ public class TestHistPrices {
         historyManager.setTimeout(2*1000);
         historyManager.setRetries(5);
 
-        historyManager.fetchHistory(startDate, (int) DAYS.between(startDate, endDate));
         int count = PriceCache.mainCache().getHistorySize(symbol, startDate, endDate);
+        System.out.println("before count = " + count);
+        Assert.assertEquals(count, 0);
+
+        historyManager.fetchHistory(startDate, (int) DAYS.between(startDate, endDate));
+
+        count = PriceCache.mainCache().getHistorySize(symbol, startDate, endDate);
+        System.out.println("after count = " + count);
         Assert.assertEquals(count, historySize);
 //        portfolioManager.getPortfolio().delete(stockInfo);
         ibWrapper.disconnect();

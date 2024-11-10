@@ -66,7 +66,7 @@ public class IBOrderExecutor extends OrderExecutor {
             RunReport.info("DRY RUN - Skip cancel order " + order.orderId());
             return;
         }
-        ibWrapper.mainClient().cancelOrder(order.orderId());
+        ibWrapper.mainClient().cancelOrder(order.orderId(), null);
     }
 
     @Override

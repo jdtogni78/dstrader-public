@@ -186,6 +186,11 @@ public class IBWrapper implements EWrapper {
 		RunReport.loggedError(str);
 	}
 
+	@Override
+	public void error(int i, int i1, String s, String s1) {
+		this.error(i + " " + i1 + " " + s + " " + s1);
+	}
+
 	// grep ERR tws.log | sed -e 's/.*ERROR/ERROR/' -e 's/\(.*connection is \S+:\).*/\1/'| sort -u
 // - ERR-ID -1, 2107, HMDS data farm connection is inactive but should be available upon demand.ushmds
 // - ERR-ID -1, 2104, Market data farm connection is OK:xxx
@@ -798,6 +803,16 @@ public class IBWrapper implements EWrapper {
 	@Override
 	public void wshEventData(int i, String s) {
 		log.debug("wshEventData " + "i = " + i + ", s = " + s);
+	}
+
+	@Override
+	public void historicalSchedule(int i, String s, String s1, String s2, List<HistoricalSession> list) {
+		log.debug("historicalSchedule i = " + i + ", s = " + s + ", s1 = " + s1 + ", s2 = " + s2 + ", list = " + list);
+	}
+
+	@Override
+	public void userInfo(int i, String s) {
+		log.debug("userInfo " + i + " " + s);
 	}
 
 //	public EJavaSignal getSignal() {

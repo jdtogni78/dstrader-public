@@ -13,6 +13,9 @@ import org.apache.logging.log4j.Logger;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -57,7 +60,16 @@ public abstract class HistoryManager implements HistoricalDateListener {
         try {
             return LocalDateTime.parse(dateTime, PortfolioUtils.dateTimeFormatter);
         } catch (Exception e) {
-            return LocalDateTime.parse(dateTime, PortfolioUtils.dateTimeFormatterB);
+            try {
+                return LocalDateTime.parse(dateTime, PortfolioUtils.dateTimeFormatterB);
+            } catch (Exception e1) {
+                DateTimeFormatter formatterWithZone = DateTimeFormatter.ofPattern("yyyyMMdd HH:mm:ss z");
+                ZonedDateTime zonedDateTime = ZonedDateTime.parse(
+                        dateTime,
+                        formatterWithZone.withZone(ZoneId.of("America/Los_Angeles"))
+                );
+                return zonedDateTime.toLocalDateTime();
+            }
         }
     }
 
