@@ -8,7 +8,10 @@ import com.dotstar.dstrader.portfolio.utils.PortfolioPrinter;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.google.gson.Gson;
 import com.ib.client.Types;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.SneakyThrows;
+import lombok.experimental.Accessors;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -26,32 +29,30 @@ import static com.dotstar.dstrader.portfolio.utils.PortfolioUtils.currencyFormat
 public class Portfolio extends PortfolioConfig {
     static Logger log = LogManager.getLogger("Portfolio");
 
-    private String name = "portfolio";
-    protected String accountName;
-    protected List<StockInfo> stocks = new ArrayList<>();
-    protected double totalMarketValue;
-    protected double cashValue;
+    @Getter @Setter private String name = "portfolio";
+    @Getter @Setter private int lookbackDays = 0;
+    @Getter @Setter private double minimumOrder = 0;
+    @Getter @Setter protected String accountName;
+    final protected List<StockInfo> stocks = new ArrayList<>();
+    @Getter protected double totalMarketValue;
+    @Getter protected double cashValue;
 
-    private double monthlyDeposit;
-    private boolean isSimulation;
-    private double alertTargetDeviation = 0.1;
-    private double grossPositionValue;
-    private double netLiquidation;
+    @Getter @Setter private double monthlyDeposit;
+    @Getter @Setter private boolean isSimulation;
+    @Getter @Setter private double alertTargetDeviation = 0.1;
+    @Getter @Setter private double grossPositionValue;
+    @Getter @Setter private double netLiquidation;
 
     // run status
-    private boolean wasDueByDate;
-    private boolean neededRebalance;
     private boolean wasRebalancedRecently;
     private boolean wasTooDistant;
+    @Setter @Getter @Accessors(fluent = true)
     private boolean neededUpdate;
-    private ArrayList<String> rebalanceStocks = new ArrayList<>();
-    private long daysSinceRebalance;
-    private String nickName;
-    private String source;
+    @Getter private long daysSinceRebalance;
 
-    public double getCashValue() {
-        return cashValue;
-    }
+    @Setter @Getter private String nickName;
+    @Setter @Getter private String source;
+    private final List<String> reasons = new ArrayList<>();
 
     public synchronized void setCashValue(double cashValue) {
         this.cashValue = cashValue;
@@ -120,10 +121,6 @@ public class Portfolio extends PortfolioConfig {
         return totalMarketValue * cashReserveTarget;
     }
 
-    public double getTotalMarketValue() {
-        return totalMarketValue;
-    }
-
     public synchronized StockInfo getStockInfoBySymbol(String symbol) throws MissingSymbolException {
         for (StockInfo stockInfo : stocks) {
             if (stockInfo.getSymbol() == null) {
@@ -147,28 +144,6 @@ public class Portfolio extends PortfolioConfig {
 
     public synchronized void resetPrices() {
         stocks.forEach(StockInfo::resetPrice);
-    }
-
-    public boolean needsUpdate() {
-        wasDueByDate = runState.isDueByDate();
-        neededUpdate = wasDueByDate || needsRebalance();
-        return neededUpdate;
-    }
-
-    public boolean needsRebalance() {
-        boolean ret = false;
-        for (StockInfo stockInfo : getStocks()) {
-            boolean rebalance = stockInfo.needsRebalance();
-            ret = ret || rebalance;
-            if (rebalance) {
-                rebalanceStocks.add(stockInfo.getSymbol());
-            }
-        }
-        if (ret) {
-            log.debug("needs rebalance");
-        }
-        neededRebalance = ret;
-        return ret;
     }
 
     @SuppressWarnings("MethodDoesntCallSuperMethod")
@@ -265,14 +240,6 @@ public class Portfolio extends PortfolioConfig {
         return portfolio;
     }
 
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public String getName() {
-        return name;
-    }
-
     public synchronized String jsonContracts() {
         List<String> obj = stocks.stream().map(stockInfo -> {
                     try {
@@ -299,28 +266,12 @@ public class Portfolio extends PortfolioConfig {
         return PortfolioUtils.jsonString(json);
     }
 
-    public void setMonthlyDeposit(double monthlyDeposit) {
-        this.monthlyDeposit = monthlyDeposit;
-    }
-
-    public double getMonthlyDeposit() {
-        return monthlyDeposit;
-    }
-
-    public boolean isSimulation() {
-        return isSimulation;
-    }
-
     public void startSimulation() {
         isSimulation = true;
     }
 
     public synchronized void adjustMultipliers() {
         stocks.forEach(StockInfo::adjustMultiplier);
-    }
-
-    public RunState getRunState() {
-        return runState;
     }
 
     public boolean validateRebalance() throws NoPortfolioException {
@@ -359,14 +310,6 @@ public class Portfolio extends PortfolioConfig {
             RunReport.loggedError("getCashCurrentShare: NO TOTAL MARKET VALUE");
         }
         return 0;
-    }
-
-    public double getAlertTargetDeviation() {
-        return alertTargetDeviation;
-    }
-
-    public void setAlertTargetDeviation(double alertTargetDeviation) {
-        this.alertTargetDeviation = alertTargetDeviation;
     }
 
     public void exportAsJsonToOut(String fileName) throws IOException, URISyntaxException {
@@ -413,18 +356,6 @@ public class Portfolio extends PortfolioConfig {
         RunReport.info("### Report Finished");
     }
 
-    public void setGrossPositionValue(double value) {
-        this.grossPositionValue = value;
-    }
-
-    public void setNetLiquidation(double netLiquidation) {
-        this.netLiquidation = netLiquidation;
-    }
-
-    public double getNetLiquidation() {
-        return netLiquidation;
-    }
-
     public synchronized void validateCompleteness() throws IncompleteAccountException {
         double calcGross = 0;
         double calcNetLiq = 0;
@@ -463,43 +394,11 @@ public class Portfolio extends PortfolioConfig {
         }
     }
 
-    public String getAccountName() {
-        return accountName;
-    }
-
-    public void setAccountName(String accountName) {
-        this.accountName = accountName;
-    }
-
-    public boolean wasDueByDate() {
-        return wasDueByDate;
-    }
-
-    public boolean neededRebalance() {
-        return neededRebalance;
-    }
-
-    public boolean neededUpdate() {
-        return neededRebalance;
-    }
-
-    public boolean wasRebalancedRecently() {
-        return wasRebalancedRecently;
-    }
-
-    public boolean wasTooDistant() {
-        return wasTooDistant;
-    }
-
-    public long getDaysSinceRebalance() {
-        return daysSinceRebalance;
-    }
-
     public String getReasons() {
         StringBuilder s = new StringBuilder();
-        if (wasDueByDate) s.append("Was due by date\n");
+        if (neededUpdate) s.append("Needed update\n");
+        reasons.forEach((str) -> s.append(str + "\n"));
         if (wasTooDistant) s.append("Was too distant\n");
-        if (neededRebalance) s.append("Needed rebalance: ").append(String.join(", ", rebalanceStocks)).append("\n");
         if (wasRebalancedRecently) s.append("Was rebalanced recently\n");
         s.append("Days since rebalance: ").append(daysSinceRebalance).append("\n");
         s.append("\n");
@@ -559,19 +458,22 @@ public class Portfolio extends PortfolioConfig {
         }
     }
 
-    public String getNickName() {
-        return nickName;
+    public void addReason(String s) {
+        reasons.add(s);
     }
 
-    public void setNickName(String nickName) {
-        this.nickName = nickName;
-    }
-
-    public void setSource(String source) {
-        this.source = source;
-    }
-
-    public String getSource() {
-        return source;
+    public void reset() {
+        super.reset();
+        stocks.clear();
+        totalMarketValue = 0.0;
+        cashValue = 0;
+        grossPositionValue = 0;
+        netLiquidation = 0;
+        wasRebalancedRecently = false;
+        wasTooDistant = false;
+        daysSinceRebalance = 0;
+        neededUpdate = false;
+        lookbackDays = 0;
+        reasons.clear();
     }
 }

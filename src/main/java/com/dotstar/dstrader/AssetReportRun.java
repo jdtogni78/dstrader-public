@@ -149,9 +149,9 @@ public class AssetReportRun {
         ibWrapper.connect();
         portfolioManager.getPortfolio().getRunState().setProcessingDateTime(LocalDateTime.now());
 
-        portfolioManager.accountManager().updateAccountList();
-        portfolioManager.accountManager().updateCurrentAccount();
-        portfolioManager.priceUpdateManager().updateMissingPrices();
+        portfolioManager.getAccountManager().updateAccountList();
+        portfolioManager.getAccountManager().updateCurrentAccount();
+        portfolioManager.getPriceUpdateManager().updateMissingPrices();
 
         portfolioManager.getPortfolio().sendAssetReport(portfolio.getSource(), mode);
         RunReport.finalReport(portfolio.getAccountName());
@@ -167,6 +167,6 @@ public class AssetReportRun {
         LocalDate endDate = LocalDate.parse(end);
 
         SimulatedHistoryManager hm = new AssetReportHistoryManager(portfolioManager, portfolio.getSource(), mode);
-        hm.simulate(startDate, endDate);
+        hm.simulate(startDate, endDate.atTime(10,0));
     }
 }

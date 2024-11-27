@@ -22,15 +22,19 @@ import java.time.LocalTime;
 import java.util.List;
 
 public class DailyRun {
-    static Logger log = LogManager.getLogger("DailyRun");
-    private static boolean dontRunStrategy;
-    private static boolean dontExecuteOrders;
-    private static boolean dontValidateTradingHours;
-    private static boolean dontUpdateAccountAfterRun;
-    private static List<String> allErros;
-    private static List<String> allWarns;
+    Logger log = LogManager.getLogger("DailyRun");
+    private boolean dontRunStrategy;
+    private boolean dontExecuteOrders;
+    private boolean dontValidateTradingHours;
+    private boolean dontUpdateAccountAfterRun;
+    private List<String> allErros;
+    private List<String> allWarns;
 
     public static void main(String[] args) {
+        new DailyRun().mainRun(args);
+    }
+
+    public void mainRun(String[] args) {
         RunReport.info("Starting daily run");
 
         if (args.length < 2) {
@@ -71,13 +75,13 @@ public class DailyRun {
         RunReport.info("End of daily run");
     }
 
-    private static boolean getEnvBoolean(String varName) {
+    private boolean getEnvBoolean(String varName) {
         boolean b = Boolean.parseBoolean(System.getenv(varName));
         if (b) RunReport.info(varName + " is set");
         return b;
     }
 
-    private static void runPortfolioLoop(String runtime, IBWrapper ibWrapper, String source)
+    private void runPortfolioLoop(String runtime, IBWrapper ibWrapper, String source)
             throws Exception {
         String nameOnly;
         Portfolio portfolio;
@@ -100,7 +104,7 @@ public class DailyRun {
         }
     }
 
-    private static void sendPortfolioReport(String status, String runtime, IBWrapper ibWrapper) {
+    private void sendPortfolioReport(String status, String runtime, IBWrapper ibWrapper) {
         assert ibWrapper != null;
         Portfolio portfolio = ibWrapper.getPortfolioManager().getPortfolio();
         String reasons = portfolio.getReasons();
@@ -123,7 +127,7 @@ public class DailyRun {
         }
     }
 
-    private static void sendReport(String runtime, String reasons, String title) {
+    private void sendReport(String runtime, String reasons, String title) {
         try {
             String body = reasons + PortfolioUtils.loadFromFile("logs/run_report.log");
             String[] files = new String[]{"logs/dstrader.log", "logs/tws.log"};
@@ -136,7 +140,7 @@ public class DailyRun {
     }
 
 
-    private static void runDailyLoopAndSendEmail(String runtime, IBWrapper ibWrapper, Portfolio portfolio, String base,
+    private void runDailyLoopAndSendEmail(String runtime, IBWrapper ibWrapper, Portfolio portfolio, String base,
                                                     String nameOnly) {
         String status = "Failed";
         try {
@@ -155,9 +159,8 @@ public class DailyRun {
         }
     }
 
-    private static void runDailyLoop(IBWrapper ibWrapper, Portfolio portfolio, String base,
-                                     String nameOnly)
-            throws Exception {
+    private void runDailyLoop(IBWrapper ibWrapper, Portfolio portfolio, String base,
+                             String nameOnly) throws Exception {
 
         String stateFileName = base + ".state";
         String datedName = nameOnly + "." + LocalDate.now().format(PortfolioUtils.dateDashFormatter);
@@ -185,10 +188,10 @@ public class DailyRun {
         runState.setProcessingDateTime(LocalDateTime.now());
         portfolioManager.getPortfolio().setValidateTradingHours(!dontValidateTradingHours);
 
-        portfolioManager.accountManager().updateAccountList();
+        portfolioManager.getAccountManager().updateAccountList();
         runState.setPhase(RunState.Phase.ACCOUNTS_LISTED);
-        portfolioManager.accountManager().updateCurrentAccount();
-        portfolioManager.priceUpdateManager().updateMissingPrices();
+        portfolioManager.getAccountManager().updateCurrentAccount();
+        portfolioManager.getPriceUpdateManager().updateMissingPrices();
         runState.setPhase(RunState.Phase.ACCOUNT_UPDATED);
 
         portfolioManager.getPortfolio().report();
@@ -210,7 +213,7 @@ public class DailyRun {
                 runState.setPhase(RunState.Phase.ACCOUNT_UPDATE_SKIPPED_AFTER_TRADE);
             } else {
                 try {
-                    portfolioManager.accountManager().updateCurrentAccountAt(LocalTime.now().plusMinutes(1));
+                    portfolioManager.getAccountManager().updateCurrentAccountAt(LocalTime.now().plusMinutes(1));
                     runState.setPhase(RunState.Phase.ACCOUNT_UPDATED_AFTER_TRADE);
                 } catch (RunnableException e) {
                     e.printStackTrace();

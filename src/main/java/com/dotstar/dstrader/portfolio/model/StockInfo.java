@@ -26,6 +26,7 @@ public class StockInfo {
     protected static final Logger log = LogManager.getLogger("StockInfo");
 
     private transient Contract contract;
+    private transient Contract optionContract;
     protected transient Portfolio portfolio;
 
     private static int nextId = (int) Math.floor(Math.random()*10000.0);
@@ -34,8 +35,8 @@ public class StockInfo {
 
     private String symbol;
     protected Types.SecType type;
-    private double position;
-    protected double price;
+    @Setter private double position;
+    @Setter protected double price;
     private TickType priceType;
 
     protected double targetShare;
@@ -47,7 +48,7 @@ public class StockInfo {
     @Builder.Default
     Map<Integer, Double> priceInfo = new HashMap<>();
 
-    private transient String headTimestamp;
+    @Setter @Getter private transient String headTimestamp;
     private transient double oldPrice;
 
     public void setContract(Contract contract) {
@@ -64,14 +65,6 @@ public class StockInfo {
         }
         price = 0;
         priceType = null;
-    }
-
-    public void setPosition(double position) {
-        this.position = position;
-    }
-
-    public void setPrice(double price) {
-        this.price = price;
     }
 
     public void setPrice(double price, TickType priceType) {
@@ -191,6 +184,33 @@ public class StockInfo {
         }
     }
 
+    public Contract getOptionContract() throws CannotCreateStockInfo {
+        if (optionContract == null) {
+            createOptionContract();
+        }
+        return optionContract;
+    }
+
+    private void createOptionContract() throws CannotCreateStockInfo {
+        if (type == null) {
+            throw new CannotCreateStockInfo("Unknown type: " + type);
+        }
+        switch (type) {
+            case STK -> StockOptionContract(symbol);
+//            case FUND -> MutualFund(symbol);
+//            case CRYPTO -> CryptoContract(symbol);
+            default -> throw new CannotCreateStockInfo("Unknown type: " + type);
+        }
+    }
+
+    private StockInfo StockOptionContract(String symbol) {
+        StockContract(symbol);
+        this.optionContract = this.contract;
+        this.optionContract.secType(Types.SecType.OPT);
+        this.optionContract.right(Types.Right.Call);
+        return this;
+    }
+
     private StockInfo CryptoContract(String symbol) {
         Contract contract = new Contract();
         contract.symbol(symbol);
@@ -228,14 +248,6 @@ public class StockInfo {
             throw new NoPortfolioException("Portfolio must be associated");
         }
         return portfolio.totalMarketValue == 0 ? 0 : getMarketValue() / portfolio.totalMarketValue;
-    }
-
-    public String getHeadTimestamp() {
-        return headTimestamp;
-    }
-
-    public void setHeadTimestamp(String headTimestamp) {
-        this.headTimestamp = headTimestamp;
     }
 
     public double getMarketValue() {

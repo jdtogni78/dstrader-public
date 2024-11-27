@@ -1,43 +1,61 @@
 package com.dotstar.dstrader.portfolio.orders;
 
-import com.dotstar.dstrader.IBWrapper;
-import com.dotstar.dstrader.RunReport;
-import com.dotstar.dstrader.portfolio.exceptions.*;
-import com.dotstar.dstrader.portfolio.model.*;
-import com.dotstar.dstrader.portfolio.utils.TradingHours;
-import com.ib.client.Types;
+import com.dotstar.dstrader.portfolio.PortfolioManager;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import com.dotstar.dstrader.IBWrapper;
+import com.dotstar.dstrader.RunReport;
+import com.dotstar.dstrader.portfolio.exceptions.HasOpenOrderException;
+import com.dotstar.dstrader.portfolio.exceptions.InsufficientCashException;
+import com.dotstar.dstrader.portfolio.exceptions.InvalidOrderQuantityException;
+import com.dotstar.dstrader.portfolio.exceptions.InvalidOrderSizeException;
+import com.dotstar.dstrader.portfolio.exceptions.InvalidOrderTypeException;
+import com.dotstar.dstrader.portfolio.exceptions.MarketIsClosedException;
+import com.dotstar.dstrader.portfolio.exceptions.NoPortfolioException;
+import com.dotstar.dstrader.portfolio.exceptions.OrderIdException;
+import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
+import com.dotstar.dstrader.portfolio.exceptions.UnsupportedOrderActionException;
+import com.dotstar.dstrader.portfolio.model.Plan;
+import com.dotstar.dstrader.portfolio.model.Portfolio;
+import com.dotstar.dstrader.portfolio.model.RunState;
+import com.dotstar.dstrader.portfolio.model.StockOrder;
+import com.dotstar.dstrader.portfolio.utils.TradingHours;
+import com.ib.client.Types;
+
+import lombok.Getter;
+import lombok.Setter;
+
+import java.io.FileNotFoundException;
+import java.util.Random;
+
 public abstract class BaseStrategy {
     static Logger log = LogManager.getLogger("BaseStrategy");
 
-    protected Portfolio portfolio;
-    protected OrderStatusController orderStatusController;
+    @Setter protected Portfolio portfolio;
+    @Getter protected OrderStatusController orderStatusController;
     protected OrderExecutor executor;
 
-    protected int ordersPlacedCount;
-    protected Plan plan;
-    protected boolean allowSellOnly = true;
+    @Getter protected int ordersPlacedCount;
+    @Getter protected Plan plan;
+    @Setter protected boolean allowSellOnly = true;
 
-    public static BaseStrategy getStrategy(IBWrapper ibWrapper, Portfolio portfolio) {
+    public static BaseStrategy getStrategy(PortfolioManager portfolioManager, IBWrapper ibWrapper, Portfolio portfolio) {
         if (EasyQuitterStrategy.NAME.equals(portfolio.getStrategyName())) {
             return new EasyQuitterStrategy(ibWrapper, portfolio);
+        }
+        if (LinearRegressionStrategy.NAME.equals(portfolio.getStrategyName())) {
+            return new LinearRegressionStrategy(portfolioManager, new Random().nextInt(1000));
         }
         return new SimpleRebalanceStrategyEx(ibWrapper, portfolio);
     }
 
-    public Plan getPlan() {
-        return plan;
+    public void close() {
     }
-
-    public boolean allowSellOnly() {
-        return allowSellOnly;
-    }
-
-    public void setAllowSellOnly(boolean allowSellOnly) {
-        this.allowSellOnly = allowSellOnly;
+    
+    public boolean shouldRun() {
+        return true;
     }
 
     public Plan runStrategy() throws InvalidOrderQuantityException, RunnableException, OrderIdException,
@@ -51,7 +69,7 @@ public abstract class BaseStrategy {
             TradingHours.validateTradingHours(runState.getProcessingDateTime());
         }
 
-        if (portfolio.needsUpdate()) {
+        if (portfolio.getRunState().isDueByDate() || this.shouldRun()) {
             portfolio.printBasics(Level.DEBUG);
 
             try {
@@ -78,7 +96,7 @@ public abstract class BaseStrategy {
         return plan;
     }
 
-    public abstract Plan createTradingPlan(boolean dueByDate) throws NoPortfolioException;
+    public abstract Plan createTradingPlan(boolean dueByDate) throws Exception;
 
     public void executePlan(Plan plan) throws HasOpenOrderException, UnsupportedOrderActionException,
             InvalidOrderQuantityException, InsufficientCashException, RunnableException, OrderIdException,
@@ -112,24 +130,12 @@ public abstract class BaseStrategy {
             this.ordersPlacedCount++;
         }
         portfolio.updateTotalMarketValue();
-        portfolio.getRunState().rebalance();
+        portfolio.getRunState().updateRebalanceDate();
         portfolio.printBasics(Level.DEBUG);
     }
 
     public void setExecutor(SimulatedOrderExecutor executor) {
         this.executor = executor;
-    }
-
-    public int getOrdersPlacedCount() {
-        return ordersPlacedCount;
-    }
-
-    public void setPortfolio(Portfolio portfolio) {
-        this.portfolio = portfolio;
-    }
-
-    public OrderStatusController getOrderStatusController() {
-        return orderStatusController;
     }
 
 }

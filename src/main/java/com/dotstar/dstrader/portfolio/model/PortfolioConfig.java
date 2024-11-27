@@ -77,4 +77,16 @@ public class PortfolioConfig {
         if (rebalancePeriod > 365)
             throw new ConfigurationException("rebalance period cannot be more than a year (" + rebalancePeriod + ")");
     }
+
+    void reset() {
+        runState.reset();
+        tag = "";
+        cashReserveTarget = 0;
+        cashTarget = 0;
+        maxSingleOrder = 0;
+        minimumOrder = 0;
+        strategyName = null;
+        maxCashLastYear = 0;
+        mode = "STD";
+    }
 }

@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.net.URISyntaxException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 
 public class PriceCache {
@@ -39,6 +40,7 @@ public class PriceCache {
                 loadCache(defaultCacheFile);
             } catch (Exception e) {
                 e.printStackTrace();
+                log.warn("Could not load the cache, proceeding with an empty cache");
             }
         }
         return main;
@@ -54,8 +56,17 @@ public class PriceCache {
 
     public synchronized boolean hasCachedPrices(String symbol, LocalDateTime start, LocalDateTime end) {
         String key = getCacheKey(symbol, start, end);
-        log.debug("Has cache " + key + " " + priceCacheFetched.contains(key));
-        return priceCacheFetched.contains(key);
+        if (priceCacheFetched.contains(key)) {
+            return true;
+        }
+        // loop through all keys and see if any of them contain the symbol
+        long days = ChronoUnit.DAYS.between(start, end);
+        int errors = hasDataFor(symbol, start, days);
+        if (errors > 0) {
+            log.debug("Has cache " + key + " " + priceCacheFetched.contains(key));
+            log.debug("Has data for " + symbol + " " + start + " " + end + " errors = " + errors);
+        }
+        return errors == 0;
     }
 
     public synchronized void setCachedPrices(String symbol, LocalDateTime start, LocalDateTime end) {
@@ -150,7 +161,7 @@ public class PriceCache {
         return priceCache.containsKey(dateKey(today));
     }
 
-    public int hasDataFor(String symbol, LocalDateTime start, int days) {
+    public int hasDataFor(String symbol, LocalDateTime start, long days) {
         int errors = 0;
         int noPriceFor = 0;
         LocalDateTime date = null;
@@ -214,6 +225,10 @@ public class PriceCache {
     public void clear() {
         priceCache.clear();
         priceCacheFetched.clear();
+    }
+
+    public void save() throws IOException, URISyntaxException {
+        saveCache(cacheFileName);
     }
 
     // on destroy, save cache

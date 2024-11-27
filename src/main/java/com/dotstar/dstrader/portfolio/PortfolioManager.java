@@ -25,18 +25,14 @@ public class PortfolioManager {
     static Logger log = LogManager.getLogger("PortfolioManager");
 
 //    private static PortfolioManager main;
-    @Getter
-    private final IBWrapper ibWrapper;
-    @Getter
-    private Portfolio portfolio;
+    @Getter private final IBWrapper ibWrapper;
+    @Getter private Portfolio portfolio;
 
-    private transient final PriceUpdateManager priceUpdateManager;
-    private transient final AccountManager accountManager;
-    private transient final BaseStrategy investStrategy;
-    @Getter
-    private transient SimulatedHistoryManager historyManager;
-    @Getter
-    private transient Simulator simulator;
+    @Getter private transient final PriceUpdateManager priceUpdateManager;
+    @Getter private transient final AccountManager accountManager;
+    @Getter @Setter private transient BaseStrategy strategy;
+    @Getter private transient SimulatedHistoryManager historyManager;
+    @Getter private transient Simulator simulator;
 
     public PortfolioManager(IBWrapper ibWrapper, Portfolio portfolio) {
         this.ibWrapper = ibWrapper;
@@ -44,7 +40,7 @@ public class PortfolioManager {
         if (ibWrapper != null) {
             this.ibWrapper.setPortfolioManager(this);
         }
-        investStrategy = BaseStrategy.getStrategy(ibWrapper, portfolio);
+        strategy = BaseStrategy.getStrategy(this, ibWrapper, portfolio);
         this.portfolio = portfolio;
         priceUpdateManager = new PriceUpdateManager(ibWrapper, portfolio);
         accountManager = new AccountManager(ibWrapper, portfolio);
@@ -68,19 +64,7 @@ public class PortfolioManager {
         this.portfolio = portfolio;
         priceUpdateManager.setPortfolio(portfolio);
         accountManager.setPortfolio(portfolio);
-        investStrategy.setPortfolio(portfolio);
-    }
-
-    public PriceUpdateManager priceUpdateManager() {
-        return priceUpdateManager;
-    }
-
-    public AccountManager accountManager() {
-        return accountManager;
-    }
-
-    public BaseStrategy getStrategy() {
-        return investStrategy;
+        strategy.setPortfolio(portfolio);
     }
 
     public void startSimulation(PriceCache priceCache, OrderStatusController orderStatusController) {

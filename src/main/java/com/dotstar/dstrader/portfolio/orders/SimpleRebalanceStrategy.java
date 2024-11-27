@@ -9,9 +9,12 @@ import com.ib.client.Order;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.util.ArrayList;
+
 public class SimpleRebalanceStrategy extends BaseStrategy {
 
     static Logger log = LogManager.getLogger("SimpleRebalanceStrategy");
+    private final ArrayList<String> rebalanceStocks = new ArrayList<>();
 
     public SimpleRebalanceStrategy(IBWrapper ibWrapper, Portfolio portfolio) {
         setPortfolio(portfolio);
@@ -57,6 +60,24 @@ public class SimpleRebalanceStrategy extends BaseStrategy {
             Order order = OrderUtils.createMarketOrder(stockInfo, change);
             return order;
         }
+    }
+
+    public boolean shouldRun() {
+        boolean ret = false;
+        for (StockInfo stockInfo : portfolio.getStocks()) {
+            boolean rebalance = stockInfo.needsRebalance();
+            ret = ret || rebalance;
+            if (rebalance) {
+                rebalanceStocks.add(stockInfo.getSymbol());
+            }
+        }
+        if (ret) {
+            log.debug("needs rebalance");
+            portfolio.addReason("Needed rebalance: " +
+                    String.join(", ", rebalanceStocks) + "\n");
+        }
+        portfolio.neededUpdate(ret);
+        return ret;
     }
 
     public void executePlan(Plan plan) throws HasOpenOrderException, UnsupportedOrderActionException,

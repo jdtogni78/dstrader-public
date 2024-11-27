@@ -10,6 +10,8 @@ import com.dotstar.dstrader.portfolio.orders.OrderStatusController;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.ib.client.*;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.SneakyThrows;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -30,24 +32,16 @@ public class IBWrapper implements EWrapper {
 	private EJavaSignal m_signal = new EJavaSignal();
 	private EClientSocket m_client = new EClientSocket(this, m_signal);
 
-	// utils
-	private long ts;
-
-	private long patientConnectTimeout = 2*60*60*1000;
+	@Getter @Setter private long patientConnectTimeout = 2 * 60 * 60 * 1000;
 	private int patienceStep = 1000;
-	private OrderStatusController orderStatusController = new OrderStatusController(this);
-	private int clientId;
-	private PortfolioManager portfolioManager;
+	@Getter private final OrderStatusController orderStatusController = new OrderStatusController(this);
+	@Setter @Getter private int clientId;
+	@Getter private PortfolioManager portfolioManager;
 	private boolean shouldDisconnect = false;
 	private Thread connThread;
 	private HistoricalDateListener historicalDateListener;
-
-	public OrderStatusController getOrderStatusController() {
-		return orderStatusController;
-	}
-	public PortfolioManager getPortfolioManager() {
-		return portfolioManager;
-	}
+	@Setter private OptionsListener optionsListener;
+	@Setter private ContractListener contractListener;
 
 	public EClient mainClient() {
 		return this.client();
@@ -59,15 +53,7 @@ public class IBWrapper implements EWrapper {
 		}
 	}
 
-	public void setPatientConnectTimeout(long patientConnectTimeout) {
-		this.patientConnectTimeout = patientConnectTimeout;
-	}
-
-	public long getPatientConnectTimeout() {
-		return patientConnectTimeout;
-	}
-
-	protected EClientSocket client() { return m_client; }
+    protected EClientSocket client() { return m_client; }
 
 	private static int lastId = (int) Math.floor(Math.random()*10000.0);
 	public IBWrapper() {
@@ -152,19 +138,29 @@ public class IBWrapper implements EWrapper {
 // - ERR-EE Connection reset
 // - ERR-EE Socket closed
 // - ERR-EE message is too long: ...
+// - ERR-EE For input string: "API client has been unsubscribed from account data."
+
 	public void error(Exception e) {
 		if (e != null) {
 			if (e.getMessage() != null) {
 				switch (e.getMessage()) {
 					case "Cannot invoke \"java.io.DataInputStream.read(byte[], int, int)\" because \"this.m_dis\" is null":
+					case "For input string: \"API client has been unsubscribed from account data.\"":
+						break;
+ 					case "Connection reset", "Socket closed":
+						log.error(e);
+						// check if message starts with "message is too long"
+						if (!e.getMessage().startsWith("message is too long")) {
+							RunReport.loggedError(e);
+						}
 						break;
 					default: // extra log for unknown
 						log.error("ERR-EE " + e.getMessage());
-					case "Connection reset", "Socket closed":
-						RunReport.loggedError(e);
-						log.error(e);
-						reconnectIfNeeded();
-						break;
+						// check if message starts with "message is too long"
+                        if (!e.getMessage().startsWith("message is too long")) {
+                            RunReport.loggedError(e);
+                        }
+                        break;
 				}
 			} else {
 				log.error(e);
@@ -172,6 +168,7 @@ public class IBWrapper implements EWrapper {
 		} else {
 			RunReport.loggedError("NULL Error");
 		}
+		reconnectIfNeeded();
 	}
 
 	private void reconnectIfNeeded() {
@@ -187,8 +184,8 @@ public class IBWrapper implements EWrapper {
 	}
 
 	@Override
-	public void error(int i, int i1, String s, String s1) {
-		this.error(i + " " + i1 + " " + s + " " + s1);
+	public void error(int id, int errorCode, String errorMessage, String errorString) {
+		error(id, errorCode, errorMessage + " " + errorString);
 	}
 
 	// grep ERR tws.log | sed -e 's/.*ERROR/ERROR/' -e 's/\(.*connection is \S+:\).*/\1/'| sort -u
@@ -266,7 +263,7 @@ public class IBWrapper implements EWrapper {
 				", field = " + field +
 				", price = " + price +
 				", attribs = " + attribs);
-		portfolioManager.priceUpdateManager().tickPrice(tickerId, field, price);
+		portfolioManager.getPriceUpdateManager().tickPrice(tickerId, field, price);
 	}
 
 	@Override
@@ -305,7 +302,7 @@ public class IBWrapper implements EWrapper {
 
 	public void tickSnapshotEnd(int tickerId) {
 		log.debug("IBWrapper.tickSnapshotEnd " + "tickerId = " + tickerId);
-		portfolioManager.priceUpdateManager().tickSnapshotEnd(tickerId);
+		portfolioManager.getPriceUpdateManager().tickSnapshotEnd(tickerId);
 	}	
 
 //	public void tickOptionComputation(int tickerId, int field, double impliedVol,
@@ -358,7 +355,7 @@ public class IBWrapper implements EWrapper {
 				", value = " + value +
 				", currency = " + currency +
 				", accountName = " + accountName);
-		portfolioManager.accountManager().updateAccountValue(key, value, currency, accountName);
+		portfolioManager.getAccountManager().updateAccountValue(key, value, currency, accountName);
 	}
 
 	@SneakyThrows
@@ -373,18 +370,18 @@ public class IBWrapper implements EWrapper {
 				", unrealizedPNL = " + unrealizedPNL +
 				", realizedPNL = " + realizedPNL +
 				", accountName = " + accountName);
-		portfolioManager.accountManager().updatePortfolio(contract, position.value().doubleValue(), marketPrice, marketValue, averageCost,
+		portfolioManager.getAccountManager().updatePortfolio(contract, position.value().doubleValue(), marketPrice, marketValue, averageCost,
 				unrealizedPNL, realizedPNL, accountName);
 	}
 
 	public void updateAccountTime(String timeStamp) {
 		log.debug("updateAccountTime " + "timeStamp = " + timeStamp);
-		portfolioManager.accountManager().updateAccountTime(timeStamp);
+		portfolioManager.getAccountManager().updateAccountTime(timeStamp);
 	}
 
 	public void accountDownloadEnd(String accountName) {
 		log.debug("accountDownloadEnd " + "accountName = " + accountName);
-		portfolioManager.accountManager().accountDownloadEnd(accountName);
+		portfolioManager.getAccountManager().accountDownloadEnd(accountName);
 	}
 
 	public void nextValidId(int orderId) {
@@ -393,11 +390,13 @@ public class IBWrapper implements EWrapper {
 	}
 
 	public void contractDetails(int reqId, ContractDetails contractDetails) {
+		contractListener.contractDetails(reqId, contractDetails);
 		trace("contractDetails");
 	}
 
 	public void contractDetailsEnd(int reqId) {
 		trace("contractDetailsEnd");
+		contractListener.contractDetailsEnd(reqId);
 	}
 
 	public void bondContractDetails(int reqId, ContractDetails contractDetails) {
@@ -447,7 +446,7 @@ public class IBWrapper implements EWrapper {
 
 	public void managedAccounts(String accountsList) {
 		trace("managedAccounts");
-		portfolioManager.accountManager().managedAccounts(accountsList);
+		portfolioManager.getAccountManager().managedAccounts(accountsList);
 	}
 
 	public void receiveFA(int faDataType, String xml) {
@@ -594,11 +593,13 @@ public class IBWrapper implements EWrapper {
 	@Override
 	public void securityDefinitionOptionalParameter(int reqId, String exchange, int underlyingConId, String tradingClass, String multiplier, Set<String> expirations, Set<Double> strikes) {
 		log.debug("IBWrapper.securityDefinitionOptionalParameter " + "reqId = " + reqId + ", exchange = " + exchange + ", underlyingConId = " + underlyingConId + ", tradingClass = " + tradingClass + ", multiplier = " + multiplier + ", expirations = " + expirations + ", strikes = " + strikes);
+		optionsListener.securityDefinitionOptionalParameter(reqId, exchange, underlyingConId, tradingClass, multiplier, expirations, strikes);
 	}
 
 	@Override
 	public void securityDefinitionOptionalParameterEnd(int reqId) {
-		log.debug("IBWrapper.securityDefinitionOptionalParameterEnd " + "reqId = " + reqId);		
+		log.debug("IBWrapper.securityDefinitionOptionalParameterEnd " + "reqId = " + reqId);
+		optionsListener.securityDefinitionOptionalParameterEnd(reqId);
 	}
 
 	@Override
@@ -846,5 +847,4 @@ public class IBWrapper implements EWrapper {
 		this.portfolioManager = portfolioManager;
 		this.historicalDateListener = portfolioManager.getHistoryManager();
 	}
-
 }

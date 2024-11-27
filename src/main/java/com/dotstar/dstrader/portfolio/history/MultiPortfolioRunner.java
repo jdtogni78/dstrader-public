@@ -51,7 +51,7 @@ public class MultiPortfolioRunner {
             try {
                 ibWrapper.setPortfolioManager(portfolioManager);
                 historyManager = new RebalanceHistoryManager(portfolioManager);
-                historyManager.simulate(startDate, endDate);
+                historyManager.simulate(startDate, endDate.atTime(10,0));
             } catch (Exception e) {
                 ex = e;
                 e.printStackTrace();

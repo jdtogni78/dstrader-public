@@ -27,6 +27,10 @@ public class RebalanceHistoryManager extends SimulatedHistoryManager {
         portfolioManager.startSimulation(priceCache, am.getOrderStatusController());
     }
 
+    protected void endSimulation() {
+        am.close();
+    }
+
     protected void presetDay(LocalDateTime today, Portfolio portfolio) {
         if (today.getDayOfMonth() == 1 && portfolio.getMonthlyDeposit() != 0) {
             portfolio.setCashValue(portfolio.getCashValue() + portfolio.getMonthlyDeposit());
@@ -40,7 +44,7 @@ public class RebalanceHistoryManager extends SimulatedHistoryManager {
             InvalidOrderSizeException, NoPortfolioException {
         portfolioManager.getSimulator().executePendingOrders(lastDay, today);
 
-        if (portfolio.needsRebalance()) {
+        if (portfolio.getRunState().isDueByDate() || am.shouldRun()) {
             changeHistory.put(today, portfolio, "before");
         }
         am.runStrategy();
@@ -73,7 +77,7 @@ public class RebalanceHistoryManager extends SimulatedHistoryManager {
             log.info("*** SIM DAY " + (day+1) + " " + PortfolioUtils.dateNumbersOnlyFormatter.format(today));
 
             portfolio.resetPrices();
-            if (setHistoricalData(today, true) && isMarketOpen(today)) {
+            if (setHistoricalData(today, true, false) && isMarketOpen(today)) {
                 portfolio.adjustMultipliers();
                 portfolio.updateTotalMarketValue();
                 history.put(today, portfolio, "before");

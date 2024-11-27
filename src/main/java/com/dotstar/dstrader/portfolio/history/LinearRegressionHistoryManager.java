@@ -27,7 +27,7 @@ public class LinearRegressionHistoryManager extends SimulatedHistoryManager {
     }
 
     @Override
-    protected void simulateDay(Portfolio portfolio, LocalDateTime lastDay, LocalDateTime today) throws Exception {
+    public void simulateDay(Portfolio portfolio, LocalDateTime lastDay, LocalDateTime today) throws Exception {
         portfolio.getStocks().forEach(stock -> {
             SimpleRegression simpleRegression = regressions.computeIfAbsent(stock, k -> new SimpleRegression());
             simpleRegression.addData(today.toLocalDate().toEpochDay(), stock.getPrice());

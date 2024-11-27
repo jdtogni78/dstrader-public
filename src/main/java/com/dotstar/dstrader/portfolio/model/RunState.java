@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 import static java.time.temporal.ChronoUnit.DAYS;
 
 public class RunState {
+
     // create an enum for the phase
     public enum Phase {
         CREATED("Created"),
@@ -167,7 +168,7 @@ public class RunState {
         this.processingDateTime = runState.processingDateTime;
     }
 
-    public void rebalance() {
+    public void updateRebalanceDate() {
         setLastRebalance(getProcessingDateTime().toLocalDate());
     }
 
@@ -188,5 +189,13 @@ public class RunState {
         boolean ret = diff <= recencyThreshold;
         log.debug("isRebalancedRecently diff=" + diff + " >> " + ret);
         return ret;
+    }
+
+    public void reset() {
+        lastRebalance = "2000-01-01";
+        nextUpdate = null;
+        processingDateTime = null;
+        processingDateTimeString = null;
+        rebalancePeriod = 0;
     }
 }
