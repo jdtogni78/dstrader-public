@@ -105,7 +105,7 @@ public class TestUtils {
     public static StockOrder createStockMarketOrder(PortfolioManager portfolioManager, String symbol, double quantity)
             throws RunnableException, MissingSymbolException, ConfigurationException, NoPriceException {
         StockInfo stockInfo = createStockInfo(portfolioManager, symbol, "STK");
-        portfolioManager.priceUpdateManager().updateMissingPrices();
+        portfolioManager.getPriceUpdateManager().updateMissingPrices();
         Order order = OrderUtils.createMarketOrder(stockInfo, quantity * stockInfo.getPrice());
         return new StockOrder(stockInfo, order);
     }
@@ -179,7 +179,7 @@ public class TestUtils {
             ibWrapper.port = IBWrapper.ib_paper_port;
         }
         p.setAccountName(accountName);
-        pm.accountManager().managedAccounts(accountName);
+        pm.getAccountManager().managedAccounts(accountName);
 
         p.deleteAllStocks();
 
@@ -190,9 +190,9 @@ public class TestUtils {
         // remove left overs
         ibWrapper.mainClient().reqGlobalCancel();
 
-//        pm.accountManager().updateAccountList();
-        pm.accountManager().updateCurrentAccount();
-        pm.priceUpdateManager().updateMissingPrices();
+//        pm.getAccountManager().updateAccountList();
+        pm.getAccountManager().updateCurrentAccount();
+        pm.getPriceUpdateManager().updateMissingPrices();
 
         p.deleteAllStocks();
 

@@ -67,7 +67,7 @@ public class TestBaseStrategy {
         Assert.assertEquals(si.getMarketValue(), marketValue);
         Assert.assertEquals(runState.isDueByDate(), isDue);
         Assert.assertEquals(si.needsRebalance(), rebalance);
-        Assert.assertEquals(p.needsUpdate(), expected);
+        Assert.assertEquals(p.neededUpdate(), expected);
         Assert.assertEquals(p.getReasons(), reasons);
     }
 

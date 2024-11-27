@@ -82,7 +82,7 @@ public class TestEasyQuitterStrategy {
     @Test(dataProvider = "rebalancePlan")
     public void testEasyQuitterPlan(Object[][] orderUpdates, Object[][] stocks, double totalMarketValue,
             double maxTrade, double expectedTotalCost)
-            throws MissingSymbolException, NoPortfolioException {
+            throws Exception {
         LocalDate dt = LocalDate.now().plusDays(-1);
         IBWrapper ibWrapper = new IBWrapper();
         Portfolio portfolio = new Portfolio();

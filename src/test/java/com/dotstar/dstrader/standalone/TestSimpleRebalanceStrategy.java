@@ -47,7 +47,7 @@ public class TestSimpleRebalanceStrategy {
     }
 
     @Test(dataProvider = "rebalancePlan")
-    public void testRebalancePlan(Object[][] stocks, double totalMarketValue, double expectedTotalCost) throws MissingSymbolException, NoPortfolioException {
+    public void testRebalancePlan(Object[][] stocks, double totalMarketValue, double expectedTotalCost) throws Exception {
         LocalDate dt = LocalDate.now().plusDays(-1);
         IBWrapper ibWrapper = new IBWrapper();
         PortfolioManager pm = ibWrapper.getPortfolioManager();
@@ -56,7 +56,7 @@ public class TestSimpleRebalanceStrategy {
         createAndValidatePlan(stocks, totalMarketValue, expectedTotalCost, dt, pm);
     }
 
-    protected static void createAndValidatePlan(Object[][] stocks, double totalMarketValue, double expectedTotalCost, LocalDate dt, PortfolioManager pm) throws MissingSymbolException, NoPortfolioException {
+    protected static void createAndValidatePlan(Object[][] stocks, double totalMarketValue, double expectedTotalCost, LocalDate dt, PortfolioManager pm) throws Exception {
         Portfolio p = pm.getPortfolio();
         p.getRunState().setRebalancePeriod(10);
         p.getRunState().setLastRebalance(dt);

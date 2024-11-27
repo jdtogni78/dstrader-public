@@ -27,7 +27,7 @@ public class TestOrderStatus {
         ibWrapper.mainClient().reqGlobalCancel();
         IBOrderExecutor executor = new IBOrderExecutor(ibWrapper);
         PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
-        portfolioManager.priceUpdateManager().updateMissingPrices();
+        portfolioManager.getPriceUpdateManager().updateMissingPrices();
         StockOrder stockOrder = TestUtils.createStockMarketOrder(portfolioManager, "SPXL", 2);
         portfolioManager.getPortfolio().setCashValue(1000000.0);
         executor.placeOrder(stockOrder, 1000000.0);

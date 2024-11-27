@@ -78,7 +78,7 @@ public class TestPriceUpdateManager {
                 System.out.println("*** Trying " + datatype + " data");
                 ibWrapper.mainClient().reqMarketDataType(datatype);
 
-                portfolioManager.priceUpdateManager().startUpdateMissingPrices();
+                portfolioManager.getPriceUpdateManager().startUpdateMissingPrices();
 
                 PortfolioUtils.waitResponse(() -> si.getPrice() > 0, timeout);
                 //Assert.assertEquals(portfolioManager.hasError(si.getId()), !expected);

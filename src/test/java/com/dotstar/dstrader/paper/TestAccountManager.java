@@ -25,10 +25,10 @@ public class TestAccountManager {
     public void testUpdateAccountList() throws RunnableException, NoAccountException {
         IBWrapper ib = new IBWrapper();
         PortfolioManager portfolioManager = ib.getPortfolioManager();
-        portfolioManager.accountManager().accountListTimeout = 2*1000; // TODO create setter & restore
+        portfolioManager.getAccountManager().accountListTimeout = 2*1000; // TODO create setter & restore
         ib.reconnect();
-        portfolioManager.accountManager().updateAccountList();
-        Assert.assertNotNull(portfolioManager.accountManager().getAccount());
+        portfolioManager.getAccountManager().updateAccountList();
+        Assert.assertNotNull(portfolioManager.getAccountManager().getAccount());
     }
 
     @DataProvider(name="multiRuns")
@@ -46,11 +46,11 @@ public class TestAccountManager {
         ibWrapper.connect();
         Assert.assertTrue(ibWrapper.mainClient().isConnected(), "Is connected");
 
-        portfolioManager.accountManager().accountUpdateTimeout = 20*1000;// TODO create setter & restore
-        portfolioManager.accountManager().managedAccounts("DU0000001"); // fake account list update
-        portfolioManager.accountManager().updateCurrentAccount();
+        portfolioManager.getAccountManager().accountUpdateTimeout = 20*1000;// TODO create setter & restore
+        portfolioManager.getAccountManager().managedAccounts("DU0000001"); // fake account list update
+        portfolioManager.getAccountManager().updateCurrentAccount();
         portfolioManager.getPortfolio().reportValue();
-        Assert.assertTrue(portfolioManager.accountManager().isAccountComplete(), "isAccountComplete");
+        Assert.assertTrue(portfolioManager.getAccountManager().isAccountComplete(), "isAccountComplete");
         System.out.println(portfolioManager.getPortfolio().jsonStocks());
 
         ibWrapper.disconnect();
@@ -60,13 +60,13 @@ public class TestAccountManager {
         IBWrapper ibWrapper = new IBWrapper();
         PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
         portfolioManager.getPortfolio().setAccountName("DU0000001");
-        portfolioManager.accountManager().managedAccounts("DU0000001");
+        portfolioManager.getAccountManager().managedAccounts("DU0000001");
         ibWrapper.disconnect();
 
         RunnableException re = null;
         try {
-            portfolioManager.accountManager().accountUpdateTimeout = 1;// TODO create setter & restore
-            portfolioManager.accountManager().updateCurrentAccount();
+            portfolioManager.getAccountManager().accountUpdateTimeout = 1;// TODO create setter & restore
+            portfolioManager.getAccountManager().updateCurrentAccount();
         } catch (RunnableException e) {
             re = e;
         }
