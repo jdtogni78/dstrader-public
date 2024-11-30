@@ -1,12 +1,15 @@
-package com.dotstar.dstrader.standalone;
+package com.dotstar.dstrader.standalone.portfolio;
 
 import com.dotstar.dstrader.IBWrapper;
+import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.model.RunState;
+import com.dotstar.dstrader.portfolio.orders.LinearRegressionStrategy;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
+import com.dotstar.dstrader.standalone.TestUtils;
 import com.ib.client.Types;
 import org.testng.Assert;
 import org.testng.annotations.DataProvider;
@@ -178,6 +181,8 @@ public class TestPortfolio {
         p.setCashTarget(0.1);
         ret = p.validateRebalance();
         Assert.assertFalse(ret);
+        String reasons = p.getReasons();
+        Assert.assertTrue(reasons.contains("Was too distant"));
 
         p.setCashTarget(1);
         ret = p.validateRebalance();
@@ -204,7 +209,7 @@ public class TestPortfolio {
         stockInfo.setPosition(10);
         stockInfo.setPrice(10);
         stockInfo.setTargetShare(0.1);
-        p.add(stockInfo);
+        p.addStock(stockInfo);
         ret = p.validateRebalance();
         Assert.assertTrue(ret);
 
@@ -213,6 +218,39 @@ public class TestPortfolio {
         stockInfo.setPrice(4);
         ret = p.validateRebalance();
         Assert.assertFalse(ret);
+
+        p.reset();
+        Assert.assertEquals(p.getStocks().size(), 0);
+        Assert.assertEquals(p.getTotalMarketValue(), 0.0);
+        Assert.assertEquals(p.getCashValue(), 0);
+        Assert.assertEquals(p.getGrossPositionValue(), 0);
+        Assert.assertEquals(p.getNetLiquidation(), 0);
+        Assert.assertEquals(p.getDaysSinceRebalance(), 0);
+        Assert.assertFalse(p.isWasRebalancedRecently());
+        Assert.assertFalse(p.isWasTooDistant());
+        Assert.assertFalse(p.neededUpdate());
+        Assert.assertEquals(p.getLookbackDays(), 0);
+        Assert.assertEquals(p.getCashCurrentShare(), 0);
+        String reasons1 = p.getReasons();
+        System.out.println("reasons1 = " + reasons1);
+        Assert.assertEquals(reasons1, "Days since rebalance: 0\n\n");
+
+        Assert.assertEquals(p.getCashReserveTarget(), 0);
+        Assert.assertEquals(p.getCashTarget(), 0);
+        Assert.assertEquals(p.getMaxSingleOrder(), 0);
+        Assert.assertEquals(p.getMinimumOrder(), 0);
+        Assert.assertNull(p.getStrategyName());
+        Assert.assertEquals(p.getMaxCashLastYear(), 0);
+        Assert.assertEquals(p.getMode(), "STD");
+        Assert.assertEquals(p.getTag(), "");
+
+        Assert.assertEquals(runState.getRebalancePeriod(), 60);
+        LocalDate orig = LocalDate.of(2000, 1, 1);
+        Assert.assertEquals(runState.getLastRebalanceAsDate(), orig);
+        Assert.assertEquals(runState.getLastRebalance(), "2000-01-01");
+        Assert.assertNull(runState.getProcessingDateTime());
+        Assert.assertNull(runState.getNextUpdate());
+        Assert.assertNull(runState.getProcessingDateTimeString());
     }
 
     @DataProvider(name="badCompleteness")
@@ -268,7 +306,7 @@ public class TestPortfolio {
         StockInfo si = TestUtils.createStockInfo(portfolioManager, "IAU", "STK");
         si.setPosition(1);
         si.setPrice(stockValue);
-        p.add(si);
+        p.addStock(si);
         p.setGrossPositionValue(gross);
         p.setNetLiquidation(net);
         p.validateCompleteness();
@@ -380,4 +418,17 @@ public class TestPortfolio {
 
     // TODO Test things that should change total market value of portfolio
 
+    public void testLevels() throws IOException, URISyntaxException {
+        IBWrapper ibWrapper = new IBWrapper();
+        PortfolioManager portfolioManager1 = ibWrapper.getPortfolioManager();
+        LinearRegressionStrategy lr = new LinearRegressionStrategy(portfolioManager1, 0);
+        lr.addLevel("SOXL", 0.5, 0.5, 0.5, "SPXL");
+        lr.addLevel("SOXL", 0.1, 0.1, 0.1, "SPXL");
+        Portfolio port = new Portfolio();
+        port.setLevels(lr.getLevels());
+        String p1 = PortfolioUtils.jsonString(port);
+        String filename = "test/DSTrader/testSaveLR.json";
+        Portfolio p2 = PortfolioUtils.loadJsonFromOut(filename, Portfolio.class);
+        Assert.assertEquals(p1, PortfolioUtils.jsonString(p2));
+    }
 }

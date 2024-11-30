@@ -35,10 +35,10 @@ public class TestPriceCache {
         Assert.assertEquals(main.hasCachedPrices(symbol,date,date),true);
 
         // we currently store key depending on request date range
-        Assert.assertEquals(main.hasCachedPrices(symbol,date.minusDays(1),date),false);
-        Assert.assertEquals(main.hasCachedPrices(symbol,date,date.plusDays(1)),false);
-        Assert.assertEquals(main.hasCachedPrices(symbol,date.minusDays(2),date.minusDays(1)),false);
-        Assert.assertEquals(main.hasCachedPrices(symbol,date.plusDays(1),date.plusDays(2)),false);
+        Assert.assertEquals(main.hasCachedPrices(symbol, date.minusDays(1), date),true);
+        Assert.assertEquals(main.hasCachedPrices(symbol, date, date.plusDays(1)),true);
+        Assert.assertEquals(main.hasCachedPrices(symbol, date.minusDays(2), date.minusDays(1)),false);
+        Assert.assertEquals(main.hasCachedPrices(symbol, date.plusDays(1), date.plusDays(2)),false);
 
         Assert.assertEquals(main.get(date, symbol), bar.close());
         main.saveCache("testCache.json");

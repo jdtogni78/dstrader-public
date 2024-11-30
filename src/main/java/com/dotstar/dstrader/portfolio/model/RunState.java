@@ -3,6 +3,9 @@ package com.dotstar.dstrader.portfolio.model;
 import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.portfolio.exceptions.ConfigurationException;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.Synchronized;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -41,12 +44,11 @@ public class RunState {
 
     static Logger log = LogManager.getLogger("RunState");
 
-    protected String lastRebalance = "2000-01-01";
-    protected transient LocalDate nextUpdate;
+    @Getter protected String lastRebalance = "2000-01-01";
+    @Getter @Setter(onMethod_={@Synchronized}) protected transient LocalDate nextUpdate;
     private transient LocalDateTime processingDateTime;
-    private String processingDateTimeString;
-
-    private int rebalancePeriod;
+    @Getter private String processingDateTimeString;
+    @Setter @Getter private int rebalancePeriod = 60;
     private final int recencyThreshold = 10;
 
     public void setPhase(Phase phase) {
@@ -58,17 +60,6 @@ public class RunState {
         return phase;
     }
 
-    public int getRebalancePeriod() {
-        return rebalancePeriod;
-    }
-
-    public void setRebalancePeriod(int rebalancePeriod) {
-        this.rebalancePeriod = rebalancePeriod;
-    }
-
-    public String getLastRebalance() {
-        return lastRebalance;
-    }
     public LocalDate getLastRebalanceAsDate() {
         return LocalDate.parse(this.lastRebalance, PortfolioUtils.dateDashFormatter);
     }
@@ -103,31 +94,18 @@ public class RunState {
         return processingDateTime;
     }
 
-    public String getProcessingDateTimeString() {
-        return processingDateTimeString;
-    }
-
-    public synchronized void setNextUpdate(LocalDate nextUpdate) {
-        this.nextUpdate = nextUpdate;
-    }
-
-    public LocalDate getNextUpdate() {
-        return nextUpdate;
-    }
-
-
     public void calculateNextUpdate() {
         // TODO Test null lastRebalance
         if (lastRebalance != null) {
-            LocalDate lastRebalance = getLastRebalanceAsDate();
-            LocalDate newYear = LocalDate.ofYearDay(lastRebalance.getYear(), 1);
+            LocalDate lastRebalanceTmp = getLastRebalanceAsDate();
+            LocalDate newYear = LocalDate.ofYearDay(lastRebalanceTmp.getYear(), 1);
 
-            int doy = (int) DAYS.between(newYear, lastRebalance);
+            int doy = (int) DAYS.between(newYear, lastRebalanceTmp);
             int rem = doy % rebalancePeriod;
             int left = rebalancePeriod - rem;
-            setNextUpdate(lastRebalance.plusDays(left));
+            setNextUpdate(lastRebalanceTmp.plusDays(left));
 
-            if (getNextUpdate().getYear() > lastRebalance.getYear()) { // force jan 1st
+            if (getNextUpdate().getYear() > lastRebalanceTmp.getYear()) { // force jan 1st
                 setNextUpdate(LocalDate.ofYearDay(getNextUpdate().getYear(), 1));
             }
         } else {
@@ -196,6 +174,6 @@ public class RunState {
         nextUpdate = null;
         processingDateTime = null;
         processingDateTimeString = null;
-        rebalancePeriod = 0;
+        rebalancePeriod = 60;
     }
 }

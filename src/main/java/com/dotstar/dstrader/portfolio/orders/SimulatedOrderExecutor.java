@@ -22,8 +22,8 @@ public class SimulatedOrderExecutor extends OrderExecutor {
     static final Logger log = LogManager.getLogger("SimulatedOrderExecutor");
     private final Simulator simulator;
     private final PriceCache priceCache;
-    private Portfolio portfolio;
-    private OrderStatusController orderStatusController;
+    private final Portfolio portfolio;
+    private final OrderStatusController orderStatusController;
 
     public SimulatedOrderExecutor(Portfolio portfolio, Simulator simulator, PriceCache priceCache, OrderStatusController orderStatusController) {
         this.portfolio = portfolio;

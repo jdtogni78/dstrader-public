@@ -57,6 +57,7 @@ public class HistoryManager implements HistoricalDateListener, ContractListener,
 //        log.setLevel(Level.DEBUG);
     }
 
+    @Override
     public synchronized void historicalData(int reqId, Bar bar) {
         changed = true;
         StockInfo stockInfo = portfolioManager.getPortfolio().getStockInfoById(reqId);
@@ -95,6 +96,7 @@ public class HistoryManager implements HistoricalDateListener, ContractListener,
         }
     }
 
+    @Override
     public synchronized void historicalDataEnd(int reqId, String startDateStr, String endDateStr) {
         log.debug("historicalDataEnd");
         if (completed.get(reqId) == null) {
@@ -121,6 +123,7 @@ public class HistoryManager implements HistoricalDateListener, ContractListener,
         }
     }
 
+    @Override
     public synchronized void historicalDataUpdate(int reqId, Bar bar) {
         changed = true;
         log.warn("historicalDataUpdate reqId = " + reqId + ", bar = " + bar);
@@ -153,6 +156,7 @@ public class HistoryManager implements HistoricalDateListener, ContractListener,
         }
     }
 
+    @Override
     public synchronized void headTimestamp(int reqId, String headTimestamp) {
         StockInfo stockInfo = portfolioManager.getPortfolio().getStockInfoById(reqId);
         log.debug("headTimestamp " + reqId + " " + stockInfo.getSymbol() + " " + headTimestamp);
@@ -182,7 +186,7 @@ public class HistoryManager implements HistoricalDateListener, ContractListener,
         }
     }
 
-    private void reqOptions(StockInfo stockInfo, double strike, String lastTrade, boolean includeExpired) throws CannotCreateStockInfo {
+    public void reqOptions(StockInfo stockInfo, double strike, String lastTrade, boolean includeExpired) throws CannotCreateStockInfo {
         Contract optionContract = stockInfo.getOptionContract();
         System.out.println("optionContract = " + optionContract);
 
@@ -191,13 +195,13 @@ public class HistoryManager implements HistoricalDateListener, ContractListener,
                 stockInfo.getSymbol(), "", stockInfo.getType().toString(), stockInfo.getContract().conid());
     }
 
-    private boolean hasOptions() {
+    public boolean hasOptions() {
 //        boolean hasOptions = false;
 //        return myStockInfo.getOptions();
         return true;
     }
 
-    private boolean gotContractId() {
+    public boolean gotContractId() {
         try {
             return myStockInfo.getContract().conid() != 0;
         } catch (CannotCreateStockInfo e) {
@@ -205,6 +209,7 @@ public class HistoryManager implements HistoricalDateListener, ContractListener,
         }
     }
 
+    @Override
     public void contractDetails(int reqId, ContractDetails contractDetails) {
         try {
             myStockInfo.getContract().conid(contractDetails.conid());
@@ -212,6 +217,7 @@ public class HistoryManager implements HistoricalDateListener, ContractListener,
             throw new RuntimeException(e);
         }
     }
+    @Override
     public void contractDetailsEnd(int reqId) {
         log.debug("contractDetailsEnd " + reqId);
     }
@@ -341,7 +347,7 @@ public class HistoryManager implements HistoricalDateListener, ContractListener,
 
     private void requestPriceHistory(LocalDateTime start, long days) throws ConnectionException, CannotCreateStockInfo {
 //        String queryTime = PortfolioUtils.dateTimeFormatter.format(start);
-        String stocks = portfolioManager.getPortfolio().getStocks().stream().map(StockInfo::getSymbol).collect(Collectors.joining(","));
+//        String stocks = portfolioManager.getPortfolio().getStocks().stream().map(StockInfo::getSymbol).collect(Collectors.joining(","));
 //        log.debug("requestPriceHistory (" + start.format(PortfolioUtils.dateDashFormatter) + ", " + days + ", " + historyType + ") - " + stocks);
 
         boolean needsFetch = false;

@@ -22,7 +22,7 @@ public class Plan {
         RunReport.info("### Plan Report End");
     }
 
-    public void add(StockOrder stockOrder) {
+    public void addOrder(StockOrder stockOrder) {
         orders.add(stockOrder);
     }
 

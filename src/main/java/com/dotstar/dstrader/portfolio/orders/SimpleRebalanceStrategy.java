@@ -6,14 +6,13 @@ import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.model.*;
 import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
 import com.ib.client.Order;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
+// import org.apache.logging.log4j.LogManager;
+// import org.apache.logging.log4j.Logger;
 
 import java.util.ArrayList;
 
 public class SimpleRebalanceStrategy extends BaseStrategy {
-
-    static Logger log = LogManager.getLogger("SimpleRebalanceStrategy");
+    // static Logger log = LogManager.getLogger("SimpleRebalanceStrategy");
     private final ArrayList<String> rebalanceStocks = new ArrayList<>();
 
     public SimpleRebalanceStrategy(IBWrapper ibWrapper, Portfolio portfolio) {
@@ -22,6 +21,7 @@ public class SimpleRebalanceStrategy extends BaseStrategy {
         this.orderStatusController = ibWrapper.getOrderStatusController();
     }
 
+    @Override
     public Plan createTradingPlan(boolean dueByDate) throws NoPortfolioException {
         plan = new Plan();
         double totalMarketValue = portfolio.updateTotalMarketValue();
@@ -31,7 +31,7 @@ public class SimpleRebalanceStrategy extends BaseStrategy {
             Order order = rebalance(stockInfo, totalMarketValue, dueByDate, availableCash);
             if (order != null) {
                 StockOrder stockOrder = new StockOrder(stockInfo, order);
-                plan.add(stockOrder);
+                plan.addOrder(stockOrder);
                 availableCash -= stockOrder.getCost();
             }
         }
@@ -62,6 +62,7 @@ public class SimpleRebalanceStrategy extends BaseStrategy {
         }
     }
 
+    @Override
     public boolean shouldRun() {
         boolean ret = false;
         for (StockInfo stockInfo : portfolio.getStocks()) {
@@ -74,12 +75,13 @@ public class SimpleRebalanceStrategy extends BaseStrategy {
         if (ret) {
             log.debug("needs rebalance");
             portfolio.addReason("Needed rebalance: " +
-                    String.join(", ", rebalanceStocks) + "\n");
+                    String.join(", ", rebalanceStocks));
         }
         portfolio.neededUpdate(ret);
         return ret;
     }
 
+    @Override
     public void executePlan(Plan plan) throws HasOpenOrderException, UnsupportedOrderActionException,
             InvalidOrderQuantityException, InsufficientCashException, RunnableException, OrderIdException,
             InvalidOrderSizeException, InvalidOrderTypeException {

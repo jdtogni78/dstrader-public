@@ -2,7 +2,7 @@
   "history": {
     "2021-01-01T10:00": [
       {
-        "name": "/Users/dtogni/dev/dstrader/target/test-classes/portfolio1.json",
+        "name": "/Users/dtogni/dev/dstrader/out/test/DSTrader/portfolio1.json",
         "accountName": "test1a",
         "stocks": [
           {
@@ -37,18 +37,19 @@
         "alertTargetDeviation": 0.1,
         "grossPositionValue": 0.0,
         "netLiquidation": 0.0,
-        "wasDueByDate": false,
-        "neededRebalance": false,
         "wasRebalancedRecently": false,
         "wasTooDistant": false,
         "neededUpdate": false,
-        "rebalanceStocks": [],
         "daysSinceRebalance": 0,
-        "nickName":null,
+        "nickName": null,
         "source": null,
+        "reasons": [],
+        "lookbackDays": 0,
+        "levels": null,
         "cashReserveTarget": 0.02,
         "cashTarget": 0.5,
         "runState": {
+          "$lock": [],
           "lastRebalance": "2000-01-01",
           "processingDateTimeString": "2021-01-01 10:00:00",
           "rebalancePeriod": 30,
@@ -64,7 +65,7 @@
     ],
     "2021-01-02T10:00": [
       {
-        "name": "/Users/dtogni/dev/dstrader/target/test-classes/portfolio1.json",
+        "name": "/Users/dtogni/dev/dstrader/out/test/DSTrader/portfolio1.json",
         "accountName": "test1a",
         "stocks": [
           {
@@ -99,18 +100,19 @@
         "alertTargetDeviation": 0.1,
         "grossPositionValue": 0.0,
         "netLiquidation": 0.0,
-        "wasDueByDate": false,
-        "neededRebalance": false,
         "wasRebalancedRecently": false,
         "wasTooDistant": false,
         "neededUpdate": false,
-        "rebalanceStocks": [],
         "daysSinceRebalance": 0,
         "nickName":null,
         "source": null,
+        "reasons": [],
+        "lookbackDays": 0,
+        "levels": null,
         "cashReserveTarget": 0.02,
         "cashTarget": 0.5,
         "runState": {
+          "$lock": [],
           "lastRebalance": "2000-01-01",
           "processingDateTimeString": "2021-01-02 10:00:00",
           "rebalancePeriod": 30,

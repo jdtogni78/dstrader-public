@@ -8,14 +8,14 @@ import com.dotstar.dstrader.portfolio.utils.TradingHours;
 import com.ib.client.Order;
 import com.ib.client.Types;
 import org.apache.logging.log4j.Level;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
+// import org.apache.logging.log4j.LogManager;
+// import org.apache.logging.log4j.Logger;
 
 import java.util.List;
 import java.util.stream.Collectors;
 
 public class EasyQuitterStrategy extends BaseStrategy {
-    static Logger log = LogManager.getLogger("EasyQuitterStrategy");
+    // Logger log = LogManager.getLogger("EasyQuitterStrategy");
     public static final String NAME = "EasyQuitter";
 
     public EasyQuitterStrategy(IBWrapper ibWrapper, Portfolio portfolio) {
@@ -24,6 +24,7 @@ public class EasyQuitterStrategy extends BaseStrategy {
         this.orderStatusController = ibWrapper.getOrderStatusController();
     }
 
+    @Override
     public Plan createTradingPlan(boolean dueByDate) throws NoPortfolioException {
         plan = new Plan();
         double availableCash = portfolio.getCashAvailableForTrades();
@@ -50,7 +51,7 @@ public class EasyQuitterStrategy extends BaseStrategy {
                 dollarAmount = Math.min(availableCash, dollarAmount);
                 Order order = createOrder(stockInfo, targetValueDelta, dollarAmount);
                 if (order != null) {
-                    plan.add(new StockOrder(stockInfo, order));
+                    plan.addOrder(new StockOrder(stockInfo, order));
                 }
             }
             if (sellCondition && noOtherSell) {
@@ -58,7 +59,7 @@ public class EasyQuitterStrategy extends BaseStrategy {
                 dollarAmount = Math.max(-maxTrade, -currentMktValue);
                 Order order = createOrder(stockInfo, 0, dollarAmount);
                 if (order != null) {
-                    plan.add(new StockOrder(stockInfo, order));
+                    plan.addOrder(new StockOrder(stockInfo, order));
                 }
             }
         }
@@ -74,6 +75,7 @@ public class EasyQuitterStrategy extends BaseStrategy {
         }
     }
 
+    @Override
     public void executePlan(Plan plan) throws HasOpenOrderException, UnsupportedOrderActionException,
             InvalidOrderQuantityException, InsufficientCashException, RunnableException, OrderIdException,
             InvalidOrderSizeException, InvalidOrderTypeException {
@@ -83,21 +85,23 @@ public class EasyQuitterStrategy extends BaseStrategy {
     }
 
 
-    public void setExecutor(SimulatedOrderExecutor executor) {
+    @Override
+    public void setExecutor(OrderExecutor executor) {
         this.executor = executor;
     }
 
+    @Override
     public int getOrdersPlacedCount() {
         return ordersPlacedCount;
     }
 
+    @Override
     public void setPortfolio(Portfolio portfolio) {
         this.portfolio = portfolio;
     }
 
-    public Plan runStrategy() throws InvalidOrderQuantityException, RunnableException, OrderIdException,
-            HasOpenOrderException, UnsupportedOrderActionException, InsufficientCashException, MarketIsClosedException,
-            InvalidOrderSizeException, NoPortfolioException, InvalidOrderTypeException {
+    @Override
+    public Plan runStrategy() throws MarketIsClosedException {
         ordersPlacedCount = 0;
         RunState runState = portfolio.getRunState();
         RunReport.info("Cycle day: " + runState.cycleDay() + " date: " + runState.getProcessingDateTime());
@@ -108,7 +112,8 @@ public class EasyQuitterStrategy extends BaseStrategy {
 
         try {
             portfolio.printBasics(Level.DEBUG);
-            if (portfolio.getRunState().isDueByDate()) {
+            if (isDueByDate()) {
+                portfolio.addReason("Was due by date");
                 log.info("Reset all orders");
                 executor.cancelAllOrders(orderStatusController.allOrders().stream()
                         .map(OrderUpdate::getOrderId)
@@ -118,7 +123,7 @@ public class EasyQuitterStrategy extends BaseStrategy {
 
             createTradingPlan(runState.isDueByDate());
 
-            if (plan.getOrders().size() > 0) {
+            if (!plan.getOrders().isEmpty()) {
                 plan.reportPlan();
                 executor.setOrderIds(plan);
                 executor.resetOrderStatus();

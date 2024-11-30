@@ -30,8 +30,6 @@ public class Portfolio extends PortfolioConfig {
     static Logger log = LogManager.getLogger("Portfolio");
 
     @Getter @Setter private String name = "portfolio";
-    @Getter @Setter private int lookbackDays = 0;
-    @Getter @Setter private double minimumOrder = 0;
     @Getter @Setter protected String accountName;
     final protected List<StockInfo> stocks = new ArrayList<>();
     @Getter protected double totalMarketValue;
@@ -44,21 +42,22 @@ public class Portfolio extends PortfolioConfig {
     @Getter @Setter private double netLiquidation;
 
     // run status
-    private boolean wasRebalancedRecently;
-    private boolean wasTooDistant;
-    @Setter @Getter @Accessors(fluent = true)
-    private boolean neededUpdate;
+    @Getter private boolean wasRebalancedRecently;
+    @Getter private boolean wasTooDistant;
+    @Setter @Getter @Accessors(fluent = true) private boolean neededUpdate;
     @Getter private long daysSinceRebalance;
 
     @Setter @Getter private String nickName;
     @Setter @Getter private String source;
     private final List<String> reasons = new ArrayList<>();
+    @Getter @Setter private int lookbackDays = 0;
+    @Getter @Setter protected Map<String, Map<Double, LevelInfo>> levels;
 
     public synchronized void setCashValue(double cashValue) {
         this.cashValue = cashValue;
     }
 
-    public synchronized void add(StockInfo stockInfo) throws MissingSymbolException {
+    public synchronized void addStock(StockInfo stockInfo) throws MissingSymbolException {
         if (stockInfo != null) {
             if (getStockInfoBySymbol(stockInfo.getSymbol()) != null) {
                 RunReport.loggedError("Trying to add a duplicate symbol to portfolio: " + stockInfo.getSymbol());
@@ -227,7 +226,7 @@ public class Portfolio extends PortfolioConfig {
                     .targetShare(item.target_share)
                     .deviationTrigger(item.deviation_trigger)
                     .build();
-            portfolio.add(si);
+            portfolio.addStock(si);
         }
         portfolio.afterLoad();
         return portfolio;
@@ -302,7 +301,7 @@ public class Portfolio extends PortfolioConfig {
         return diff;
     }
 
-    private double getCashCurrentShare() {
+    public double getCashCurrentShare() {
         updateTotalMarketValue();
         if (getTotalMarketValue() > 0) {
             return getCashValue() / getTotalMarketValue();

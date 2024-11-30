@@ -1,6 +1,9 @@
 package com.dotstar.dstrader.portfolio.orders;
 
+import java.io.File;
+
 import com.dotstar.dstrader.portfolio.PortfolioManager;
+
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -27,19 +30,20 @@ import com.ib.client.Types;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.io.FileNotFoundException;
 import java.util.Random;
+
+import org.apache.logging.log4j.core.util.FileUtils;
 
 public abstract class BaseStrategy {
     static Logger log = LogManager.getLogger("BaseStrategy");
 
     @Setter protected Portfolio portfolio;
     @Getter protected OrderStatusController orderStatusController;
-    protected OrderExecutor executor;
+    @Setter protected OrderExecutor executor;
 
     @Getter protected int ordersPlacedCount;
     @Getter protected Plan plan;
-    @Setter protected boolean allowSellOnly = true;
+    @Getter @Setter protected boolean allowSellOnly = true;
 
     public static BaseStrategy getStrategy(PortfolioManager portfolioManager, IBWrapper ibWrapper, Portfolio portfolio) {
         if (EasyQuitterStrategy.NAME.equals(portfolio.getStrategyName())) {
@@ -69,7 +73,7 @@ public abstract class BaseStrategy {
             TradingHours.validateTradingHours(runState.getProcessingDateTime());
         }
 
-        if (portfolio.getRunState().isDueByDate() || this.shouldRun()) {
+        if (isDueByDate() || this.shouldRun()) {
             portfolio.printBasics(Level.DEBUG);
 
             try {
@@ -94,6 +98,15 @@ public abstract class BaseStrategy {
             runState.setPhase(RunState.Phase.PLAN_SKIPPED);
         }
         return plan;
+    }
+
+    public boolean isDueByDate() {
+        boolean dueByDate = portfolio.getRunState().isDueByDate();
+        if (dueByDate) {
+            this.portfolio.addReason("Was due by date");
+            this.portfolio.neededUpdate(true);
+        }
+        return dueByDate;
     }
 
     public abstract Plan createTradingPlan(boolean dueByDate) throws Exception;
@@ -134,8 +147,7 @@ public abstract class BaseStrategy {
         portfolio.printBasics(Level.DEBUG);
     }
 
-    public void setExecutor(SimulatedOrderExecutor executor) {
-        this.executor = executor;
-    }
+    public void clearFiles() {
 
+    }
 }

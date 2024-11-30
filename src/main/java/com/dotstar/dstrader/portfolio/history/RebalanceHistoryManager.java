@@ -23,6 +23,7 @@ public class RebalanceHistoryManager extends SimulatedHistoryManager {
         this.am = portfolioManager.getStrategy();
     }
 
+    @Override
     protected void startSimulation() {
         portfolioManager.startSimulation(priceCache, am.getOrderStatusController());
     }
@@ -30,6 +31,7 @@ public class RebalanceHistoryManager extends SimulatedHistoryManager {
     protected void endSimulation() {
         am.close();
     }
+    
 
     protected void presetDay(LocalDateTime today, Portfolio portfolio) {
         if (today.getDayOfMonth() == 1 && portfolio.getMonthlyDeposit() != 0) {
@@ -38,6 +40,7 @@ public class RebalanceHistoryManager extends SimulatedHistoryManager {
         }
     }
 
+    @Override
     protected void simulateDay(Portfolio portfolio, LocalDateTime lastDay, LocalDateTime today)
             throws InsufficientCashException, InvalidOrderTypeException, RunnableException, OrderIdException,
             UnsupportedOrderActionException, InvalidOrderQuantityException, HasOpenOrderException, MarketIsClosedException,

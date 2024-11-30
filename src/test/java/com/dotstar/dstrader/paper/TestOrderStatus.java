@@ -62,7 +62,7 @@ public class TestOrderStatus {
         executor.placeOrder(stockOrder, 1000000.0);
 
         Plan plan = new Plan();
-        plan.add(stockOrder);
+        plan.addOrder(stockOrder);
 
         osc.setOrderExecutionTimeout(3*1000);
         Assert.assertTrue(osc.waitForOrderStatus(stockOrder, OrderStatus.Filled),

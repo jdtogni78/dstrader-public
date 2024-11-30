@@ -4,6 +4,8 @@ import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.ib.client.Bar;
+import lombok.Getter;
+import lombok.Setter;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
@@ -16,7 +18,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.*;
 
 public class PriceCache {
-    private static String defaultCacheFile = "defPriceCache.json";
+    private static final String CACHE_FILE = "defPriceCache.json";
     private static String cacheFileName;
 
     public enum PriceType {
@@ -27,9 +29,11 @@ public class PriceCache {
         PRICE_OPEN()
     }
 
-    private static Logger log = LogManager.getLogger("PriceCache");
-    private final Set<String> priceCacheFetched = new HashSet<String>();
-    private SortedMap<String, Map<String, Bar>> priceCache;
+    private static final Logger log = LogManager.getLogger("PriceCache");
+    private final Set<String> priceCacheFetched = new HashSet<>();
+    private final SortedMap<String, Map<String, Bar>> priceCache;
+
+    @Getter @Setter private transient boolean quiet = false;
 
     private static PriceCache main;
 
@@ -37,9 +41,8 @@ public class PriceCache {
         if (main == null) {
             main = new PriceCache();
             try {
-                loadCache(defaultCacheFile);
+                loadCache(CACHE_FILE);
             } catch (Exception e) {
-                e.printStackTrace();
                 log.warn("Could not load the cache, proceeding with an empty cache");
             }
         }
@@ -122,7 +125,7 @@ public class PriceCache {
             Bar bar = symbolPrices.get(getSymbolKey(symbol));
             price = getBarPrice(type, bar);
         }
-        if (price == null) {
+        if (price == null && !quiet) {
             log.error("[get] No prices for date = " + date + ", symbol = " + symbol + ", type = " + type);
         }
         return price;
@@ -131,7 +134,7 @@ public class PriceCache {
     private Double getBarPrice(PriceType type, Bar bar) {
         if (bar == null) return null;
         if (type == null) return null;
-        double price = 0;
+        double price;
         switch (type) {
             case PRICE_CLOSE, PRICE_DEFAULT -> price = bar.close();
             case PRICE_HIGH -> price = bar.high();
@@ -172,7 +175,9 @@ public class PriceCache {
             date = toDate(entry.getKey());
             Map<String, Bar> symbolPrices = entry.getValue();
 
-            if (!date.isBefore(start) && !date.isAfter(start.plusDays(days))) {
+            // check if (date, date + 1 day) overlaps the range (start, start + days)
+            // (StartA <= EndB)  and  (EndA >= StartB)
+            if (!date.isAfter(start.plusDays(days)) && !date.plusDays(1).isBefore(start)) {
                 Double price = getBarPrice(PriceType.PRICE_DEFAULT, symbolPrices.get(symbolKey));
 
                 if (price == null || price == 0) {
@@ -189,9 +194,9 @@ public class PriceCache {
             }
         }
         // TODO test noPriceFor
-        if (noPriceFor > 3) {
+        if (noPriceFor > 3 || foundDate == null) {
             if (foundDate == null) {
-                foundDate = date;
+                foundDate = start;
             }
 
             log.error(symbolKey + " does not have price for " + noPriceFor + " days by " + foundDate.format(PortfolioUtils.dateDashFormatter));

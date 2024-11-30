@@ -1,4 +1,4 @@
-package com.dotstar.dstrader.standalone;
+package com.dotstar.dstrader.standalone.portfolio;
 
 import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
@@ -9,12 +9,16 @@ import com.dotstar.dstrader.portfolio.model.StockOrder;
 import com.dotstar.dstrader.portfolio.model.TickType;
 import com.dotstar.dstrader.portfolio.orders.SimpleRebalanceStrategy;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
+import com.dotstar.dstrader.standalone.TestUtils;
 import com.ib.client.Decimal;
 import com.ib.client.Order;
 import com.ib.client.Types;
+
 import org.testng.Assert;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
+
+import com.ib.client.Contract;
 
 @Test
 public class TestStockInfo {
@@ -48,7 +52,7 @@ public class TestStockInfo {
                 .price(price)
                 .position(position)
                 .build();
-        p.add(stockInfo);
+        p.addStock(stockInfo);
         p.updateTotalMarketValue();
         boolean actual = stockInfo.needsRebalance();
         Assert.assertEquals(actual, expected, PortfolioUtils.jsonString(stockInfo) + " with total " + totalMarketValue);
@@ -136,7 +140,7 @@ public class TestStockInfo {
         portfolio.setMaxSingleOrder(1.0);
         portfolio.setCashValue(totalMarketValue - marketValue);
         stockInfo.setPortfolio(portfolio);
-        portfolio.add(stockInfo);
+        portfolio.addStock(stockInfo);
         portfolio.updateTotalMarketValue();
 
         double availableCash = portfolio.getCashAvailableForTrades();
@@ -220,7 +224,7 @@ public class TestStockInfo {
         stockInfo.report();
 
         Portfolio portfolio = new Portfolio();
-        portfolio.add(stockInfo);
+        portfolio.addStock(stockInfo);
         portfolio.startSimulation();
         stockInfo.setMultiplier(3);
         stockInfo.resetPrice();
@@ -265,5 +269,30 @@ public class TestStockInfo {
         // cost & quantity are calculated differently
         Assert.assertEquals(sos.getCost(), sof.getCost());
         Assert.assertEquals(sos.getQuantity(), sof.getQuantity());
+    }
+
+    public void testStockInfo() throws CannotCreateStockInfo {
+        StockInfo stockInfo = StockInfo.builder()
+                .symbol("IAU")
+                .type(Types.SecType.STK)
+                .build();
+        Contract contract = stockInfo.getContract();
+        Assert.assertEquals(contract.symbol(), "IAU");
+        Assert.assertEquals(contract.secType(), Types.SecType.STK);
+        // so influence on price
+        stockInfo.addPriceInfo(TickType.LAST_PRICE.ordinal(), 100.0);
+        stockInfo.addPriceInfo(TickType.DELAYED_LAST_PRICE.ordinal(), 110.0);
+        Assert.assertEquals(stockInfo.getPrice(), 0.0);
+        stockInfo.setPrice(100.0, TickType.LAST_PRICE);
+        Assert.assertEquals(stockInfo.getPrice(), 100.0);
+        Assert.assertEquals(stockInfo.getPrice(TickType.DELAYED_LAST_PRICE.ordinal()), 110.0);
+        stockInfo.setPrice(200.0);
+        Assert.assertEquals(stockInfo.getPrice(), 200.0);
+        stockInfo.setPriceType(TickType.DELAYED_LAST_PRICE);
+        // no change...
+        Assert.assertEquals(stockInfo.getPrice(), 200.0);
+        int id = stockInfo.getId();
+        int next = stockInfo.nextId();
+        Assert.assertEquals(id, next-1);
     }
 }

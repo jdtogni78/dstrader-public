@@ -1,16 +1,11 @@
-package com.dotstar.dstrader.standalone;
+package com.dotstar.dstrader.standalone.portfolio;
 
-import com.dotstar.dstrader.portfolio.exceptions.CannotCreateStockInfo;
-import com.dotstar.dstrader.portfolio.exceptions.ConfigurationException;
-import com.dotstar.dstrader.portfolio.exceptions.MissingSymbolException;
 import com.dotstar.dstrader.portfolio.model.RunState;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import org.testng.Assert;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
-import java.io.IOException;
-import java.net.URISyntaxException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 

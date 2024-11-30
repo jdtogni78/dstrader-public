@@ -61,7 +61,7 @@ public class TestHistPrices {
         Types.SecType tp = Types.SecType.valueOf(type);
         StockInfo stockInfo = StockInfo.builder().symbol(symbol).type(tp).build();
         stockInfo.afterLoad(false);
-        portfolioManager.getPortfolio().add(stockInfo);
+        portfolioManager.getPortfolio().addStock(stockInfo);
         LocalDateTime startDate = LocalDate.parse(start).atTime(10,0);
         LocalDateTime endDate   = LocalDate.parse(end).atTime(10,0);
 

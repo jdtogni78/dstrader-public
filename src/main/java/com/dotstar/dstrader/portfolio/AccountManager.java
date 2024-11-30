@@ -130,7 +130,7 @@ public class AccountManager {
             stockInfo.setPrice(marketPrice);
             stockInfo.setPriceType(TickType.LAST_PRICE);
         } else  {
-            portfolio.add(stockInfo = StockInfo.builder()
+            portfolio.addStock(stockInfo = StockInfo.builder()
                             .symbol(contract.symbol())
                             .type(contract.secType())
                             .position(position == 0? marketValue/marketPrice : position)

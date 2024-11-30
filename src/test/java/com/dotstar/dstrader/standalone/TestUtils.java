@@ -12,7 +12,6 @@ import com.dotstar.dstrader.portfolio.history.PortfolioHistory;
 import com.dotstar.dstrader.portfolio.utils.TradingHours;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import com.ib.client.*;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.core.config.Configurator;
@@ -72,7 +71,7 @@ public class TestUtils {
                 .build();
         si.afterLoad(false);
         if (portfolioManager!=null) {
-            portfolioManager.getPortfolio().add(si);
+            portfolioManager.getPortfolio().addStock(si);
         }
         return si;
     }
@@ -106,6 +105,13 @@ public class TestUtils {
             throws RunnableException, MissingSymbolException, ConfigurationException, NoPriceException {
         StockInfo stockInfo = createStockInfo(portfolioManager, symbol, "STK");
         portfolioManager.getPriceUpdateManager().updateMissingPrices();
+        Order order = OrderUtils.createMarketOrder(stockInfo, quantity * stockInfo.getPrice());
+        return new StockOrder(stockInfo, order);
+    }
+    public static StockOrder createStockMarketOrder(PortfolioManager portfolioManager, String symbol, double quantity, double price)
+            throws RunnableException, MissingSymbolException, ConfigurationException, NoPriceException {
+        StockInfo stockInfo = createStockInfo(portfolioManager, symbol, "STK");
+        stockInfo.setPrice(price);
         Order order = OrderUtils.createMarketOrder(stockInfo, quantity * stockInfo.getPrice());
         return new StockOrder(stockInfo, order);
     }
@@ -184,7 +190,7 @@ public class TestUtils {
         p.deleteAllStocks();
 
         StockInfo stockInfo = TestUtils.createStockInfo(pm, symbol, type);
-        p.add(stockInfo);
+        p.addStock(stockInfo);
 
         ibWrapper.connect();
         // remove left overs
@@ -198,7 +204,7 @@ public class TestUtils {
 
         if (adjuster != null) adjuster.accept(pm);
         IBOrderExecutor executor = new IBOrderExecutor(ibWrapper);
-        p.add(stockInfo);
+        p.addStock(stockInfo);
 
         Order order;
         if (change == 0) {
@@ -227,7 +233,7 @@ public class TestUtils {
         // Order one
         if (!sellOnly) {
             Plan plan = new Plan();
-            plan.add(stockOrder);
+            plan.addOrder(stockOrder);
             plan.reportPlan();
             executor.placeOrder(stockOrder, 10000.0);
 
@@ -247,7 +253,7 @@ public class TestUtils {
         order = OrderUtils.createMarketOrder(stockInfo, - change);
         stockOrder = new StockOrder(stockInfo, order);
         Plan plan = new Plan();
-        plan.add(stockOrder);
+        plan.addOrder(stockOrder);
         plan.reportPlan();
 
         executor.placeOrder(stockOrder, 10000.0);

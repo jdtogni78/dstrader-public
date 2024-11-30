@@ -63,7 +63,7 @@ public class LinearRegression {
     public static double calculateOptionPrice(double fee, double contractPrice, double contractQty, double strikePrice) {
         Date date = new Date();
         double contractCost = contractPrice * contractQty * 100.0;
-        double totalCost = contractCost + fee;
+        // double totalCost = contractCost + fee;
         double totalShares = contractQty * 100.0;
         double breakEven = strikePrice + contractCost / totalShares;
 
@@ -131,39 +131,38 @@ public class LinearRegression {
     public HashMap<StockInfo, SimpleRegression> calculate(Portfolio portfolio, LocalDateTime startDate, LocalDateTime endDate) throws IOException {
         HashMap<StockInfo, SimpleRegression> regressions = new HashMap<>();
         PriceCache priceCache = PriceCache.mainCache();
-        FileWriter fileWriter = new FileWriter("out/regression.csv", false);
-
-        portfolio.getStocks().forEach(stock -> {
-            SimpleRegression simpleRegression = regressions.computeIfAbsent(stock, k -> new SimpleRegression());
-            String symbol = stock.getSymbol();
-            int days = (int) DAYS.between(startDate.toLocalDate(), endDate);
-            for (int day = 0; day < days; day++) {
-                LocalDateTime today = startDate.plusDays(day);
-                if (today.getDayOfWeek() == DayOfWeek.SATURDAY || today.getDayOfWeek() == DayOfWeek.SUNDAY) {
-                    continue;
-                }
-                long epochDay = today.toLocalDate().toEpochDay();
-                Double price = priceCache.get(today, symbol);
-                if (price != null && price != 0) {
-                    // log.debug("{}: {} -> {}", today, epochDay, price);
-                    // try {
-                    //     // write to file
-                    //     fileWriter.write(String.format("%s,%s,%s\n", today, epochDay, price));
-                    // } catch (IOException ex) {
-                    // }
-                    simpleRegression.addData(epochDay, price);
+        try (FileWriter fileWriter = new FileWriter("out/regression.csv", false)) {
+            portfolio.getStocks().forEach(stock -> {
+                SimpleRegression simpleRegression = regressions.computeIfAbsent(stock, k -> new SimpleRegression());
+                String symbol = stock.getSymbol();
+                int days = (int) DAYS.between(startDate.toLocalDate(), endDate);
+                for (int day = 0; day < days; day++) {
+                    LocalDateTime today = startDate.plusDays(day);
+                    if (today.getDayOfWeek() == DayOfWeek.SATURDAY || today.getDayOfWeek() == DayOfWeek.SUNDAY) {
+                        continue;
+                    }
+                    long epochDay = today.toLocalDate().toEpochDay();
+                    Double price = priceCache.get(today, symbol);
+                    if (price != null && price != 0) {
+                        // log.debug("{}: {} -> {}", today, epochDay, price);
+                        // try {
+                        //     // write to file
+                        //     fileWriter.write(String.format("%s,%s,%s\n", today, epochDay, price));
+                        // } catch (IOException ex) {
+                        // }
+                        simpleRegression.addData(epochDay, price);
 //                } else {
 //                    log.warn("skip " + today);
+                    }
                 }
-            }
-            double slope = simpleRegression.getSlope();
-            double intercept = simpleRegression.getIntercept();
-            log.debug("symbol: {}, startDate: {}, endDate: {}, slope: {}, intercept: {}, prediction: {}", stock.getSymbol(),
-                    PortfolioUtils.dateDashFormatter.format(startDate), PortfolioUtils.dateDashFormatter.format(endDate),
-                    slope, intercept,
-                    simpleRegression.predict(LocalDate.of(2024,1,1).toEpochDay()));
-        });
-        fileWriter.close();
+                double slope = simpleRegression.getSlope();
+                double intercept = simpleRegression.getIntercept();
+                log.debug("symbol: {}, startDate: {}, endDate: {}, slope: {}, intercept: {}, prediction: {}", stock.getSymbol(),
+                        PortfolioUtils.dateDashFormatter.format(startDate), PortfolioUtils.dateDashFormatter.format(endDate),
+                        slope, intercept,
+                        simpleRegression.predict(LocalDate.of(2024,1,1).toEpochDay()));
+            });
+        }
         return regressions;
     }
 }

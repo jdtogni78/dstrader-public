@@ -108,7 +108,7 @@ public class TestSimpleRebalanceStrategy {
                     .price(price)
                     .position(marketValue/price)
                     .build();
-            p.add(si);
+            p.addStock(si);
 
             allMktValue += marketValue;
         }
@@ -328,7 +328,7 @@ public class TestSimpleRebalanceStrategy {
                     .price(price)
                     .position(position)
                     .build();
-            p.add(si);
+            p.addStock(si);
 
             Order order = new Order();
             order.action(action);
@@ -337,14 +337,12 @@ public class TestSimpleRebalanceStrategy {
             order.account(p.getAccountName());
 
             StockOrder stockOrder = new StockOrder(si, order);
-            plan.add(stockOrder);
+            plan.addOrder(stockOrder);
         }
         return plan;
     }
 
     // TODO Add tests for multiplier
     public void testCosts() {
-
-
     }
 }

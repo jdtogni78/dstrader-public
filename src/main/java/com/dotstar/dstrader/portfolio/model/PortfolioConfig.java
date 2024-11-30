@@ -1,31 +1,31 @@
 package com.dotstar.dstrader.portfolio.model;
 
 import com.dotstar.dstrader.portfolio.exceptions.ConfigurationException;
+
 import lombok.AccessLevel;
-import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 @Getter
 @Setter
 public class PortfolioConfig {
-    protected double cashReserveTarget;
-    protected double cashTarget;
+    @Getter protected double cashReserveTarget;
+    @Getter @Setter protected double cashTarget;
     protected RunState runState = new RunState();
 
-    @Getter(AccessLevel.NONE)
     private transient boolean validateTradingHours = true;
 
     static final Logger log = LogManager.getLogger("PortfolioConfig");
 
     private String tag = "";
-    private double maxSingleOrder;
-    private double minimumOrder=10.0;
-    private String strategyName;
-    private double maxCashLastYear;
-    private String mode = "STD";
+    @Getter @Setter private double maxSingleOrder;
+    @Getter @Setter private double minimumOrder = 10.0;
+    @Getter @Setter private String strategyName;
+    @Getter @Setter private double maxCashLastYear;
+    @Getter @Setter private String mode = "STD";
 
     public boolean shouldUseMaxCashLastYear() {
         return mode != null && mode.equals("MAX");

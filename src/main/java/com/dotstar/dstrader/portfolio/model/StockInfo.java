@@ -56,8 +56,9 @@ public class StockInfo {
         this.symbol = contract.symbol();
     }
 
-    public void nextId() {
+    public int nextId() {
         id = nextId++;
+        return id;
     }
     public void resetPrice() {
         if (price != 0) {
@@ -292,6 +293,9 @@ public class StockInfo {
 
     public void addPriceInfo(int field, double price) {
         priceInfo.put(field, price);
+    }
+    public double getPrice(int field) {
+        return priceInfo.getOrDefault(field, 0.0);
     }
 
 }

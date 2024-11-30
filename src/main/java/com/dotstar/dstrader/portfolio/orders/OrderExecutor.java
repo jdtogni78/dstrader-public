@@ -3,7 +3,6 @@ package com.dotstar.dstrader.portfolio.orders;
 import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.model.Plan;
-import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.model.StockInfo;
 import com.dotstar.dstrader.portfolio.model.StockOrder;
 import com.ib.client.Order;
@@ -30,7 +29,7 @@ public abstract class OrderExecutor {
         so.started = true;
         so.orderPlacedTimestamp = System.currentTimeMillis();
 
-        Portfolio portfolio = so.stockInfo.getPortfolio();
+        // Portfolio portfolio = so.stockInfo.getPortfolio();
         double totalPrice = so.getCost();
 //        double cashAvailable = portfolio.getCashAvailableForTrades();
         if (so.order.action() == Types.Action.BUY
@@ -45,21 +44,25 @@ public abstract class OrderExecutor {
 
         Types.Action action = order.action();
         double quantity = so.getQuantity();
-        if (action.equals(Types.Action.BUY)) {
-            // no validations here yet
-        } else if (action.equals(Types.Action.SELL)) {
-            // can sell more than we have
-            if (quantity > stockInfo.getPosition()) {
-                String message = "Trying to sell (" + quantity + ") more than position: " + stockInfo.getPosition();
-                RunReport.loggedError(message);
-                throw new InvalidOrderQuantityException(message);
+        switch (action) {
+            case BUY -> {
             }
-        } else {
-            UnsupportedOrderActionException e = new UnsupportedOrderActionException(so.order);
-            RunReport.loggedError(e.getMessage());
-            throw e;
+            case SELL -> {
+                // can sell more than we have
+                if (quantity > stockInfo.getPosition()) {
+                    String message = "Trying to sell (" + quantity + ") more than position: " + stockInfo.getPosition();
+                    RunReport.loggedError(message);
+                    throw new InvalidOrderQuantityException(message);
+                }
+            }
+            default -> {
+                UnsupportedOrderActionException e = new UnsupportedOrderActionException(so.order);
+                RunReport.loggedError(e.getMessage());
+                throw e;
+            }
         }
-    }
+        // no validations here yet
+            }
 
     public void cancelOrder(Order order) {
         cancelOrderById(order.orderId());
