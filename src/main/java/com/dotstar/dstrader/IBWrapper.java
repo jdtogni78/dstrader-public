@@ -121,8 +121,13 @@ public class IBWrapper implements EWrapper {
 		try {
 			Thread.sleep(1000);
 			if (myThread != null) {
-				myThread.stop();
-				log.debug("connThread {} stopped, hmm!", myThread);
+				myThread.interrupt();
+				try {
+					myThread.join(5000); // Wait up to 5 seconds for thread to finish
+				} catch (InterruptedException e) {
+					log.warn("Interrupted while waiting for thread to stop", e);
+				}
+				log.debug("connThread {} interrupted", myThread);
 			} else {
 				log.debug("connThread is null, great!");
 			}
@@ -131,7 +136,7 @@ public class IBWrapper implements EWrapper {
 		}
 	}
 
-	/* ***************************************************************
+	/*****************************************************************
 	 * AnyWrapper
 	 *****************************************************************/
 // - ERR-EE Cannot invoke "java.io.DataInputStream.read(byte[], int, int)" because "this.m_dis" is null
@@ -139,20 +144,15 @@ public class IBWrapper implements EWrapper {
 // - ERR-EE Socket closed
 // - ERR-EE message is too long: ...
 // - ERR-EE For input string: "API client has been unsubscribed from account data."
-
+// - ERR-EE For input string: "BuyingPower"
 	public void error(Exception e) {
 		if (e != null) {
 			if (e.getMessage() != null) {
 				switch (e.getMessage()) {
 					case "Cannot invoke \"java.io.DataInputStream.read(byte[], int, int)\" because \"this.m_dis\" is null":
 					case "For input string: \"API client has been unsubscribed from account data.\"":
-						break;
- 					case "Connection reset", "Socket closed":
-						log.error(e);
-						// check if message starts with "message is too long"
-						if (!e.getMessage().startsWith("message is too long")) {
-							RunReport.loggedError(e);
-						}
+					case "For input string: \"BuyingPower\"":
+						log.warn(e.getMessage());
 						break;
 					default: // extra log for unknown
 						log.error("ERR-EE " + e.getMessage());

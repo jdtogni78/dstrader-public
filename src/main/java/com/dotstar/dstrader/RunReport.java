@@ -30,7 +30,11 @@ public class RunReport {
     }
 
     public static void loggedError(String msg) {
-        log.error(msg);
+        try {
+            throw new Exception("Stacktrace");
+        } catch (Exception e) {
+            log.error(msg, e);
+        }
         errors.add(msg);
     }
 
