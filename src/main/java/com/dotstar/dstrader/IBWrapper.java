@@ -152,6 +152,7 @@ public class IBWrapper implements EWrapper {
 					case "Cannot invoke \"java.io.DataInputStream.read(byte[], int, int)\" because \"this.m_dis\" is null":
 					case "For input string: \"API client has been unsubscribed from account data.\"":
 					case "For input string: \"BuyingPower\"":
+					case "For input string: \"AccountOrGroup\"":
 						log.warn(e.getMessage());
 						break;
 					default: // extra log for unknown
