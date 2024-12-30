@@ -1,0 +1,25 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../dstrader_python"
+		},
+		{
+			"path": "../DSTraderAnalysis"
+		},
+		{
+			"path": "../FamilyFund"
+		},
+		{
+			"path": "../dstrader-docker"
+		},
+		{
+			"path": "../c-pchart"
+		}
+	],
+	"settings": {
+		"java.configuration.updateBuildConfiguration": "interactive"
+	}
+}

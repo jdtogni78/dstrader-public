@@ -1,7 +1,9 @@
 target/
+linreg_sims/
 out/
 logs/
 sysout*.log
 mail.properties
 testStateFiles.state
 .aider*
+**/.DS_Store
