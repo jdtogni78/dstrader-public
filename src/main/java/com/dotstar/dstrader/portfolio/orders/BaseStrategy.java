@@ -1,8 +1,6 @@
 package com.dotstar.dstrader.portfolio.orders;
 
-import java.io.File;
-
-import com.dotstar.dstrader.portfolio.PortfolioManager;
+import java.util.Random;
 
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
@@ -10,6 +8,7 @@ import org.apache.logging.log4j.Logger;
 
 import com.dotstar.dstrader.IBWrapper;
 import com.dotstar.dstrader.RunReport;
+import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.exceptions.HasOpenOrderException;
 import com.dotstar.dstrader.portfolio.exceptions.InsufficientCashException;
 import com.dotstar.dstrader.portfolio.exceptions.InvalidOrderQuantityException;
@@ -29,10 +28,6 @@ import com.ib.client.Types;
 
 import lombok.Getter;
 import lombok.Setter;
-
-import java.util.Random;
-
-import org.apache.logging.log4j.core.util.FileUtils;
 
 public abstract class BaseStrategy {
     static Logger log = LogManager.getLogger("BaseStrategy");
@@ -67,6 +62,9 @@ public abstract class BaseStrategy {
             InvalidOrderSizeException, NoPortfolioException, InvalidOrderTypeException {
         ordersPlacedCount = 0;
         RunState runState = portfolio.getRunState();
+        RunReport.info("Running strategy " + portfolio.getStrategyName() 
+            + " on " + portfolio.getName() 
+            + ", account: " + portfolio.getAccountName());
         RunReport.info("Cycle day: " + runState.cycleDay() + " date: " + runState.getProcessingDateTime());
 
         if (portfolio.shouldValidateTradingHours()) {

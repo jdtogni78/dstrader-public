@@ -1,0 +1,33 @@
+{
+  "accountName": "U0000004",
+  "strategyName": "LinearRegression",
+  "lookbackDays": 1460,
+  "levels": {
+    "SOXL": {
+      "1.30": {
+        "triggerPct": 1.30,
+        "positionPct": 0.92,
+        "portfolioPct": 0.9,
+        "altSymbol": "SPXL"
+      },
+      "1.40": {
+        "triggerPct": 1.40,
+        "positionPct": 0.80,
+        "portfolioPct": 0.9,
+        "altSymbol": "SPXL"
+      },
+      "1.44": {
+        "triggerPct": 1.44,
+        "positionPct": 0.4,
+        "portfolioPct": 0.9,
+        "altSymbol": "SPXL"
+      }
+    }
+  },
+  "runState": {
+    "rebalancePeriod": 90
+  },
+  "cashReserveTarget": 0.5,
+  "cashTarget": 0.1,
+  "minimumOrder": 500.0
+}
