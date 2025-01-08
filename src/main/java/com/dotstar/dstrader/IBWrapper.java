@@ -3,21 +3,53 @@
 
 package com.dotstar.dstrader;
 
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.Set;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.exceptions.ConnectionException;
 import com.dotstar.dstrader.portfolio.history.HistoricalDateListener;
 import com.dotstar.dstrader.portfolio.orders.IBOrderExecutor;
 import com.dotstar.dstrader.portfolio.orders.OrderStatusController;
-import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
-import com.ib.client.*;
+import com.ib.client.Bar;
+import com.ib.client.CommissionReport;
+import com.ib.client.Contract;
+import com.ib.client.ContractDescription;
+import com.ib.client.ContractDetails;
+import com.ib.client.Decimal;
+import com.ib.client.DeltaNeutralContract;
+import com.ib.client.DepthMktDataDescription;
+import com.ib.client.EClient;
+import com.ib.client.EClientSocket;
+import com.ib.client.EJavaSignal;
+import com.ib.client.EReader;
+import com.ib.client.EWrapper;
+import com.ib.client.Execution;
+import com.ib.client.FamilyCode;
+import com.ib.client.HistogramEntry;
+import com.ib.client.HistoricalSession;
+import com.ib.client.HistoricalTick;
+import com.ib.client.HistoricalTickBidAsk;
+import com.ib.client.HistoricalTickLast;
+import com.ib.client.NewsProvider;
+import com.ib.client.Order;
+import com.ib.client.OrderState;
+import com.ib.client.PriceIncrement;
+import com.ib.client.SoftDollarTier;
+import com.ib.client.TickAttrib;
+import com.ib.client.TickAttribBidAsk;
+import com.ib.client.TickAttribLast;
+
 import lombok.Getter;
 import lombok.Setter;
 import lombok.SneakyThrows;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
-
-import java.util.*;
-import java.util.Map.Entry;
 
 
 public class IBWrapper implements EWrapper {
@@ -145,14 +177,20 @@ public class IBWrapper implements EWrapper {
 // - ERR-EE message is too long: ...
 // - ERR-EE For input string: "API client has been unsubscribed from account data."
 // - ERR-EE For input string: "BuyingPower"
+// - ERR-EE For input string: "Cryptocurrency"
+
 	public void error(Exception e) {
 		if (e != null) {
 			if (e.getMessage() != null) {
 				switch (e.getMessage()) {
 					case "Cannot invoke \"java.io.DataInputStream.read(byte[], int, int)\" because \"this.m_dis\" is null":
 					case "For input string: \"API client has been unsubscribed from account data.\"":
+					// TODO - those exclusions should be reviewed, they sound like internal TWS api errors, that should be fixed over time
 					case "For input string: \"BuyingPower\"":
 					case "For input string: \"AccountOrGroup\"":
+					case "For input string: \"Cryptocurrency\"":
+					case "For input string: \"AccountReady\"":
+					case "For input string: \"FullAvailableFunds-P\"":
 						log.warn(e.getMessage());
 						break;
 					default: // extra log for unknown
