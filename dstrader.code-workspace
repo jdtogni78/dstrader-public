@@ -16,7 +16,10 @@
 			"path": "../dstrader-docker"
 		},
 		{
-			"path": "../c-pchart"
+			"path": "../laravel-generator"
+		},
+		{
+			"path": "../lara_sample"
 		}
 	],
 	"settings": {
