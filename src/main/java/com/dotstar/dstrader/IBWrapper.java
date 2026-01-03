@@ -272,8 +272,8 @@ public class IBWrapper implements EWrapper {
 					break;
 				}
 			case 2103, 2104, 2105, 2106, 2107, 2108, 2119, 2157, 2158:
-				// market data related
-				log.error(message);
+				// market data farm connection status - informational, not errors
+				log.warn(message);
 				break;
 			case 162: // Historical Market Data Service error message:No market data permissions for ISLAND STK
 			case 366: // No historical data query found for ticker id:1619

@@ -405,6 +405,10 @@ public class Portfolio extends PortfolioConfig {
     }
 
     public void sendAssetReport(String source, String mode) throws IOException, URISyntaxException {
+        if (source == null || source.isEmpty()) {
+            RunReport.info("Skipping Asset Report - no source configured for this portfolio");
+            return;
+        }
         String json = PortfolioUtils.jsonString(getAssetReport(source, mode));
         log.debug("Sending Asset Report: " + json);
         HTTPUtils post = new HTTPUtils();
