@@ -191,15 +191,18 @@ public class IBWrapper implements EWrapper {
 					case "For input string: \"Cryptocurrency\"":
 					case "For input string: \"AccountReady\"":
 					case "For input string: \"FullAvailableFunds-P\"":
+					case "For input string: \"AccruedCash\"":
 						log.warn(e.getMessage());
 						break;
 					default: // extra log for unknown
-						log.error("ERR-EE " + e.getMessage());
-						// check if message starts with "message is too long"
-                        if (!e.getMessage().startsWith("message is too long")) {
-                            RunReport.loggedError(e);
-                        }
-                        break;
+						// check if message starts with "message is too long" - IB API connection desync, recoverable
+						if (e.getMessage().startsWith("message is too long")) {
+							log.warn("ERR-EE " + e.getMessage());
+						} else {
+							log.error("ERR-EE " + e.getMessage());
+							RunReport.loggedError(e);
+						}
+						break;
 				}
 			} else {
 				log.error(e);
