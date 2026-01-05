@@ -35,6 +35,7 @@ public class DailyRun {
     }
 
     public void mainRun(String[] args) {
+        BuildInfo.logBuildInfo();
         RunReport.info("Starting daily run");
 
         if (args.length < 2) {
