@@ -45,4 +45,8 @@ public class BuildInfo {
     public static void logBuildInfo() {
         log.info("=== {} ===", getSummary());
     }
+
+    public static void main(String[] args) {
+        System.out.println(getSummary());
+    }
 }
