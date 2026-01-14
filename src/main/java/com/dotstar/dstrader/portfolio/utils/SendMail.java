@@ -8,6 +8,7 @@ import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Map;
 import java.util.Properties;
 
 import javax.activation.DataHandler;
@@ -63,6 +64,161 @@ public class SendMail {
         sendMail.setTo(to);
         message.setSubject(subject);
         message.setText(body);
+
+        sendMail.send(message);
+    }
+
+    /**
+     * Send HTML email with attachments.
+     */
+    public static void sendHtmlMail(String[] to, String subject, String htmlBody, String[] filenames)
+            throws MessagingException, IOException {
+        sendHtmlMail(to, subject, htmlBody, filenames, null, null);
+    }
+
+    /**
+     * Send HTML email with attachments and an inline image.
+     * @param inlineImagePath Path to image file to embed inline
+     * @param inlineImageCid Content-ID for the inline image (referenced in HTML as cid:xxx)
+     */
+    public static void sendHtmlMail(String[] to, String subject, String htmlBody, String[] filenames,
+                                    String inlineImagePath, String inlineImageCid)
+            throws MessagingException, IOException {
+        RunReport.info("Sending HTML email: " + subject);
+
+        SendMail sendMail = new SendMail();
+
+        // Create multipart/related for inline images, wrapped in multipart/mixed for attachments
+        MimeMultipart mixedMultipart = new MimeMultipart("mixed");
+
+        // Create the multipart/related part for HTML + inline images
+        MimeMultipart relatedMultipart = new MimeMultipart("related");
+
+        // HTML body part
+        BodyPart htmlPart = new MimeBodyPart();
+        htmlPart.setContent(htmlBody, "text/html; charset=utf-8");
+        relatedMultipart.addBodyPart(htmlPart);
+
+        // Add inline image if provided
+        if (inlineImagePath != null && inlineImageCid != null) {
+            java.io.File imageFile = new java.io.File(inlineImagePath);
+            if (imageFile.exists()) {
+                MimeBodyPart imagePart = new MimeBodyPart();
+                FileDataSource fds = new FileDataSource(imageFile);
+                imagePart.setDataHandler(new DataHandler(fds));
+                imagePart.setHeader("Content-ID", "<" + inlineImageCid + ">");
+                imagePart.setDisposition(MimeBodyPart.INLINE);
+                imagePart.setFileName(imageFile.getName());
+                relatedMultipart.addBodyPart(imagePart);
+                log.debug("Adding inline image: " + inlineImagePath + " with CID: " + inlineImageCid);
+            }
+        }
+
+        // Wrap the related part in a body part and add to mixed
+        MimeBodyPart relatedBodyPart = new MimeBodyPart();
+        relatedBodyPart.setContent(relatedMultipart);
+        mixedMultipart.addBodyPart(relatedBodyPart);
+
+        // Add regular attachments (excluding the inline image)
+        if (filenames != null) {
+            for (String filename : filenames) {
+                if (inlineImagePath != null && filename.equals(inlineImagePath)) {
+                    continue; // Skip the inline image from regular attachments
+                }
+                java.io.File file = new java.io.File(filename);
+                if (file.exists()) {
+                    mixedMultipart.addBodyPart(createFileAttachment(filename));
+                    log.debug("Adding attachment: " + filename);
+                }
+            }
+        }
+
+        Message message = sendMail.getMessage();
+        sendMail.setTo(to);
+        message.setSubject(subject);
+        message.setContent(mixedMultipart);
+
+        sendMail.send(message);
+    }
+
+    /**
+     * Send HTML email with multiple inline images.
+     * @param inlineImages Map of symbol -> image path (CID will be "chart-SYMBOL")
+     */
+    public static void sendHtmlMailWithInlineImages(String[] to, String subject, String htmlBody,
+                                                     String[] filenames, Map<String, String> inlineImages)
+            throws MessagingException, IOException {
+        RunReport.info("Sending HTML email with " + (inlineImages != null ? inlineImages.size() : 0) + " inline images: " + subject);
+
+        SendMail sendMail = new SendMail();
+
+        // Create multipart/related for inline images, wrapped in multipart/mixed for attachments
+        MimeMultipart mixedMultipart = new MimeMultipart("mixed");
+
+        // Create the multipart/related part for HTML + inline images
+        MimeMultipart relatedMultipart = new MimeMultipart("related");
+
+        // HTML body part
+        BodyPart htmlPart = new MimeBodyPart();
+        htmlPart.setContent(htmlBody, "text/html; charset=utf-8");
+        relatedMultipart.addBodyPart(htmlPart);
+
+        // Add inline images
+        if (inlineImages != null) {
+            for (Map.Entry<String, String> entry : inlineImages.entrySet()) {
+                String symbol = entry.getKey();
+                String imagePath = entry.getValue();
+                java.io.File imageFile = new java.io.File(imagePath);
+
+                if (imageFile.exists()) {
+                    MimeBodyPart imagePart = new MimeBodyPart();
+                    FileDataSource fds = new FileDataSource(imageFile);
+                    imagePart.setDataHandler(new DataHandler(fds));
+                    imagePart.setHeader("Content-ID", "<chart-" + symbol + ">");
+                    imagePart.setDisposition(MimeBodyPart.INLINE);
+                    imagePart.setFileName(imageFile.getName());
+                    relatedMultipart.addBodyPart(imagePart);
+                    log.debug("Adding inline image for " + symbol + ": " + imagePath);
+                }
+            }
+        }
+
+        // Wrap the related part in a body part and add to mixed
+        MimeBodyPart relatedBodyPart = new MimeBodyPart();
+        relatedBodyPart.setContent(relatedMultipart);
+        mixedMultipart.addBodyPart(relatedBodyPart);
+
+        // Add regular attachments
+        if (filenames != null) {
+            for (String filename : filenames) {
+                java.io.File file = new java.io.File(filename);
+                if (file.exists()) {
+                    mixedMultipart.addBodyPart(createFileAttachment(filename));
+                    log.debug("Adding attachment: " + filename);
+                }
+            }
+        }
+
+        Message message = sendMail.getMessage();
+        sendMail.setTo(to);
+        message.setSubject(subject);
+        message.setContent(mixedMultipart);
+
+        sendMail.send(message);
+    }
+
+    /**
+     * Send HTML email without attachments.
+     */
+    public static void sendHtmlMail(String[] to, String subject, String htmlBody)
+            throws MessagingException, IOException {
+        RunReport.info("Sending HTML email: " + subject);
+        SendMail sendMail = new SendMail();
+
+        Message message = sendMail.getMessage();
+        sendMail.setTo(to);
+        message.setSubject(subject);
+        message.setContent(htmlBody, "text/html; charset=utf-8");
 
         sendMail.send(message);
     }

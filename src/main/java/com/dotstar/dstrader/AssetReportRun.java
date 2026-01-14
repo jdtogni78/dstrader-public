@@ -4,6 +4,8 @@ import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.history.AssetReportHistoryManager;
 import com.dotstar.dstrader.portfolio.history.SimulatedHistoryManager;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
+import com.dotstar.dstrader.portfolio.model.RunState;
+import com.dotstar.dstrader.portfolio.report.*;
 import com.dotstar.dstrader.portfolio.setup_api.TradePortfolio;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.utils.SendMail;
@@ -14,6 +16,7 @@ import javax.mail.MessagingException;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.*;
 
 public class AssetReportRun {
     static Logger log = LogManager.getLogger("AssetReportRun");
@@ -106,8 +109,103 @@ public class AssetReportRun {
                 body, files);
     }
 
+    private static void sendHtmlEmail(String status, String runtime, Portfolio portfolio, RunState runState)
+            throws IOException, MessagingException {
+        // Collect report data
+        ReportDataCollector reportData = new ReportDataCollector();
+        reportData.collectFromPortfolio(portfolio);
+
+        // Add errors and warnings from RunReport
+        RunReport.getErrors().forEach(reportData::addError);
+        RunReport.getWarns().forEach(reportData::addWarning);
+
+        // Generate per-stock charts
+        Map<String, String> chartPaths = generateCharts(portfolio, runState);
+
+        // Build HTML email
+        HtmlEmailBuilder htmlBuilder = new HtmlEmailBuilder();
+        String htmlBody = htmlBuilder.buildAssetReportWithCharts(reportData, chartPaths.keySet());
+
+        // Prepare attachments (log files)
+        List<String> attachments = new ArrayList<>();
+        String portfolioLogPath = PortfolioLogManager.getLogFilePath(portfolio.getAccountName());
+        if (new java.io.File(portfolioLogPath).exists()) {
+            attachments.add(portfolioLogPath);
+        }
+        attachments.add("logs/run_report.log");
+
+        // Build subject
+        String subject = "[DSTrader][" + runtime + "][" + portfolio.getAccountName() + "] Asset Report - " + status + " - " +
+                PortfolioUtils.dateTimeDashFormatter.format(LocalDateTime.now());
+
+        // Send HTML email with inline charts
+        SendMail.sendHtmlMailWithInlineImages(
+                new String[]{"redacted2@users.noreply"},
+                subject,
+                htmlBody,
+                attachments.toArray(new String[0]),
+                chartPaths
+        );
+    }
+
+    private static Map<String, String> generateCharts(Portfolio portfolio, RunState runState) {
+        Map<String, String> chartPaths = new LinkedHashMap<>();
+        try {
+            AllocationBandChartGenerator chartGen = new AllocationBandChartGenerator();
+            List<AllocationSnapshot> history = runState != null ? runState.getAllocationHistory() : null;
+
+            for (var stock : portfolio.getStocks()) {
+                String symbol = stock.getSymbol();
+                String chartPath = "logs/asset-chart-" + portfolio.getAccountName() + "-" + symbol + ".png";
+
+                try {
+                    var chart = chartGen.createStockChartFromHistory(symbol, history);
+                    chartGen.saveAsPng(chart, chartPath, 600, 300);
+                    chartPaths.put(symbol, chartPath);
+                } catch (Exception e) {
+                    log.warn("Failed to generate chart for " + symbol + ": " + e.getMessage());
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Failed to generate charts: " + e.getMessage());
+        }
+        return chartPaths;
+    }
+
+    private static void captureAllocationSnapshot(Portfolio portfolio, RunState runState) {
+        try {
+            String dateStr = LocalDate.now().format(PortfolioUtils.dateDashFormatter);
+            Map<String, AllocationSnapshot.StockSnapshot> stockMap = new HashMap<>();
+
+            double totalMV = portfolio.getTotalMarketValue();
+            for (var stock : portfolio.getStocks()) {
+                double currentShare = totalMV > 0 ? stock.getMarketValue() / totalMV : 0;
+                stockMap.put(stock.getSymbol(), AllocationSnapshot.StockSnapshot.builder()
+                        .symbol(stock.getSymbol())
+                        .currentShare(currentShare)
+                        .targetShare(stock.getTargetShare())
+                        .minShare(stock.getTargetShare() - stock.getDeviationTrigger())
+                        .maxShare(stock.getTargetShare() + stock.getDeviationTrigger())
+                        .marketValue(stock.getMarketValue())
+                        .build());
+            }
+
+            AllocationSnapshot snapshot = AllocationSnapshot.builder()
+                    .date(dateStr)
+                    .stocks(stockMap)
+                    .build();
+
+            runState.addAllocationSnapshot(snapshot);
+            RunReport.info("Captured allocation snapshot with " + stockMap.size() + " stocks");
+        } catch (Exception e) {
+            log.warn("Failed to capture allocation snapshot: " + e.getMessage());
+        }
+    }
+
     private static void runDailyLoopMain(String runtime, IBWrapper ibWrapper, String mode, String positionMode, String start, String end, Portfolio portfolio) {
         String status = "Failed";
+        PortfolioLogManager.setPortfolioContext(portfolio.getAccountName());
+
         try {
             if (mode.equals("today")) {
                 RunReport.info("Starting asset report run");
@@ -123,21 +221,22 @@ public class AssetReportRun {
         }
 
         try {
-            if (RunReport.errorCount() > 0) {
-                String reasons = portfolio.getReasons();
-                String accountName = portfolio.getAccountName();
-                if (!status.equals("Success")) {
-                    sendEmail(status, runtime, reasons, accountName);
-                } else {
-                    RunReport.info("No updates to portfolio: wont send email");
-                }
-                RunReport.clear();
-                RunReport.rotateLogs();
-            }
+            // Always send HTML email for asset reports (shows current state)
+            RunState runState = portfolio.getRunState();
+            sendHtmlEmail(status, runtime, portfolio, runState);
+            RunReport.clear();
+            RunReport.rotateLogs();
         } catch (Exception e) {
             e.printStackTrace();
+            // Fallback to plain text
+            try {
+                sendEmail(status, runtime, portfolio.getReasons(), portfolio.getAccountName());
+            } catch (Exception ex) {
+                ex.printStackTrace();
+            }
+        } finally {
+            PortfolioLogManager.clearPortfolioContext();
         }
-
     }
 
     private static void runDailyLoop(IBWrapper ibWrapper, Portfolio portfolio, String mode)

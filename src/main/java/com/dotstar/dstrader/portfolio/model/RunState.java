@@ -2,6 +2,7 @@ package com.dotstar.dstrader.portfolio.model;
 
 import com.dotstar.dstrader.RunReport;
 import com.dotstar.dstrader.portfolio.exceptions.ConfigurationException;
+import com.dotstar.dstrader.portfolio.report.AllocationSnapshot;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import lombok.Getter;
 import lombok.Setter;
@@ -12,6 +13,8 @@ import org.apache.logging.log4j.Logger;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 import static java.time.temporal.ChronoUnit.DAYS;
 
@@ -50,6 +53,10 @@ public class RunState {
     @Getter private String processingDateTimeString;
     @Setter @Getter private int rebalancePeriod = 60;
     private final int recencyThreshold = 10;
+
+    // Allocation history for charting (persisted)
+    private static final int MAX_HISTORY_DAYS = 60;
+    @Getter private List<AllocationSnapshot> allocationHistory = new ArrayList<>();
 
     public void setPhase(Phase phase) {
         this.phase = phase;
@@ -175,5 +182,42 @@ public class RunState {
         processingDateTime = null;
         processingDateTimeString = null;
         rebalancePeriod = 60;
+    }
+
+    /**
+     * Add an allocation snapshot to history.
+     * Automatically prunes old entries beyond MAX_HISTORY_DAYS.
+     */
+    public void addAllocationSnapshot(AllocationSnapshot snapshot) {
+        if (allocationHistory == null) {
+            allocationHistory = new ArrayList<>();
+        }
+
+        // Remove any existing snapshot for the same date
+        String date = snapshot.getDate();
+        allocationHistory.removeIf(s -> s.getDate().equals(date));
+
+        // Add new snapshot
+        allocationHistory.add(snapshot);
+
+        // Prune old entries
+        if (allocationHistory.size() > MAX_HISTORY_DAYS) {
+            // Sort by date and keep most recent
+            allocationHistory.sort((a, b) -> b.getDate().compareTo(a.getDate()));
+            while (allocationHistory.size() > MAX_HISTORY_DAYS) {
+                allocationHistory.remove(allocationHistory.size() - 1);
+            }
+        }
+
+        log.debug("Allocation history now has " + allocationHistory.size() + " entries");
+    }
+
+    /**
+     * Clear allocation history.
+     */
+    public void clearAllocationHistory() {
+        if (allocationHistory != null) {
+            allocationHistory.clear();
+        }
     }
 }

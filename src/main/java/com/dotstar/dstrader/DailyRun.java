@@ -8,6 +8,12 @@ import com.dotstar.dstrader.portfolio.setup_api.TradePortfolio;
 import com.dotstar.dstrader.portfolio.exceptions.RunnableException;
 import com.dotstar.dstrader.portfolio.model.Plan;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
+import com.dotstar.dstrader.portfolio.report.AllocationBandChartGenerator;
+import com.dotstar.dstrader.portfolio.report.AllocationSnapshot;
+import com.dotstar.dstrader.portfolio.report.HtmlEmailBuilder;
+import com.dotstar.dstrader.portfolio.report.PortfolioLogManager;
+import com.dotstar.dstrader.portfolio.report.ReportDataCollector;
+import com.dotstar.dstrader.portfolio.report.StockAllocationData;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.utils.SendMail;
 import org.apache.logging.log4j.LogManager;
@@ -19,6 +25,7 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
 
 public class DailyRun {
@@ -29,6 +36,8 @@ public class DailyRun {
     private boolean dontUpdateAccountAfterRun;
     private List<String> allErros;
     private List<String> allWarns;
+    private Plan currentPlan;
+    private String currentRuntime;
 
     public static void main(String[] args) {
         new DailyRun().mainRun(args);
@@ -108,12 +117,11 @@ public class DailyRun {
     private void sendPortfolioReport(String status, String runtime, IBWrapper ibWrapper) {
         assert ibWrapper != null;
         Portfolio portfolio = ibWrapper.getPortfolioManager().getPortfolio();
-        String reasons = portfolio.getReasons();
         String name = portfolio.getName();
         boolean neededUpdate = portfolio.neededUpdate();
 
         if (neededUpdate || !status.equals("Success")) {
-            sendReport(runtime, reasons, status + " - " + name);
+            sendHtmlReport(runtime, status, portfolio, ibWrapper);
         } else {
             RunReport.info("No updates to portfolio: wont send email");
         }
@@ -125,6 +133,116 @@ public class DailyRun {
         } catch (Exception e) {
             e.printStackTrace();
             RunReport.loggedWarn("Error rotating logs: " + e.getMessage());
+        }
+    }
+
+    private void sendHtmlReport(String runtime, String status, Portfolio portfolio, IBWrapper ibWrapper) {
+        try {
+            // Collect report data
+            ReportDataCollector reportData = new ReportDataCollector();
+            reportData.collectFromPortfolio(portfolio);
+            if (currentPlan != null) {
+                reportData.collectFromPlan(currentPlan);
+            }
+
+            // Add errors and warnings from RunReport
+            RunReport.getErrors().forEach(reportData::addError);
+            RunReport.getWarns().forEach(reportData::addWarning);
+
+            // Generate per-stock allocation charts with bands
+            RunState runState = portfolio.getRunState();
+            java.util.Map<String, String> chartPaths = generateAllocationCharts(portfolio, runState);
+
+            // Build HTML email with multiple charts
+            HtmlEmailBuilder htmlBuilder = new HtmlEmailBuilder();
+            String htmlBody = htmlBuilder.buildDailyRunReportWithCharts(reportData, chartPaths.keySet());
+
+            // Prepare attachments (log files only, charts are inline)
+            List<String> attachments = new ArrayList<>();
+            String portfolioLogPath = PortfolioLogManager.getLogFilePath(portfolio.getAccountName());
+            if (new java.io.File(portfolioLogPath).exists()) {
+                attachments.add(portfolioLogPath);
+            }
+            attachments.add("logs/run_report.log");
+
+            // Build subject
+            String subject = "[DSTrader][" + runtime + "] " + status + " - " + portfolio.getName() + " - " +
+                    PortfolioUtils.dateTimeDashFormatter.format(LocalDateTime.now());
+
+            // Send HTML email with inline charts
+            SendMail.sendHtmlMailWithInlineImages(
+                    new String[]{"redacted2@users.noreply"},
+                    subject,
+                    htmlBody,
+                    attachments.toArray(new String[0]),
+                    chartPaths
+            );
+        } catch (Exception e) {
+            e.printStackTrace();
+            RunReport.loggedWarn("Failed to send HTML report, falling back to plain text: " + e.getMessage());
+            // Fallback to plain text
+            sendReport(runtime, portfolio.getReasons(), status + " - " + portfolio.getName());
+        }
+    }
+
+    private java.util.Map<String, String> generateAllocationCharts(Portfolio portfolio, RunState runState) {
+        java.util.Map<String, String> chartPaths = new java.util.LinkedHashMap<>();
+        try {
+            AllocationBandChartGenerator chartGen = new AllocationBandChartGenerator();
+
+            // Load history from RunState
+            java.util.List<AllocationSnapshot> history = runState.getAllocationHistory();
+            if (history != null && !history.isEmpty()) {
+                RunReport.info("Generating charts from " + history.size() + " historical snapshots");
+            }
+
+            // Generate per-stock charts with bands
+            for (var stock : portfolio.getStocks()) {
+                String symbol = stock.getSymbol();
+                String chartPath = "logs/chart-" + portfolio.getAccountName() + "-" + symbol + ".png";
+
+                try {
+                    var chart = chartGen.createStockChartFromHistory(symbol, history);
+                    chartGen.saveAsPng(chart, chartPath, 600, 300);
+                    chartPaths.put(symbol, chartPath);
+                    RunReport.info("Generated chart for " + symbol + ": " + chartPath);
+                } catch (Exception e) {
+                    log.warn("Failed to generate chart for " + symbol + ": " + e.getMessage());
+                }
+            }
+        } catch (Exception e) {
+            RunReport.loggedWarn("Failed to generate allocation charts: " + e.getMessage());
+        }
+        return chartPaths;
+    }
+
+    private void captureAllocationSnapshot(Portfolio portfolio, RunState runState) {
+        try {
+            String dateStr = LocalDate.now().format(PortfolioUtils.dateDashFormatter);
+            java.util.Map<String, AllocationSnapshot.StockSnapshot> stockMap = new java.util.HashMap<>();
+
+            double totalMV = portfolio.getTotalMarketValue();
+            for (var stock : portfolio.getStocks()) {
+                double currentShare = totalMV > 0 ? stock.getMarketValue() / totalMV : 0;
+                stockMap.put(stock.getSymbol(), AllocationSnapshot.StockSnapshot.builder()
+                        .symbol(stock.getSymbol())
+                        .currentShare(currentShare)
+                        .targetShare(stock.getTargetShare())
+                        .minShare(stock.getTargetShare() - stock.getDeviationTrigger())
+                        .maxShare(stock.getTargetShare() + stock.getDeviationTrigger())
+                        .marketValue(stock.getMarketValue())
+                        .build());
+            }
+
+            AllocationSnapshot snapshot = AllocationSnapshot.builder()
+                    .date(dateStr)
+                    .stocks(stockMap)
+                    .build();
+
+            runState.addAllocationSnapshot(snapshot);
+            RunReport.info("Captured allocation snapshot for " + dateStr + " with " + stockMap.size() + " stocks");
+        } catch (Exception e) {
+            log.warn("Failed to capture allocation snapshot: " + e.getMessage());
         }
     }
 
@@ -144,6 +262,12 @@ public class DailyRun {
     private void runDailyLoopAndSendEmail(String runtime, IBWrapper ibWrapper, Portfolio portfolio, String base,
                                                     String nameOnly) {
         String status = "Failed";
+        currentRuntime = runtime;
+        currentPlan = null;
+
+        // Set portfolio context for per-portfolio logging
+        PortfolioLogManager.setPortfolioContext(portfolio.getAccountName());
+
         try {
             log.info("########################");
             log.info("### Daily run for " + portfolio.getName() + " @ " + runtime);
@@ -157,6 +281,7 @@ public class DailyRun {
             RunReport.loggedError(e);
         } finally {
             sendPortfolioReport(status, runtime, ibWrapper);
+            PortfolioLogManager.clearPortfolioContext();
         }
     }
 
@@ -195,6 +320,9 @@ public class DailyRun {
         portfolioManager.getPriceUpdateManager().updateMissingPrices();
         runState.setPhase(RunState.Phase.ACCOUNT_UPDATED);
 
+        // Capture allocation snapshot for historical charting
+        captureAllocationSnapshot(portfolio, runState);
+
         portfolioManager.getPortfolio().report();
         portfolioManager.getPortfolio().exportAsCSVToOut(beforeCSVFileName);
         portfolioManager.getPortfolio().exportAsJsonToOut(beforeJsonFileName);
@@ -208,6 +336,7 @@ public class DailyRun {
         if (!dontRunStrategy) {
             plan = am.runStrategy();
         }
+        currentPlan = plan;
 
         if (runState.getPhase() != RunState.Phase.PLAN_SKIPPED) {
             if (dontUpdateAccountAfterRun) {
