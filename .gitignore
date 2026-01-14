@@ -8,3 +8,6 @@ testStateFiles.state
 .aider*
 **/.DS_Store
 dstrader.code-workspace2
+dependency-reduced-pom.xml
+emails.log
+.claude-agents
