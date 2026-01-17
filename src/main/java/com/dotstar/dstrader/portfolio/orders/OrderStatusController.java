@@ -13,8 +13,11 @@ import com.ib.client.*;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -26,6 +29,35 @@ public class OrderStatusController {
     private final List<OrderUpdate> orderUpdates = new ArrayList<>();
     private int orderExecutionTimeout = 5*60*1000;
     private final IBWrapper ibWrapper;
+
+    // Track orders that were actually placed (to detect silent rejections)
+    private final Map<Integer, PlacedOrderInfo> placedOrders = new HashMap<>();
+
+    /**
+     * Information about an order that was placed with TWS.
+     * Used to detect silent rejections (orders with no status updates).
+     */
+    public static class PlacedOrderInfo {
+        public final int orderId;
+        public final String symbol;
+        public final Types.SecType secType;
+        public final String exchange;
+        public final Instant placedAt;
+
+        public PlacedOrderInfo(int orderId, String symbol, Types.SecType secType, String exchange) {
+            this.orderId = orderId;
+            this.symbol = symbol;
+            this.secType = secType;
+            this.exchange = exchange;
+            this.placedAt = Instant.now();
+        }
+
+        public int getOrderId() { return orderId; }
+        public String getSymbol() { return symbol; }
+        public Types.SecType getSecType() { return secType; }
+        public String getExchange() { return exchange; }
+        public Instant getPlacedAt() { return placedAt; }
+    }
 
     public OrderStatusController(IBWrapper ibWrapper) {
         this.ibWrapper = ibWrapper;
@@ -230,6 +262,9 @@ public class OrderStatusController {
         } else {
             log.debug("NO PLAN");
         }
+
+        // Check for orders with no status updates (silent rejections)
+        reportOrdersWithNoStatus();
     }
 
     private String logOrderUpdates(int orderId) {
@@ -260,5 +295,82 @@ public class OrderStatusController {
                 .filter(orderUpdate -> orderUpdate.getOrderId() == orderId)
                 .collect(Collectors.toList())
             );
+    }
+
+    /**
+     * Register an order that was placed with TWS.
+     * This allows us to detect silent rejections (orders that never receive status updates).
+     *
+     * @param orderId Order ID from TWS
+     * @param symbol Symbol (e.g., BTC, ETH, SPY)
+     * @param secType Security type (CRYPTO, STK, etc.)
+     * @param exchange Exchange name (PAXOS, SMART, etc.)
+     */
+    public void registerPlacedOrder(int orderId, String symbol, Types.SecType secType, String exchange) {
+        placedOrders.put(orderId, new PlacedOrderInfo(orderId, symbol, secType, exchange));
+        log.info("📝 Registered placed order: " + orderId + " " + symbol +
+                " (" + secType + " @ " + exchange + ")");
+    }
+
+    /**
+     * Get list of orders that were placed but never received any status updates.
+     * This detects silent rejections.
+     *
+     * @return List of orders with no status updates
+     */
+    public List<PlacedOrderInfo> getOrdersWithNoStatus() {
+        return placedOrders.values().stream()
+            .filter(po -> !hasAnyStatusUpdate(po.orderId))
+            .collect(Collectors.toList());
+    }
+
+    /**
+     * Check if an order has received any status updates.
+     *
+     * @param orderId Order ID to check
+     * @return true if order has at least one status update
+     */
+    private boolean hasAnyStatusUpdate(int orderId) {
+        return orderUpdates.stream()
+            .anyMatch(ou -> ou.getOrderId() == orderId);
+    }
+
+    /**
+     * Report on orders that were placed but received no status updates.
+     * This indicates silent rejections - a critical issue that needs immediate attention.
+     */
+    public void reportOrdersWithNoStatus() {
+        List<PlacedOrderInfo> noStatus = getOrdersWithNoStatus();
+        if (noStatus.isEmpty()) {
+            return; // All good
+        }
+
+        RunReport.loggedError("=".repeat(70));
+        RunReport.loggedError("❌ CRITICAL: Orders placed but NO status updates received!");
+        RunReport.loggedError("=".repeat(70));
+
+        for (PlacedOrderInfo po : noStatus) {
+            RunReport.loggedError(String.format(
+                "Order %d: %s (%s @ %s) - Placed: %s - ⚠️ NO STATUS",
+                po.orderId,
+                po.symbol,
+                po.secType,
+                po.exchange,
+                po.placedAt
+            ));
+        }
+
+        // Check for common misconfigurations
+        boolean hasSmartCrypto = noStatus.stream()
+            .anyMatch(po -> "SMART".equals(po.exchange) && po.secType == Types.SecType.CRYPTO);
+
+        if (hasSmartCrypto) {
+            RunReport.loggedError("");
+            RunReport.loggedError("💡 LIKELY CAUSE: Crypto orders on SMART exchange");
+            RunReport.loggedError("   Crypto must use PAXOS or ZEROHASH, not SMART routing");
+            RunReport.loggedError("   FIX: Change StockInfo.CryptoContract() to use exchange='PAXOS'");
+        }
+
+        RunReport.loggedError("=".repeat(70));
     }
 }

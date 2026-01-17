@@ -250,7 +250,10 @@ public class IBWrapper implements EWrapper {
 // - ERR-ID -1, 513, Account Update Request Sending Error -java.net.SocketException: Broken pipe
 // - ERR-ID -1, 505, Fatal Error: Unknown message id.
 	// TODO Did not get message about FTBFX trading permissions error
-	static int retries = 3;
+	private int retries = 3;
+	private int reconnectDepth = 0;
+	private static final int MAX_RECONNECT_DEPTH = 3;
+
 	public void error(int id, int errorCode, String errorMsg) {
 		String message = "ERR-ID " + id + ", " + errorCode + ", " + errorMsg;
 		switch (errorCode) {
@@ -263,18 +266,28 @@ public class IBWrapper implements EWrapper {
 				break;
 			case 502, 504, 513:
 				// connection related
-				if (retries-- > 0) {
-					log.warn(message);
-					Thread.dumpStack();
-					try {
-						patientlyConnect();
-					} catch (ConnectionException e) {
-						e.printStackTrace();
-						RunReport.loggedError(e);
-					}
-					break;
+			if (retries-- > 0 && reconnectDepth < MAX_RECONNECT_DEPTH) {
+				log.warn(message + " (reconnect attempt, depth=" + reconnectDepth + ")");
+				Thread.dumpStack();
+				reconnectDepth++;
+				try {
+					patientlyConnect();
+				} catch (ConnectionException e) {
+					e.printStackTrace();
+					RunReport.loggedError(e);
+				} finally {
+					reconnectDepth--;
 				}
-			case 2103, 2104, 2105, 2106, 2107, 2108, 2119, 2157, 2158:
+				break;
+			} else if (reconnectDepth >= MAX_RECONNECT_DEPTH) {
+				log.error(message + " - Max reconnect depth reached, giving up");
+				break;
+			} else {
+				// retries exhausted, just log and break without additional reconnect attempts
+				log.warn(message + " - Retries exhausted");
+				break;
+			}
+		case 2103, 2104, 2105, 2106, 2107, 2108, 2119, 2157, 2158:
 				// market data farm connection status - informational, not errors
 				log.warn(message);
 				break;

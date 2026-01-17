@@ -60,6 +60,7 @@ public class AssetReportRun {
 
                 ibWrapper = new IBWrapper();
                 ibWrapper.port = twsPort;
+                ibWrapper.connect();
                 runGapsMode(runtime, ibWrapper, days, exchange);
                 if (ibWrapper != null)
                     ibWrapper.disconnect();

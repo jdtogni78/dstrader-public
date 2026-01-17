@@ -10,6 +10,15 @@
         <outputRelativeToContentRoot value="true" />
         <module name="DSTraderAnalysis" />
       </profile>
+      <profile name="Annotation profile for DSTrader" enabled="true">
+        <sourceOutputDir name="target/generated-sources/annotations" />
+        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
+        <outputRelativeToContentRoot value="true" />
+        <processorPath useClasspath="false">
+          <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.34/lombok-1.18.34.jar" />
+        </processorPath>
+        <module name="DSTrader" />
+      </profile>
     </annotationProcessing>
     <bytecodeTargetLevel target="16" />
   </component>

@@ -217,8 +217,8 @@ public class StockInfo {
         contract.symbol(symbol);
         contract.secType(Types.SecType.CRYPTO);
         contract.currency("USD");
-        contract.exchange("SMART");
-        contract.primaryExch("PAXOS");
+        contract.exchange("PAXOS"); // Fixed: Crypto must use PAXOS directly, not SMART routing
+        // Note: primaryExch not needed for crypto - exchange is set directly
         this.setContract(contract);
         return this;
     }

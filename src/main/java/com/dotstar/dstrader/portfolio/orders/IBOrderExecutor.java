@@ -6,7 +6,10 @@ import com.dotstar.dstrader.portfolio.exceptions.*;
 import com.dotstar.dstrader.portfolio.model.StockOrder;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.model.RunnableWithException;
+import com.ib.client.Contract;
 import com.ib.client.Order;
+import com.ib.client.OrderType;
+import com.ib.client.Types;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -45,8 +48,63 @@ public class IBOrderExecutor extends OrderExecutor {
         return nextOrderId;
     }
 
+    /**
+     * Validate crypto order configuration before placement.
+     * This catches misconfigured contracts that TWS might accept but will fail silently.
+     *
+     * @param so Stock order to validate
+     * @throws InvalidOrderTypeException if crypto order is misconfigured
+     */
+    private void validateCryptoOrder(StockOrder so) throws InvalidOrderTypeException, CannotCreateStockInfo {
+        if (so.stockInfo.getType() != Types.SecType.CRYPTO) {
+            return; // Not crypto, skip validation
+        }
+
+        Contract contract = so.stockInfo.getContract();
+        String exchange = contract.exchange();
+        String symbol = so.stockInfo.getSymbol();
+
+        // CRITICAL: Crypto must use PAXOS or ZEROHASH, never SMART
+        if ("SMART".equals(exchange)) {
+            String error = String.format(
+                "❌ INVALID CRYPTO CONTRACT: %s uses exchange='SMART'. " +
+                "Crypto orders MUST use 'PAXOS' or 'ZEROHASH' (not SMART routing). " +
+                "This configuration causes silent order rejections! " +
+                "Fix: Change StockInfo.CryptoContract() to use exchange='PAXOS'",
+                symbol
+            );
+            RunReport.loggedError(error);
+            throw new InvalidOrderTypeException(error);
+        }
+
+        // Validate cashQty for BUY orders
+        Order order = so.order;
+        if (order.action() == Types.Action.BUY) {
+            if (OrderUtils.isUndef(order.cashQty())) {
+                throw new InvalidOrderTypeException(
+                    "Crypto BUY order missing cashQty parameter: " + symbol
+                );
+            }
+        }
+
+        // Validate TIF for MKT orders
+        if (order.orderType() == OrderType.MKT) {
+            if (!Types.TimeInForce.IOC.equals(order.tif())) {
+                throw new InvalidOrderTypeException(
+                    String.format("Crypto MKT order must use TIF=IOC: %s (got %s)",
+                        symbol, order.tif())
+                );
+            }
+        }
+
+        log.info("✓ Crypto order validated: " + symbol + " on " + exchange);
+    }
+
     public void placeOrder(StockOrder so, double cashAvailable) throws RunnableException, OrderIdException, InsufficientCashException, UnsupportedOrderActionException, InvalidOrderTypeException, CannotCreateStockInfo {
         super.placeOrder(so, cashAvailable);
+
+        // Validate crypto orders before placement (prevent silent rejections)
+        validateCryptoOrder(so);
 
         int orderId = getNextOrderId();
         so.order.orderId(orderId);
@@ -56,6 +114,14 @@ public class IBOrderExecutor extends OrderExecutor {
         } else {
             RunReport.info("Placing IB order " + orderId + " for " + so.stockInfo.getSymbol());
             ibWrapper.mainClient().placeOrder(orderId, so.stockInfo.getContract(), so.order);
+
+            // Register placed order for tracking (detect silent rejections)
+            ibWrapper.getOrderStatusController().registerPlacedOrder(
+                orderId,
+                so.stockInfo.getSymbol(),
+                so.stockInfo.getType(),
+                so.stockInfo.getContract().exchange()
+            );
         }
     }
 
