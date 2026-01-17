@@ -329,8 +329,11 @@ public class AssetReportRun {
                             RunReport.info("  Processing portfolio " + tradePortfolio.account_name + " for " + missingDate);
                             Portfolio portfolio = Portfolio.createPortfolioFromAPI(tradePortfolio);
 
-                            // Use historyRun to backfill prices for this single date
+                            // Fetch historical prices for this single date
                             historyRun(ibWrapper, portfolio, missingDate, missingDate, "price");
+
+                            // Send the fetched prices to FamilyFund
+                            portfolio.sendAssetReport(portfolio.getSource(), "price");
 
                             RunReport.info("  Successfully backfilled " + tradePortfolio.account_name + " for " + missingDate);
                         } catch (Exception e) {
