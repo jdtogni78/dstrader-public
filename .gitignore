@@ -11,3 +11,4 @@ dstrader.code-workspace2
 dependency-reduced-pom.xml
 emails.log
 .claude-agents
+exchange_holidays.json
