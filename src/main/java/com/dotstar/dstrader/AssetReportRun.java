@@ -3,10 +3,12 @@ package com.dotstar.dstrader;
 import com.dotstar.dstrader.portfolio.PortfolioManager;
 import com.dotstar.dstrader.portfolio.history.AssetReportHistoryManager;
 import com.dotstar.dstrader.portfolio.history.SimulatedHistoryManager;
+import com.dotstar.dstrader.portfolio.model.GapsResponse;
 import com.dotstar.dstrader.portfolio.model.Portfolio;
 import com.dotstar.dstrader.portfolio.model.RunState;
 import com.dotstar.dstrader.portfolio.report.*;
 import com.dotstar.dstrader.portfolio.setup_api.TradePortfolio;
+import com.dotstar.dstrader.portfolio.utils.HTTPUtils;
 import com.dotstar.dstrader.portfolio.utils.PortfolioUtils;
 import com.dotstar.dstrader.portfolio.utils.SendMail;
 import org.apache.logging.log4j.LogManager;
@@ -25,7 +27,10 @@ public class AssetReportRun {
         String runtime = "NA";
         IBWrapper ibWrapper = null;
 
-        String usageStr = "Usage: <mode:history|today> <price|position> <portfolio json|API> <runtime> [if history: <start:date> <end:date>] [opt: <tws port>]";
+        String usageStr = "Usage:\n" +
+                "  gaps <runtime> [days] [exchange] [tws port]\n" +
+                "  history <price|position> <portfolio json|API> <runtime> <start:date> <end:date> [tws port]\n" +
+                "  today <price|position> <portfolio json|API> <runtime> [tws port]";
 
         int paramMode = 0;
         int paramPosMode = 1;
@@ -36,17 +41,37 @@ public class AssetReportRun {
         int paramPort = 6;
 
         try {
-            if (args.length < paramRuntime) {
+            if (args.length < 1) {
                 log.error(usageStr);
                 return;
             }
             String mode = args[paramMode];
+
+            // Handle gaps mode separately
+            if (mode.equals("gaps")) {
+                if (args.length < 2) {
+                    log.error(usageStr);
+                    return;
+                }
+                runtime = args[1];
+                int days = args.length > 2 ? Integer.parseInt(args[2]) : 30;
+                String exchange = args.length > 3 ? args[3] : "NYSE";
+                int twsPort = args.length > 4 ? Integer.parseInt(args[4]) : 7497;
+
+                ibWrapper = new IBWrapper();
+                ibWrapper.port = twsPort;
+                runGapsMode(runtime, ibWrapper, days, exchange);
+                if (ibWrapper != null)
+                    ibWrapper.disconnect();
+                RunReport.info("End of gaps mode");
+                return;
+            }
+
+            if (args.length < paramRuntime) {
+                log.error(usageStr);
+                return;
+            }
             String positionMode = args[paramPosMode];
-//            String[] validModes = {"price", "position"};
-//            if (Arrays.stream(validModes).noneMatch(s -> s.equals(positionMode))) {
-//                log.error("Must be: " + validModes);
-//                return;
-//            }
             runtime = args[paramRuntime];
 
             String start = null;
@@ -267,5 +292,65 @@ public class AssetReportRun {
 
         SimulatedHistoryManager hm = new AssetReportHistoryManager(portfolioManager, portfolio.getSource(), mode);
         hm.simulate(startDate, endDate.atTime(10,0));
+    }
+
+    private static void runGapsMode(String runtime, IBWrapper ibWrapper, int days, String exchange) {
+        try {
+            RunReport.info("Starting gap detection mode: days=" + days + ", exchange=" + exchange);
+
+            // Call FamilyFund gaps API
+            HTTPUtils httpUtils = new HTTPUtils();
+            String queryParams = "days=" + days + "&exchange=" + exchange;
+            GapsResponse gapsResponse = httpUtils.sendGetJson("gaps", queryParams, GapsResponse.class);
+
+            RunReport.info("Gaps API response: " + gapsResponse.toString());
+
+            if (gapsResponse.getMissingCount() == 0) {
+                RunReport.info("No gaps detected in the last " + days + " days for " + exchange);
+                return;
+            }
+
+            RunReport.info("Found " + gapsResponse.getMissingCount() + " missing dates. Starting backfill...");
+
+            // Get all portfolios from API
+            TradePortfolio[] tradePortfolios = TradePortfolio.getAllTradePortfolios();
+
+            int successCount = 0;
+            int errorCount = 0;
+
+            // For each missing date, backfill all portfolios
+            for (String missingDate : gapsResponse.getMissingDates()) {
+                RunReport.info("Backfilling date: " + missingDate);
+
+                try {
+                    for (TradePortfolio tradePortfolio : tradePortfolios) {
+                        try {
+                            RunReport.info("  Processing portfolio " + tradePortfolio.account_name + " for " + missingDate);
+                            Portfolio portfolio = Portfolio.createPortfolioFromAPI(tradePortfolio);
+
+                            // Use historyRun to backfill prices for this single date
+                            historyRun(ibWrapper, portfolio, missingDate, missingDate, "price");
+
+                            RunReport.info("  Successfully backfilled " + tradePortfolio.account_name + " for " + missingDate);
+                        } catch (Exception e) {
+                            errorCount++;
+                            RunReport.loggedError("  Failed to backfill " + tradePortfolio.account_name + " for " + missingDate + ": " + e.getMessage());
+                            log.error("Error backfilling portfolio", e);
+                        }
+                    }
+                    successCount++;
+                } catch (Exception e) {
+                    errorCount++;
+                    RunReport.loggedError("Failed to process date " + missingDate + ": " + e.getMessage());
+                    log.error("Error processing date", e);
+                }
+            }
+
+            RunReport.info("Gap backfill complete: " + successCount + " dates processed, " + errorCount + " errors");
+
+        } catch (Exception e) {
+            RunReport.loggedError("Gap detection mode failed: " + e.getMessage());
+            e.printStackTrace();
+        }
     }
 }

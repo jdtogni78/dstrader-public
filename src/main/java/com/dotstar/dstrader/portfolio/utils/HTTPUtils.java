@@ -65,4 +65,22 @@ public class HTTPUtils {
         System.out.println(content);
         return PortfolioUtils.loadJsonString(content, myClass);
     }
+
+    public <T> T sendGetJson(String mode, String queryParams, Class<T> myClass) throws IOException, URISyntaxException {
+        String baseUrl = properties.getProperty("familyfund." + mode + "_url");
+        String fullUrl = queryParams != null && !queryParams.isEmpty() ? baseUrl + "?" + queryParams : baseUrl;
+        URI uri = new URI(fullUrl);
+        System.out.println("url = " + uri);
+
+        HttpClient httpClient = HttpClientBuilder.create().build();
+        HttpGet request = new HttpGet(uri);
+        request.addHeader("Accept", "application/json");
+
+        HttpResponse response = httpClient.execute(request);
+        String content = EntityUtils.toString(response.getEntity());
+        System.out.println(response.getStatusLine().getStatusCode());
+        System.out.println(response.getStatusLine());
+        System.out.println(content);
+        return PortfolioUtils.loadJsonString(content, myClass);
+    }
 }
