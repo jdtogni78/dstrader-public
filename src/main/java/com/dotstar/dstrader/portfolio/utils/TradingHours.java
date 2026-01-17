@@ -59,28 +59,12 @@ public class TradingHours {
 
 
     // nyse holidays: https://www.nyse.com/markets/hours-calendars
+    // Holiday validation now uses HolidayManager for centralized management
     public static void validateHolidays(LocalDateTime tradingDate) throws MarketIsClosedException {
-        String[][] calendar = new String[][]{
-                {"New Years Day",                 "January 2, 2023",   "January 1, 2024",   "January 1, 2025",   "January 1, 2026",   "January 1, 2027"},
-                {"Martin Luther King, Jr. Day",   "January 16, 2023",  "January 15, 2024",  "January 20, 2025",  "January 19, 2026",  "January 18, 2027"},
-                {"Washington's Birthday",         "February 20, 2023", "February 19, 2024", "February 17, 2025", "February 16, 2026", "February 15, 2027"},
-                {"Good Friday",                   "April 7, 2023",     "March 29, 2024",    "April 18, 2025",    "April 3, 2026",     "March 26, 2027"},
-                {"Memorial Day",                  "May 29, 2023",      "May 27, 2024",      "May 26, 2025",      "May 31, 2026",      "May 31, 2027"},
-                {"Juneteenth",                                         "June 19, 2024",     "June 19, 2025",     "June 19, 2026",     "June 18, 2027"},
-                {"Independence Day",              "July 4, 2023",      "July 4, 2024",      "July 4, 2025",      "July 3, 2026",      "July 5, 2027"},
-                {"Labor Day",                     "September 4, 2023", "September 2, 2024", "September 1, 2025", "September 7, 2026", "September 6, 2027"},
-                {"Thanksgiving Day",              "November 23, 2023", "November 28, 2024", "November 27, 2025", "November 26, 2026", "November 25, 2027"},
-                {"Christmas Day",                 "December 25, 2023", "December 25, 2024", "December 25, 2025", "December 25, 2026", "December 24, 2027"},
-        };
-
-        for (String[] holidays : calendar) {
-            String holiday = holidays[0];
-            for (int i = 1; i < holidays.length; i++) {
-                LocalDate date = LocalDate.parse(holidays[i], DateTimeFormatter.ofPattern("MMMM d, yyyy"));
-                if (date.isEqual(tradingDate.toLocalDate())) {
-                    throw new MarketIsClosedException("Today is a holiday " + holiday + " " + holidays[i]);
-                }
-            }
+        LocalDate date = tradingDate.toLocalDate();
+        if (HolidayManager.getInstance().isHoliday(date, "NYSE")) {
+            String holidayName = HolidayManager.getInstance().getHolidayName(date, "NYSE");
+            throw new MarketIsClosedException("Today is a holiday: " + holidayName);
         }
     }
 }
