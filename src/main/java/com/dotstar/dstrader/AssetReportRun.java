@@ -330,7 +330,11 @@ public class AssetReportRun {
                             Portfolio portfolio = Portfolio.createPortfolioFromAPI(tradePortfolio);
 
                             // Fetch historical prices for this single date
-                            historyRun(ibWrapper, portfolio, missingDate, missingDate, "price");
+                            // Note: end date must be +1 day to fetch data for the target date
+                            // (DAYS.between same date = 0, need at least 1 day)
+                            LocalDate targetDate = LocalDate.parse(missingDate);
+                            String endDate = targetDate.plusDays(1).toString();
+                            historyRun(ibWrapper, portfolio, missingDate, endDate, "price");
 
                             // Send the fetched prices to FamilyFund
                             portfolio.sendAssetReport(portfolio.getSource(), "price");
