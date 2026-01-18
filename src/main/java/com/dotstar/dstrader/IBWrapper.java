@@ -107,7 +107,7 @@ public class IBWrapper implements EWrapper {
 		m_client.eConnect(host, port, clientId);
 
         final EReader reader = new EReader(m_client, m_signal);
-        
+        reader.setDaemon(true);  // Prevent EReader from blocking JVM exit
         reader.start();
 		try {
 			// TODO some tests were failing, hanging on socket issues, not sure
@@ -127,6 +127,7 @@ public class IBWrapper implements EWrapper {
                 }
             }
         });
+		connThread.setDaemon(true);  // Prevent connThread from blocking JVM exit
 		connThread.start();
 	}
 

@@ -122,6 +122,9 @@ public class AssetReportRun {
                 ibWrapper.disconnect();
         }
         RunReport.info("End of asset report");
+
+        // Force JVM exit - IB client library may create non-daemon threads we can't control
+        System.exit(0);
     }
 
     private static void sendEmail(String status, String runtime, String reasons, String accountName)
@@ -316,49 +319,84 @@ public class AssetReportRun {
             // Get all portfolios from API
             TradePortfolio[] tradePortfolios = TradePortfolio.getAllTradePortfolios();
 
-            int successCount = 0;
-            int errorCount = 0;
+            // First pass - backfill all dates
+            List<String> failedDates = backfillDates(ibWrapper, gapsResponse.getMissingDates(), tradePortfolios);
 
-            // For each missing date, backfill all portfolios
-            for (String missingDate : gapsResponse.getMissingDates()) {
-                RunReport.info("Backfilling date: " + missingDate);
-
+            // Retry failed dates after a delay (IB may need time to load historical data)
+            if (!failedDates.isEmpty()) {
+                int retryDelaySeconds = 30;
+                RunReport.info("Waiting " + retryDelaySeconds + " seconds before retrying " + failedDates.size() + " failed dates...");
                 try {
-                    for (TradePortfolio tradePortfolio : tradePortfolios) {
-                        try {
-                            RunReport.info("  Processing portfolio " + tradePortfolio.account_name + " for " + missingDate);
-                            Portfolio portfolio = Portfolio.createPortfolioFromAPI(tradePortfolio);
-
-                            // Fetch historical prices for this single date
-                            // Note: end date must be +1 day to fetch data for the target date
-                            // (DAYS.between same date = 0, need at least 1 day)
-                            LocalDate targetDate = LocalDate.parse(missingDate);
-                            String endDate = targetDate.plusDays(1).toString();
-                            historyRun(ibWrapper, portfolio, missingDate, endDate, "price");
-
-                            // Send the fetched prices to FamilyFund
-                            portfolio.sendAssetReport(portfolio.getSource(), "price");
-
-                            RunReport.info("  Successfully backfilled " + tradePortfolio.account_name + " for " + missingDate);
-                        } catch (Exception e) {
-                            errorCount++;
-                            RunReport.loggedError("  Failed to backfill " + tradePortfolio.account_name + " for " + missingDate + ": " + e.getMessage());
-                            log.error("Error backfilling portfolio", e);
-                        }
-                    }
-                    successCount++;
-                } catch (Exception e) {
-                    errorCount++;
-                    RunReport.loggedError("Failed to process date " + missingDate + ": " + e.getMessage());
-                    log.error("Error processing date", e);
+                    Thread.sleep(retryDelaySeconds * 1000L);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                RunReport.info("Retrying " + failedDates.size() + " failed dates...");
+                List<String> stillFailed = backfillDates(ibWrapper, failedDates, tradePortfolios);
+                if (!stillFailed.isEmpty()) {
+                    RunReport.loggedWarn("Still failed after retry: " + stillFailed);
                 }
             }
-
-            RunReport.info("Gap backfill complete: " + successCount + " dates processed, " + errorCount + " errors");
 
         } catch (Exception e) {
             RunReport.loggedError("Gap detection mode failed: " + e.getMessage());
             e.printStackTrace();
         }
+    }
+
+    /**
+     * Backfill prices for the given dates across all portfolios.
+     * Returns list of dates that failed (had zero prices for all portfolios).
+     */
+    private static List<String> backfillDates(IBWrapper ibWrapper, List<String> dates, TradePortfolio[] tradePortfolios) {
+        List<String> failedDates = new ArrayList<>();
+        int successCount = 0;
+        int errorCount = 0;
+
+        for (String missingDate : dates) {
+            RunReport.info("Backfilling date: " + missingDate);
+            boolean dateHadValidPrices = false;
+
+            try {
+                for (TradePortfolio tradePortfolio : tradePortfolios) {
+                    try {
+                        RunReport.info("  Processing portfolio " + tradePortfolio.account_name + " for " + missingDate);
+                        Portfolio portfolio = Portfolio.createPortfolioFromAPI(tradePortfolio);
+
+                        // Fetch historical prices for this single date
+                        LocalDate targetDate = LocalDate.parse(missingDate);
+                        String endDate = targetDate.plusDays(1).toString();
+                        historyRun(ibWrapper, portfolio, missingDate, endDate, "price");
+
+                        // Check if we got valid prices before sending
+                        if (!portfolio.hasAllZeroPrices()) {
+                            portfolio.sendAssetReport(portfolio.getSource(), "price");
+                            dateHadValidPrices = true;
+                            RunReport.info("  Successfully backfilled " + tradePortfolio.account_name + " for " + missingDate);
+                        } else {
+                            RunReport.loggedWarn("  Skipping " + tradePortfolio.account_name + " for " + missingDate + " - no valid prices");
+                        }
+                    } catch (Exception e) {
+                        errorCount++;
+                        RunReport.loggedError("  Failed to backfill " + tradePortfolio.account_name + " for " + missingDate + ": " + e.getMessage());
+                        log.error("Error backfilling portfolio", e);
+                    }
+                }
+
+                if (dateHadValidPrices) {
+                    successCount++;
+                } else {
+                    failedDates.add(missingDate);
+                }
+            } catch (Exception e) {
+                errorCount++;
+                failedDates.add(missingDate);
+                RunReport.loggedError("Failed to process date " + missingDate + ": " + e.getMessage());
+                log.error("Error processing date", e);
+            }
+        }
+
+        RunReport.info("Backfill pass complete: " + successCount + " dates succeeded, " + failedDates.size() + " dates failed, " + errorCount + " errors");
+        return failedDates;
     }
 }

@@ -409,11 +409,31 @@ public class Portfolio extends PortfolioConfig {
             RunReport.info("Skipping Asset Report - no source configured for this portfolio");
             return;
         }
+        // Skip sending price reports when all prices are zero (indicates failed data fetch)
+        if (mode.equals("price") && hasAllZeroPrices()) {
+            RunReport.loggedWarn("Skipping Asset Report - all prices are zero (data fetch likely failed)");
+            return;
+        }
         String json = PortfolioUtils.jsonString(getAssetReport(source, mode));
         log.debug("Sending Asset Report: " + json);
         HTTPUtils post = new HTTPUtils();
         post.sendPost(json, mode);
         RunReport.info("Asset Report sent for " + source + " mode " + mode);
+    }
+
+    /**
+     * Check if all stock prices are zero (indicates failed data fetch)
+     */
+    public boolean hasAllZeroPrices() {
+        if (stocks.isEmpty()) {
+            return true;
+        }
+        for (StockInfo stockInfo : stocks) {
+            if (stockInfo.getPrice() > 0) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public Map<String, Object> getAssetReport(String source, String mode) {
