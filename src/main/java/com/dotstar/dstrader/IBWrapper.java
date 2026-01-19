@@ -481,13 +481,17 @@ public class IBWrapper implements EWrapper {
 	}
 
 	public void contractDetails(int reqId, ContractDetails contractDetails) {
-		contractListener.contractDetails(reqId, contractDetails);
+		if (contractListener != null) {
+			contractListener.contractDetails(reqId, contractDetails);
+		}
 		trace("contractDetails");
 	}
 
 	public void contractDetailsEnd(int reqId) {
 		trace("contractDetailsEnd");
-		contractListener.contractDetailsEnd(reqId);
+		if (contractListener != null) {
+			contractListener.contractDetailsEnd(reqId);
+		}
 	}
 
 	public void bondContractDetails(int reqId, ContractDetails contractDetails) {

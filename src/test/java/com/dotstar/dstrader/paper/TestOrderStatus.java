@@ -65,8 +65,16 @@ public class TestOrderStatus {
         plan.addOrder(stockOrder);
 
         osc.setOrderExecutionTimeout(3*1000);
-        Assert.assertTrue(osc.waitForOrderStatus(stockOrder, OrderStatus.Filled),
-                "No filled orders returned for " + stockOrder.stockInfo.getSymbol());
+        try {
+            TradingHours.validateTradingHours(LocalDateTime.now());
+            Assert.assertTrue(osc.waitForOrderStatus(stockOrder, OrderStatus.Filled),
+                    "No filled orders returned for " + stockOrder.stockInfo.getSymbol());
+        } catch (MarketIsClosedException e) {
+            e.printStackTrace();
+            ibWrapper.mainClient().reqGlobalCancel();
+            ibWrapper.disconnect();
+            throw new SkipException("CANNOT TEST ORDER OUT OF TRADING HOURS");
+        }
         ibWrapper.mainClient().reqGlobalCancel();
         ibWrapper.disconnect();
     }

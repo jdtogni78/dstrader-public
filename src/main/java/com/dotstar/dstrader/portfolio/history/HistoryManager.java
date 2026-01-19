@@ -169,6 +169,7 @@ public class HistoryManager implements HistoricalDateListener, ContractListener,
     }
 
     public void findOptions(double strike, String lastTrade, boolean includeExpired) throws RunnableException {
+        ibWrapper.setContractListener(this);
         for (StockInfo stockInfo : portfolioManager.getPortfolio().getStocks()) {
             myStockInfo = stockInfo;
             PortfolioUtils.waitAndRetry(ibWrapper, this::gotContractId, () -> {

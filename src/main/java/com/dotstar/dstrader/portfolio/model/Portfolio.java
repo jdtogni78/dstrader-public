@@ -59,8 +59,11 @@ public class Portfolio extends PortfolioConfig {
 
     public synchronized void addStock(StockInfo stockInfo) throws MissingSymbolException {
         if (stockInfo != null) {
-            if (getStockInfoBySymbol(stockInfo.getSymbol()) != null) {
-                RunReport.loggedError("Trying to add a duplicate symbol to portfolio: " + stockInfo.getSymbol());
+            // Check for duplicate by symbol AND type to allow same symbol with different types
+            // (e.g., BTC crypto vs BTC Grayscale ETF stock)
+            if (getStockInfoBySymbolAndType(stockInfo.getSymbol(), stockInfo.getType()) != null) {
+                RunReport.loggedError("Trying to add a duplicate symbol/type to portfolio: "
+                        + stockInfo.getSymbol() + "/" + stockInfo.getType());
             } else {
                 stocks.add(stockInfo);
                 stockInfo.setPortfolio(this);
@@ -126,6 +129,22 @@ public class Portfolio extends PortfolioConfig {
                 throw new MissingSymbolException("Missing symbol");
             }
             if (stockInfo.getSymbol().equals(symbol)) {
+                return stockInfo;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Lookup by symbol and secType to distinguish instruments with same symbol but different types
+     * (e.g., BTC crypto vs BTC Grayscale ETF)
+     */
+    public synchronized StockInfo getStockInfoBySymbolAndType(String symbol, Types.SecType secType) throws MissingSymbolException {
+        for (StockInfo stockInfo : stocks) {
+            if (stockInfo.getSymbol() == null) {
+                throw new MissingSymbolException("Missing symbol");
+            }
+            if (stockInfo.getSymbol().equals(symbol) && stockInfo.getType() == secType) {
                 return stockInfo;
             }
         }
@@ -383,7 +402,7 @@ public class Portfolio extends PortfolioConfig {
         double calcGross = 0;
         double calcNetLiq = 0;
         for (StockInfo stockInfo : stocks) {
-            log.debug("MKT Value "+stockInfo.getSymbol()+" $"+stockInfo.getMarketValue());
+            log.debug("MKT Value "+stockInfo.getSymbol()+" ("+stockInfo.getType()+") $"+stockInfo.getMarketValue());
             double value = stockInfo.getMarketValue();
             calcGross += Math.abs(value); // TODO: Negative positions on test account are added as positive?!?!
             calcNetLiq += value;

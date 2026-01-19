@@ -122,7 +122,9 @@ public class AccountManager {
             return;
         }
 
-        StockInfo stockInfo = portfolio.getStockInfoBySymbol(contract.symbol());
+        // Use symbol + secType to distinguish instruments with same symbol but different types
+        // (e.g., BTC crypto on PAXOS vs BTC Grayscale ETF stock)
+        StockInfo stockInfo = portfolio.getStockInfoBySymbolAndType(contract.symbol(), contract.secType());
         if (stockInfo != null) {
             // stockInfo.setContract(contract);
             // TODO: Do not update contract as removes exchange...

@@ -222,6 +222,11 @@
                 <version>2.15</version>
                 <configuration>
                     <argLine>-Dnet.bytebuddy.experimental=true ${jacoco.agent.argLine}</argLine>
+                    <!-- Disable parallel execution for IB API tests -->
+                    <parallel>none</parallel>
+                    <threadCount>1</threadCount>
+                    <forkCount>1</forkCount>
+                    <reuseForks>true</reuseForks>
                 </configuration>
             </plugin>
             <plugin>

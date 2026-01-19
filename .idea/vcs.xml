@@ -2,9 +2,10 @@
 <project version="4">
   <component name="VcsDirectoryMappings">
     <mapping directory="$PROJECT_DIR$/../DSTraderAnalysis" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/../FamilyFund" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/../FamilyFund/claude-repetitive" vcs="Git" />
     <mapping directory="$PROJECT_DIR$" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/../dstrader-docker" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/../dstrader-docker/FamilyFund" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/../ib-controller" vcs="Git" />
   </component>
 </project>
