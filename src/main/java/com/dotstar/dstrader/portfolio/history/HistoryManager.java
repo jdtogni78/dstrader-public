@@ -105,6 +105,7 @@ public class HistoryManager implements HistoricalDateListener, ContractListener,
         }
         if (completed.get(reqId)) {
             ibWrapper.mainClient().cancelHistoricalData(reqId);
+            ibWrapper.clearHistoricalDataRequest(reqId);
             completed.remove(reqId);
             log.info("** historicalDataEnd reqId = " + reqId + ", startDateStr = " + startDateStr + ", endDateStr = " + endDateStr);
             // TODO Test here
@@ -367,6 +368,7 @@ public class HistoryManager implements HistoricalDateListener, ContractListener,
                 } catch (InterruptedException e) {
                     e.printStackTrace();
                 }
+                ibWrapper.registerHistoricalDataRequest(stockInfo.getId(), stockInfo.getSymbol(), queryTime, days + " D");
                 ibWrapper.mainClient().reqHistoricalData(stockInfo.getId(), stockInfo.getContract(), queryTime,
                         days + " D", "1 day", historyType, 1, 1,
                         false, null);

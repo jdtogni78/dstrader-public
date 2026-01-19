@@ -22,6 +22,7 @@ import java.util.List;
 public class ReportDataCollector {
     @Setter private String portfolioName;
     @Setter private String accountName;
+    @Setter private String nickName;
     private LocalDateTime processingTime;
 
     private List<StockAllocationData> stockAllocations = new ArrayList<>();
@@ -64,6 +65,7 @@ public class ReportDataCollector {
 
         this.portfolioName = portfolio.getName();
         this.accountName = portfolio.getAccountName();
+        this.nickName = portfolio.getNickName();
         this.totalMarketValue = portfolio.getTotalMarketValue();
         this.cashValue = portfolio.getCashValue();
         this.cashAvailable = portfolio.getCashAvailableForTrades();
@@ -235,6 +237,16 @@ public class ReportDataCollector {
         } else {
             return "OK";
         }
+    }
+
+    /**
+     * Get display name for the account (nickname if available, otherwise accountName).
+     */
+    public String getDisplayName() {
+        if (nickName != null && !nickName.isBlank()) {
+            return nickName;
+        }
+        return accountName != null ? accountName : "Unknown";
     }
 
     /**

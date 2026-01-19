@@ -205,6 +205,7 @@ public class Portfolio extends PortfolioConfig {
         portfolio.setCashReserveTarget(tradePortfolioAPI.cash_reserve_target);
         portfolio.setMaxSingleOrder(tradePortfolioAPI.max_single_order);
         portfolio.setAccountName(tradePortfolioAPI.account_name);
+        portfolio.setNickName(tradePortfolioAPI.nickname);
         portfolio.setMinimumOrder(tradePortfolioAPI.minimum_order);
         portfolio.setStrategyName(tradePortfolioAPI.strategy_name);
         portfolio.setMaxCashLastYear(tradePortfolioAPI.max_cash_last_year);
@@ -299,6 +300,29 @@ public class Portfolio extends PortfolioConfig {
             diff += Math.abs(stockInfo.getCurrentShare() - stockInfo.getTargetShare());
         }
         return diff;
+    }
+
+    /**
+     * Get detailed breakdown of distance to target for each position.
+     * Returns a formatted string showing which positions are off-target.
+     */
+    public synchronized String getDistanceBreakdown() throws NoPortfolioException {
+        StringBuilder sb = new StringBuilder();
+        double cashDiff = getCashCurrentShare() - getCashTarget();
+        sb.append(String.format("CASH: %.1f%% (target %.1f%%, diff %+.1f%%)",
+                getCashCurrentShare() * 100, getCashTarget() * 100, cashDiff * 100));
+
+        for (StockInfo stockInfo : stocks) {
+            double diff = stockInfo.getCurrentShare() - stockInfo.getTargetShare();
+            if (Math.abs(diff) > 0.01) { // Only show if > 1% off
+                sb.append(String.format(", %s: %.1f%% (target %.1f%%, diff %+.1f%%)",
+                        stockInfo.getSymbol(),
+                        stockInfo.getCurrentShare() * 100,
+                        stockInfo.getTargetShare() * 100,
+                        diff * 100));
+            }
+        }
+        return sb.toString();
     }
 
     public double getCashCurrentShare() {

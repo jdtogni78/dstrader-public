@@ -201,7 +201,7 @@ public class HtmlEmailBuilder {
 
         html.append("<div class='header ").append(statusClass).append("'>\n");
         html.append("<h2>").append(statusEmoji).append(" Asset Report - ").append(data.getStatusSummary()).append("</h2>\n");
-        html.append("<p>").append(nullSafe(data.getPortfolioName())).append(" (").append(nullSafe(data.getAccountName())).append(") | ");
+        html.append("<p>").append(nullSafe(data.getDisplayName())).append(" (").append(nullSafe(data.getAccountName())).append(") | ");
         html.append(formatDateTime(data.getProcessingTime())).append("</p>\n");
         html.append("</div>\n");
 
@@ -309,7 +309,7 @@ public class HtmlEmailBuilder {
 
         // Portfolio / Account
         sb.append("<td>");
-        sb.append("<div class='highlight-value highlight-name'>").append(nullSafe(data.getPortfolioName())).append("</div>");
+        sb.append("<div class='highlight-value highlight-name'>").append(nullSafe(data.getDisplayName())).append("</div>");
         sb.append("<div class='highlight-label'>").append(nullSafe(data.getAccountName())).append("</div>");
         sb.append("</td>\n");
 

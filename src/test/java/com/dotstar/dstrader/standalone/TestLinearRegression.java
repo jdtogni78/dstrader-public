@@ -47,9 +47,14 @@ public class TestLinearRegression {
         double contractPrice = 10.0;
         double contractQty = 1.0;
         double strikePrice = 100.0;
-        
+
+        // The method uses futurePrice(0.5, 0.5, currentTimeMillis)
+        // which equals 0.5 * currentTime + 0.5
+        double expectedApprox = 0.5 * System.currentTimeMillis() + 0.5;
+
         double result = LinearRegression.calculateOptionPrice(fee, contractPrice, contractQty, strikePrice);
-        assertEquals(8.66E11, result, 1E9);
+        // Use 1E9 tolerance to account for slight time difference
+        assertEquals(expectedApprox, result, 1E9);
         assertTrue(result > 0);
     }
     

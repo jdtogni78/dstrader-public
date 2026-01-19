@@ -328,7 +328,9 @@ public class DailyRun {
         portfolioManager.getPortfolio().exportAsJsonToOut(beforeJsonFileName);
 
         if (!portfolioManager.getPortfolio().validateRebalance()) {
-            RunReport.loggedWarn("PORTFOLIO IS TOO DISTANT FROM TARGET TOO SOON");
+            String breakdown = portfolioManager.getPortfolio().getDistanceBreakdown();
+            long days = portfolioManager.getPortfolio().getDaysSinceRebalance();
+            RunReport.loggedWarn("PORTFOLIO IS TOO DISTANT FROM TARGET TOO SOON (rebalanced " + days + " days ago): " + breakdown);
         }
 
         BaseStrategy am = portfolioManager.getStrategy();

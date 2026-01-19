@@ -431,4 +431,56 @@ public class TestPortfolio {
         Portfolio p2 = PortfolioUtils.loadJsonFromOut(filename, Portfolio.class);
         Assert.assertEquals(p1, PortfolioUtils.jsonString(p2));
     }
+
+    public void testGetDistanceBreakdown() throws CannotCreateStockInfo, NoPortfolioException, MissingSymbolException, ConfigurationException {
+        PortfolioManager portfolioManager = new PortfolioManager(new IBWrapper());
+        Portfolio p = portfolioManager.getPortfolio();
+
+        // Setup: 90% cash (target 80%), 10% stock (target 20%)
+        p.setCashValue(900);
+        p.setCashTarget(0.8);
+
+        StockInfo stockInfo = TestUtils.createStockInfo(portfolioManager, "SPXL", "STK");
+        stockInfo.setPosition(10);
+        stockInfo.setPrice(10); // value = 100
+        stockInfo.setTargetShare(0.2);
+        p.addStock(stockInfo);
+        p.updateTotalMarketValue(); // total = 1000
+
+        String breakdown = p.getDistanceBreakdown();
+        System.out.println("breakdown = " + breakdown);
+
+        // Verify breakdown contains expected info
+        Assert.assertTrue(breakdown.contains("CASH:"), "Should contain CASH");
+        Assert.assertTrue(breakdown.contains("90.0%"), "Cash current share should be 90%");
+        Assert.assertTrue(breakdown.contains("target 80.0%"), "Cash target should be 80%");
+        Assert.assertTrue(breakdown.contains("+10.0%"), "Cash diff should be +10%");
+        Assert.assertTrue(breakdown.contains("SPXL:"), "Should contain SPXL");
+        Assert.assertTrue(breakdown.contains("10.0%"), "SPXL current share should be 10%");
+        Assert.assertTrue(breakdown.contains("target 20.0%"), "SPXL target should be 20%");
+        Assert.assertTrue(breakdown.contains("-10.0%"), "SPXL diff should be -10%");
+    }
+
+    public void testGetDistanceBreakdown_SmallDiffsNotShown() throws CannotCreateStockInfo, NoPortfolioException, MissingSymbolException, ConfigurationException {
+        PortfolioManager portfolioManager = new PortfolioManager(new IBWrapper());
+        Portfolio p = portfolioManager.getPortfolio();
+
+        // Setup: cash and stock very close to target (< 1% off)
+        p.setCashValue(805);
+        p.setCashTarget(0.8);
+
+        StockInfo stockInfo = TestUtils.createStockInfo(portfolioManager, "SPXL", "STK");
+        stockInfo.setPosition(10);
+        stockInfo.setPrice(19.5); // value = 195, total = 1000
+        stockInfo.setTargetShare(0.2);
+        p.addStock(stockInfo);
+        p.updateTotalMarketValue();
+
+        String breakdown = p.getDistanceBreakdown();
+        System.out.println("breakdown (small diff) = " + breakdown);
+
+        // SPXL should not appear since diff is < 1%
+        Assert.assertTrue(breakdown.contains("CASH:"), "Should contain CASH");
+        Assert.assertFalse(breakdown.contains("SPXL:"), "SPXL should not appear (diff < 1%)");
+    }
 }

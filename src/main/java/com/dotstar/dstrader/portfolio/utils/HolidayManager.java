@@ -52,12 +52,20 @@ public class HolidayManager {
     }
 
     /**
-     * Two-tier loading strategy: API -> Local File
+     * Three-tier loading strategy: API -> Local File -> Generated
      */
     private void loadHolidays(String exchange, int year) {
         // Tier 1: Try API
         try {
             Map<LocalDate, String> holidays = HolidayAPIClient.fetchHolidays(exchange, year);
+
+            // Validate: NYSE should have at least 9 holidays per year
+            if ("NYSE".equals(exchange) && holidays.size() < 9) {
+                log.warn("API returned incomplete data for {} {}: only {} holidays",
+                    exchange, year, holidays.size());
+                throw new Exception("Incomplete holiday data from API");
+            }
+
             cacheHolidays(exchange, year, holidays);
 
             // Save to local file for future fallback
@@ -73,14 +81,32 @@ public class HolidayManager {
         // Tier 2: Try local file
         try {
             Map<LocalDate, String> holidays = loadFromLocalFile(exchange, year);
+
+            // Validate: NYSE should have at least 9 holidays per year
+            if ("NYSE".equals(exchange) && holidays.size() < 9) {
+                log.warn("Local file has incomplete data for {} {}: only {} holidays",
+                    exchange, year, holidays.size());
+                throw new Exception("Incomplete holiday data from local file");
+            }
+
             cacheHolidays(exchange, year, holidays);
             log.info("Loaded holidays from local file: {} {} ({} holidays)",
                 exchange, year, holidays.size());
             return;
         } catch (Exception e) {
-            log.error("Failed to load holidays from local file: {}", e.getMessage());
-            throw new RuntimeException("Unable to load holidays for " + exchange + " " + year);
+            log.warn("Failed to load holidays from local file: {}", e.getMessage());
         }
+
+        // Tier 3: Generate holidays programmatically (NYSE only)
+        if ("NYSE".equals(exchange)) {
+            Map<LocalDate, String> holidays = HolidayDataGenerator.generateNYSEHolidays(year);
+            cacheHolidays(exchange, year, holidays);
+            log.info("Generated holidays for: {} {} ({} holidays)",
+                exchange, year, holidays.size());
+            return;
+        }
+
+        throw new RuntimeException("Unable to load holidays for " + exchange + " " + year);
     }
 
     private Map<LocalDate, String> loadFromResource(String exchange, int year) throws Exception {

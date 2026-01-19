@@ -17,6 +17,7 @@ public class TradePortfolio {
     public String start_dt;
     public String end_dt;
     public String account_name;
+    public String nickname;
     public String strategy_name;
     public double cash_target;
     public double cash_reserve_target;

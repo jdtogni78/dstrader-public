@@ -51,7 +51,7 @@ public class TestTradingHours {
     public Object[][] dpHolidays() {
         return new Object[][]{
                 {"Martin Luther King, Jr. Day", "January 16, 2023", true},
-                {"Washington's Birthday", "February 20, 2023", true},
+                {"Presidents' Day", "February 20, 2023", true},
                 {"Good Friday", "April 7, 2023", true},
                 {"Memorial Day", "May 29, 2023", true},
                 {"Independence Day", "July 4, 2023", true},
@@ -60,11 +60,11 @@ public class TestTradingHours {
                 {"Christmas Day", "December 25, 2023", true},
                 {"Christmas Day", "December 24, 2023", false},
                 {"Christmas Day", "December 26, 2023", false},
-                {"New Years Day", "January 2, 2021", false},
-                {"New Years Day", "December 31, 2020", false},
-                {"New Years Day", "January 2, 2023", true},
-                {"New Years Day", "January 1, 2024", true},
-                {"New Years Day", "January 1, 2025", true},
+                {"New Year's Day", "January 2, 2021", false},
+                {"New Year's Day", "December 31, 2020", false},
+                {"New Year's Day", "January 2, 2023", true},
+                {"New Year's Day", "January 1, 2024", true},
+                {"New Year's Day", "January 1, 2025", true},
         };
     }
     @Test(dataProvider = "holidays")

@@ -183,4 +183,32 @@ public class TestReportDataCollector {
         collector.setLogFilePath("/logs/test.log");
         assertEquals(collector.getLogFilePath(), "/logs/test.log");
     }
+
+    @Test
+    public void testGetDisplayName_WithNickname() {
+        collector.setNickName("FamilyFund1");
+        collector.setAccountName("U0000005");
+        assertEquals(collector.getDisplayName(), "FamilyFund1");
+    }
+
+    @Test
+    public void testGetDisplayName_NicknameNull_FallsBackToAccountName() {
+        collector.setNickName(null);
+        collector.setAccountName("U0000005");
+        assertEquals(collector.getDisplayName(), "U0000005");
+    }
+
+    @Test
+    public void testGetDisplayName_NicknameBlank_FallsBackToAccountName() {
+        collector.setNickName("   ");
+        collector.setAccountName("U0000005");
+        assertEquals(collector.getDisplayName(), "U0000005");
+    }
+
+    @Test
+    public void testGetDisplayName_BothNull_ReturnsUnknown() {
+        collector.setNickName(null);
+        collector.setAccountName(null);
+        assertEquals(collector.getDisplayName(), "Unknown");
+    }
 }

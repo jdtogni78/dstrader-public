@@ -2,7 +2,7 @@
   "history": {
     "2021-01-01T10:00": [
       {
-        "name": "/Users/dtogni/dev/dstrader/out/test/DSTrader/portfolio1.json",
+        "name": "/Users/dtogni/dev/dstrader/target/test-classes/portfolio1.json",
         "accountName": "test1a",
         "stocks": [
           {
@@ -53,7 +53,8 @@
           "lastRebalance": "2000-01-01",
           "processingDateTimeString": "2021-01-01 10:00:00",
           "rebalancePeriod": 30,
-          "recencyThreshold": 10
+          "recencyThreshold": 10,
+          "allocationHistory": []
         },
         "tag": "",
         "maxSingleOrder": 0.25,
@@ -65,7 +66,7 @@
     ],
     "2021-01-02T10:00": [
       {
-        "name": "/Users/dtogni/dev/dstrader/out/test/DSTrader/portfolio1.json",
+        "name": "/Users/dtogni/dev/dstrader/target/test-classes/portfolio1.json",
         "accountName": "test1a",
         "stocks": [
           {
@@ -116,7 +117,8 @@
           "lastRebalance": "2000-01-01",
           "processingDateTimeString": "2021-01-02 10:00:00",
           "rebalancePeriod": 30,
-          "recencyThreshold": 10
+          "recencyThreshold": 10,
+          "allocationHistory": []
         },
         "tag": "",
         "maxSingleOrder": 0.25,

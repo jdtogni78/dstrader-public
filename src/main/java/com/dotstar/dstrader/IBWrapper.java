@@ -75,6 +75,18 @@ public class IBWrapper implements EWrapper {
 	@Setter private OptionsListener optionsListener;
 	@Setter private ContractListener contractListener;
 
+	// Track historical data requests for better error messages
+	public record HistoricalDataRequest(String symbol, String queryTime, String duration) {}
+	private final Map<Integer, HistoricalDataRequest> historicalDataRequests = new java.util.concurrent.ConcurrentHashMap<>();
+
+	public void registerHistoricalDataRequest(int reqId, String symbol, String queryTime, String duration) {
+		historicalDataRequests.put(reqId, new HistoricalDataRequest(symbol, queryTime, duration));
+	}
+
+	public void clearHistoricalDataRequest(int reqId) {
+		historicalDataRequests.remove(reqId);
+	}
+
 	public EClient mainClient() {
 		return this.client();
 	}
@@ -255,8 +267,28 @@ public class IBWrapper implements EWrapper {
 	private int reconnectDepth = 0;
 	private static final int MAX_RECONNECT_DEPTH = 3;
 
+	private String resolveRequestInfo(int id) {
+		// First check tracked historical data requests
+		HistoricalDataRequest req = historicalDataRequests.get(id);
+		if (req != null) {
+			return req.symbol() + " " + req.queryTime() + " " + req.duration();
+		}
+		// Fall back to portfolio lookup
+		if (id <= 0 || portfolioManager == null || portfolioManager.getPortfolio() == null) {
+			return null;
+		}
+		try {
+			var stockInfo = portfolioManager.getPortfolio().getStockInfoById(id);
+			return stockInfo != null ? stockInfo.getSymbol() : null;
+		} catch (Exception e) {
+			return null;
+		}
+	}
+
 	public void error(int id, int errorCode, String errorMsg) {
-		String message = "ERR-ID " + id + ", " + errorCode + ", " + errorMsg;
+		String requestInfo = resolveRequestInfo(id);
+		String infoStr = requestInfo != null ? " [" + requestInfo + "]" : "";
+		String message = "ERR-ID " + id + infoStr + ", " + errorCode + ", " + errorMsg;
 		switch (errorCode) {
 			// skip RunReport for some errors
 			case 2100: // API client has been unsubscribed from account data.
@@ -290,6 +322,9 @@ public class IBWrapper implements EWrapper {
 			}
 		case 2103, 2104, 2105, 2106, 2107, 2108, 2119, 2157, 2158:
 				// market data farm connection status - informational, not errors
+				log.warn(message);
+				break;
+			case 10299: // Expected what to show is AGGTRADES - informational hint
 				log.warn(message);
 				break;
 			case 162: // Historical Market Data Service error message:No market data permissions for ISLAND STK
