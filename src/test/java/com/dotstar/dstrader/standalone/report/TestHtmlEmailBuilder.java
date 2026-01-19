@@ -185,8 +185,16 @@ public class TestHtmlEmailBuilder {
     private ReportDataCollector createTestReportData() {
         ReportDataCollector data = new ReportDataCollector();
 
-        // Simulate collectFromPortfolio by manually setting values
-        // Using reflection or direct access to test
+        // Use setters to set portfolio info
+        data.setPortfolioName("TestPortfolio");
+        data.setAccountName("TEST123");
+        data.setNickName("TestPortfolio");
+        data.setTotalMarketValue(100000.0);
+        data.setCashValue(45000.0);
+        data.setCashAvailable(40000.0);
+        data.setDaysSinceRebalance(5L);
+
+        // Add stock allocations
         data.getStockAllocations().add(StockAllocationData.builder()
                 .symbol("SOXL")
                 .currentShare(0.15)
@@ -206,35 +214,6 @@ public class TestHtmlEmailBuilder {
                 .marketValue(40000.0)
                 .needsRebalance(false)
                 .build());
-
-        // Set portfolio info via reflection or use a test-friendly approach
-        try {
-            var portfolioNameField = ReportDataCollector.class.getDeclaredField("portfolioName");
-            portfolioNameField.setAccessible(true);
-            portfolioNameField.set(data, "TestPortfolio");
-
-            var accountNameField = ReportDataCollector.class.getDeclaredField("accountName");
-            accountNameField.setAccessible(true);
-            accountNameField.set(data, "TEST123");
-
-            var totalMVField = ReportDataCollector.class.getDeclaredField("totalMarketValue");
-            totalMVField.setAccessible(true);
-            totalMVField.set(data, 100000.0);
-
-            var cashValueField = ReportDataCollector.class.getDeclaredField("cashValue");
-            cashValueField.setAccessible(true);
-            cashValueField.set(data, 45000.0);
-
-            var cashAvailField = ReportDataCollector.class.getDeclaredField("cashAvailable");
-            cashAvailField.setAccessible(true);
-            cashAvailField.set(data, 40000.0);
-
-            var daysField = ReportDataCollector.class.getDeclaredField("daysSinceRebalance");
-            daysField.setAccessible(true);
-            daysField.set(data, 5L);
-        } catch (Exception e) {
-            // Fallback - tests will still run but with default values
-        }
 
         return data;
     }

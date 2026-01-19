@@ -10,7 +10,7 @@ Work through this list from top to bottom. Mark `[x]` when complete.
 
 | # | Status | Coverage | Lines Needed | Class | Package | Notes |
 |---|--------|----------|--------------|-------|---------|-------|
-| 1 | [ ] | 0.0% | +213 | HtmlEmailBuilder | portfolio.report | Pure logic, mock data |
+| 1 | [x] | 71.5% | 0 | HtmlEmailBuilder | portfolio.report | Fixed test, now at 71.5% |
 | 2 | [ ] | 0.0% | +175 | AllocationBandChartGenerator | portfolio.report | JFreeChart mocks |
 | 3 | [ ] | 0.0% | +166 | AssetReportRun | entry point | Needs IB mock |
 | 4 | [ ] | 0.0% | +150 | DailyRun | entry point | Needs IB mock |
@@ -104,4 +104,5 @@ mvn test -Dtest="TestClassName#methodName"
 |------|--------------|-----------------|----------------|
 | 2026-01-18 | Initial | 42% at 70%+ | - |
 | 2026-01-18 | 11 exceptions | - | TestExceptions.java added |
+| 2026-01-18 | HtmlEmailBuilder | 0% → 71.5% | Fixed test setup, now passing |
 
