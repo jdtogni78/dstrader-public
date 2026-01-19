@@ -21,7 +21,7 @@ public class TestIBOptions {
 
     private IBWrapper setup() {
         IBWrapper ibWrapper = new IBWrapper();
-        ibWrapper.port = IBWrapper.tws_live_port;
+        ibWrapper.port = IBWrapper.ib_paper_port;
         ibWrapper.connect();
         Assert.assertTrue(ibWrapper.mainClient().isConnected(), "Is connected");
         System.out.println("Connected");
