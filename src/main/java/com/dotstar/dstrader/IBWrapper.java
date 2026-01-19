@@ -64,7 +64,7 @@ public class IBWrapper implements EWrapper {
 	private EJavaSignal m_signal = new EJavaSignal();
 	private EClientSocket m_client = new EClientSocket(this, m_signal);
 
-	@Getter @Setter private long patientConnectTimeout = 2 * 60 * 60 * 1000;
+	@Getter @Setter private long patientConnectTimeout = 5 * 3 * 60 * 1000; // 15 minutes
 	private int patienceStep = 1000;
 	@Getter private final OrderStatusController orderStatusController = new OrderStatusController(this);
 	@Setter @Getter private int clientId;

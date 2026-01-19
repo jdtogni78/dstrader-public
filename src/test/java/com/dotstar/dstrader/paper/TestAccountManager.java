@@ -58,8 +58,9 @@ public class TestAccountManager {
 
     public void testUpdateCurrentAccountRetries() throws RunnableException {
         IBWrapper ibWrapper = new IBWrapper();
-        // Set invalid port to ensure any reconnection attempt will fail
+        // Set invalid port and short timeout to ensure quick failure
         ibWrapper.port = 19999;
+        ibWrapper.setPatientConnectTimeout(1000); // 1 second max for connection attempts
         PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
         portfolioManager.getPortfolio().setAccountName("DU0000001");
         portfolioManager.getAccountManager().managedAccounts("DU0000001");
