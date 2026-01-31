@@ -282,6 +282,15 @@ public class AssetReportRun {
         PortfolioManager portfolioManager = ibWrapper.getPortfolioManager();
         portfolioManager.setPortfolio(portfolio);
 
+        // Restore state file to get allocation history for charts
+        String stateFileName = PortfolioUtils.outPath("API_" + portfolio.getAccountName()).toString() + ".state";
+        try {
+            portfolioManager.restoreState(stateFileName);
+            RunReport.info("Restored state from " + stateFileName);
+        } catch (Exception e) {
+            RunReport.loggedWarn("Could not restore state: " + e.getMessage());
+        }
+
         ibWrapper.connect();
         portfolioManager.getPortfolio().getRunState().setProcessingDateTime(LocalDateTime.now());
 
