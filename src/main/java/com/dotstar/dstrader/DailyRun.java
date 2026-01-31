@@ -100,6 +100,12 @@ public class DailyRun {
             TradePortfolio tradePortfolios[] = TradePortfolio.getAllTradePortfolios();
             for (int i = 0; i < tradePortfolios.length; i ++) {
                 TradePortfolio tradePortfolio = tradePortfolios[i];
+                RunReport.info("Processing trade portfolio ID=" + tradePortfolio.id +
+                        " account=" + tradePortfolio.account_name +
+                        " start=" + tradePortfolio.start_dt +
+                        " end=" + tradePortfolio.end_dt +
+                        " created=" + tradePortfolio.created_at +
+                        " updated=" + tradePortfolio.updated_at);
                 base = PortfolioUtils.outPath("API_" + tradePortfolio.getAccount_name()).toString();
                 nameOnly = "API_" + tradePortfolio.getAccount_name();
                 portfolio = Portfolio.createPortfolioFromAPI(tradePortfolio);

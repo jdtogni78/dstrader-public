@@ -104,6 +104,11 @@ public class AssetReportRun {
                     TradePortfolio tradePortfolio = tradePortfolios[i];
                     RunReport.info("Processing portfolio for account " + tradePortfolio.account_name + " and source " +
                             tradePortfolio.source + " @ " + runtime);
+                    RunReport.info("  Trade Portfolio ID=" + tradePortfolio.id +
+                            " start=" + tradePortfolio.start_dt +
+                            " end=" + tradePortfolio.end_dt +
+                            " created=" + tradePortfolio.created_at +
+                            " updated=" + tradePortfolio.updated_at);
                     portfolio = Portfolio.createPortfolioFromAPI(tradePortfolio);
                     runDailyLoopMain(runtime, ibWrapper, mode, positionMode, start, end, portfolio);
                 }
@@ -163,8 +168,11 @@ public class AssetReportRun {
         }
         attachments.add("logs/run_report.log");
 
-        // Build subject
-        String subject = "[DSTrader][" + runtime + "][" + portfolio.getAccountName() + "] Asset Report - " + status + " - " +
+        // Build subject with nickname if available
+        String accountDisplay = portfolio.getNickName() != null && !portfolio.getNickName().isBlank()
+                ? portfolio.getNickName()
+                : portfolio.getAccountName();
+        String subject = "[DSTrader][" + runtime + "][" + accountDisplay + "] Asset Report - " + status + " - " +
                 PortfolioUtils.dateTimeDashFormatter.format(LocalDateTime.now());
 
         // Send HTML email with inline charts
