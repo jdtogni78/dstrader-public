@@ -273,12 +273,43 @@ public class HtmlEmailBuilder {
     }
 
     /**
-     * Build HTML for asset report with charts (for backwards compatibility).
+     * Build HTML for asset report with inline charts.
      */
     public String buildAssetReportWithCharts(ReportDataCollector data, Set<String> stockSymbols) {
-        // For asset reports, just use the simple version
-        List<String> symbols = stockSymbols != null ? new java.util.ArrayList<>(stockSymbols) : null;
-        return buildAssetReportSimple(data, symbols);
+        StringBuilder html = new StringBuilder();
+
+        html.append(docStart());
+        html.append(cssStyles());
+        html.append(bodyStart());
+
+        // Header with status
+        html.append(buildHeader(data));
+
+        // Highlights bar
+        html.append(buildHighlightsBar(data));
+
+        // Per-stock charts section (same as daily run)
+        if (stockSymbols != null && !stockSymbols.isEmpty()) {
+            html.append(buildChartsSection(stockSymbols));
+        }
+
+        // Warnings section
+        if (data.hasWarnings()) {
+            html.append(buildWarningsSection(data));
+        }
+
+        // Errors section
+        if (data.hasErrors()) {
+            html.append(buildErrorsSection(data));
+        }
+
+        // Footer
+        html.append(buildFooter());
+
+        html.append(bodyEnd());
+        html.append(docEnd());
+
+        return html.toString();
     }
 
     // Section builders
