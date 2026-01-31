@@ -205,6 +205,7 @@ public class IBWrapper implements EWrapper {
 					case "For input string: \"AccountReady\"":
 					case "For input string: \"FullAvailableFunds-P\"":
 					case "For input string: \"AccruedCash\"":
+					case "For input string: \"AccountCode\"":
 						log.warn(e.getMessage());
 						break;
 					default: // extra log for unknown
