@@ -116,13 +116,16 @@ public class ReportDataCollector {
         double targetShare = stock.getTargetShare();
         double deviation = stock.getDeviationTrigger();
 
+        // Stocks with zero target allocation are "tracking only" - never flag as out of band
         boolean needsRebalance = false;
-        try {
-            needsRebalance = stock.needsRebalance();
-        } catch (Exception e) {
-            // Calculate manually if method fails
-            needsRebalance = currentShare < (targetShare - deviation) ||
-                           currentShare > (targetShare + deviation);
+        if (targetShare > 0) {
+            try {
+                needsRebalance = stock.needsRebalance();
+            } catch (Exception e) {
+                // Calculate manually if method fails
+                needsRebalance = currentShare < (targetShare - deviation) ||
+                               currentShare > (targetShare + deviation);
+            }
         }
 
         return StockAllocationData.builder()

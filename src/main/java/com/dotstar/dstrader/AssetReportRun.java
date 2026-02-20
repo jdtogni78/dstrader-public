@@ -258,18 +258,23 @@ public class AssetReportRun {
         }
 
         try {
-            // Always send HTML email for asset reports (shows current state)
-            RunState runState = portfolio.getRunState();
-            sendHtmlEmail(status, runtime, portfolio, runState);
+            // Only send email after price mode to avoid duplicate emails
+            // (asset_report.sh runs both position and price modes)
+            if (positionMode.equals("price")) {
+                RunState runState = portfolio.getRunState();
+                sendHtmlEmail(status, runtime, portfolio, runState);
+            }
             RunReport.clear();
             RunReport.rotateLogs();
         } catch (Exception e) {
             e.printStackTrace();
             // Fallback to plain text
-            try {
-                sendEmail(status, runtime, portfolio.getReasons(), portfolio.getAccountName());
-            } catch (Exception ex) {
-                ex.printStackTrace();
+            if (positionMode.equals("price")) {
+                try {
+                    sendEmail(status, runtime, portfolio.getReasons(), portfolio.getAccountName());
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                }
             }
         } finally {
             PortfolioLogManager.clearPortfolioContext();
@@ -297,6 +302,18 @@ public class AssetReportRun {
         portfolioManager.getAccountManager().updateAccountList();
         portfolioManager.getAccountManager().updateCurrentAccount();
         portfolioManager.getPriceUpdateManager().updateMissingPrices();
+
+        // Capture allocation snapshot for historical charting
+        RunState runState = portfolioManager.getPortfolio().getRunState();
+        captureAllocationSnapshot(portfolio, runState);
+
+        // Export state to persist allocation history
+        try {
+            portfolioManager.exportState(stateFileName);
+            RunReport.info("Exported state to " + stateFileName);
+        } catch (Exception e) {
+            RunReport.loggedWarn("Could not export state: " + e.getMessage());
+        }
 
         portfolioManager.getPortfolio().sendAssetReport(portfolio.getSource(), mode);
         RunReport.finalReport(portfolio.getAccountName());

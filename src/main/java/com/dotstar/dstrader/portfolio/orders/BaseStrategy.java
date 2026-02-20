@@ -62,8 +62,11 @@ public abstract class BaseStrategy {
             InvalidOrderSizeException, NoPortfolioException, InvalidOrderTypeException {
         ordersPlacedCount = 0;
         RunState runState = portfolio.getRunState();
-        RunReport.info("Running strategy " + portfolio.getStrategyName() 
-            + " on " + portfolio.getName() 
+        String strategyName = portfolio.getStrategyName() != null
+            ? portfolio.getStrategyName()
+            : this.getClass().getSimpleName();
+        RunReport.info("Running strategy " + strategyName
+            + " on " + portfolio.getName()
             + ", account: " + portfolio.getAccountName());
         RunReport.info("Cycle day: " + runState.cycleDay() + " date: " + runState.getProcessingDateTime());
 
