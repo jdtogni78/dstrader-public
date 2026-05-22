@@ -12,3 +12,8 @@ dependency-reduced-pom.xml
 emails.log
 .claude-agents
 exchange_holidays.json
+*.log
+*.log.[0-9]*
+daily_run.log*
+scheduler.log*
+demoApplication.log
