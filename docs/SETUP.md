@@ -35,9 +35,17 @@ cd dstrader
 ## 3. Java toolchain
 
 ```bash
-brew install openjdk maven
-sudo ln -sfn $(brew --prefix openjdk)/libexec/openjdk.jdk /Library/Java/JavaVirtualMachines/openjdk.jdk
+brew install openjdk@21 maven
+sudo ln -sfn $(brew --prefix openjdk@21)/libexec/openjdk.jdk /Library/Java/JavaVirtualMachines/openjdk-21.jdk
 ```
+
+> **Use JDK 21 — not a newer one.** The build targets Java 21 and pins Lombok 1.18.34,
+> which fails to compile on JDK 24+ with `ExceptionInInitializerError: com.sun.tools.javac.code.TypeTag :: UNKNOWN`.
+> Plain `brew install openjdk` pulls the latest JDK and hits exactly this. If a newer JDK
+> is also your default (e.g. `mvn -v` shows 25/26), pin builds to 21:
+> ```bash
+> JAVA_HOME=$(/usr/libexec/java_home -v 21) mvn ...
+> ```
 
 > The original README references **JDK 1.6** for IntelliJ module settings — that's the historical IB API target. Modern OpenJDK works for `mvn` builds; only revisit 1.6 if you're attaching to IB's bundled JVM.
 
