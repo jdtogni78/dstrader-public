@@ -93,3 +93,21 @@ Tests are organized by execution context:
 | U0000004 | Dani Growth 2 | LinearRegression |
 | U0000005 | FamilyFund1 | SimpleRebalance |
 
+## Project tracking
+
+Work for this repo is tracked on the **Trading & Fund** GitHub Project board
+(user-level project **#1**, shared with `dstrader-aws`, `dstrader_python`,
+`DSTraderAnalysis`, `FamilyFund`).
+
+- Board: <https://github.com/users/jdtogni78/projects/1>
+- Add an issue to the board:
+  ```bash
+  gh issue create --repo jdtogni78/dstrader --title "..." --body "..."
+  gh project item-add 1 --owner jdtogni78 --url <ISSUE_URL>
+  ```
+- Quick note without an issue: `gh project item-create 1 --owner jdtogni78 --title "..."`
+- Open the board: `gh project view 1 --owner jdtogni78 --web`
+
+Full setup notes: `~/dev/GITHUB_PROJECTS.md`. Managing boards via CLI needs the
+`project` token scope (`gh auth refresh -s project --hostname github.com`).
+
