@@ -23,6 +23,16 @@ import java.util.*;
 public class AssetReportRun {
     static Logger log = LogManager.getLogger("AssetReportRun");
 
+    /** Recipients for asset-report and gap-alert emails (kept in sync across senders). */
+    private static final String[] REPORT_RECIPIENTS = {"redacted2@users.noreply"};
+
+    /**
+     * Past trading days still missing after backfill above this count trigger a gap
+     * alert. Overridable via the GAP_ALERT_THRESHOLD env var. Default 0 = alert on any
+     * past trading day the pipeline failed to fill (today is always excluded).
+     */
+    private static final int DEFAULT_GAP_ALERT_THRESHOLD = 0;
+
     public static void main(String[] args) {
         String runtime = "NA";
         IBWrapper ibWrapper = null;
@@ -137,7 +147,7 @@ public class AssetReportRun {
         String body = reasons + PortfolioUtils.loadFromFile("logs/run_report.log");
         String[] files = new String[]{"logs/dstrader.log", "logs/tws.log"};
 
-        SendMail.sendMail(new String[]{"redacted2@users.noreply"},
+        SendMail.sendMail(REPORT_RECIPIENTS,
                 "[DSTrader][" + runtime + "][" + accountName + "] Asset Report Run - " + status + " - " +
                         PortfolioUtils.dateTimeDashFormatter.format(LocalDateTime.now()),
                 body, files);
@@ -177,7 +187,7 @@ public class AssetReportRun {
 
         // Send HTML email with inline charts
         SendMail.sendHtmlMailWithInlineImages(
-                new String[]{"redacted2@users.noreply"},
+                REPORT_RECIPIENTS,
                 subject,
                 htmlBody,
                 attachments.toArray(new String[0]),
@@ -372,10 +382,127 @@ public class AssetReportRun {
                 }
             }
 
+            // Verify the backfill actually closed the gaps. Re-query the API so the
+            // alert reflects what truly landed in FamilyFund rather than our local
+            // success/failure bookkeeping. "Today" is expected to still be missing
+            // here because gaps mode runs before today's prices are posted, so it is
+            // excluded from the check.
+            verifyGapsClosedAndAlert(runtime, days, exchange, httpUtils);
+
         } catch (Exception e) {
             RunReport.loggedError("Gap detection mode failed: " + e.getMessage());
             e.printStackTrace();
+            sendGapAlert(runtime, "Gap detection FAILED",
+                    "The asset-price gap detection/backfill step failed: " + e.getMessage()
+                    + "\n\nThe daily price pipeline could not complete gap detection. Check that the "
+                    + "FamilyFund API is reachable and that TWS/market data is available.\n");
         }
+    }
+
+    /**
+     * Re-query the gaps API after backfill and alert (reusing the asset report's
+     * email path) when past trading days remain unfilled, i.e. the price pipeline is
+     * not catching up. Threshold is configurable via the GAP_ALERT_THRESHOLD env var.
+     */
+    private static void verifyGapsClosedAndAlert(String runtime, int days, String exchange, HTTPUtils httpUtils) {
+        try {
+            String queryParams = "days=" + days + "&exchange=" + exchange;
+            GapsResponse after = httpUtils.sendGetJson("gaps", queryParams, GapsResponse.class);
+
+            List<String> remaining = unfilledPastGaps(after.getMissingDates(), LocalDate.now());
+            int threshold = gapAlertThreshold();
+
+            if (remaining.size() > threshold) {
+                RunReport.loggedError("Gap backfill incomplete: " + remaining.size()
+                        + " past trading day(s) still missing after backfill: " + remaining);
+                sendGapAlert(runtime,
+                        "Price gaps NOT filled (" + remaining.size() + " missing)",
+                        remaining.size() + " past trading day(s) still have no asset prices after "
+                        + "backfill over the last " + days + " days (" + exchange + ").\n\n"
+                        + "Missing dates: " + remaining + "\n\n"
+                        + "This usually means the price pipeline is not catching up: TWS/market-data "
+                        + "fetch is failing, or the daily asset report is not posting prices. "
+                        + "Investigate the asset report run and TWS connectivity.\n");
+            } else {
+                RunReport.info("Gap verification passed: " + remaining.size()
+                        + " past trading day(s) missing (threshold " + threshold + ")");
+            }
+        } catch (Exception e) {
+            // If we cannot even confirm the gap state, treat it as a pipeline failure.
+            RunReport.loggedError("Gap verification failed: " + e.getMessage());
+            sendGapAlert(runtime, "Gap verification FAILED",
+                    "Could not re-query the asset-price gaps API after backfill: " + e.getMessage()
+                    + "\n\nPipeline health could not be confirmed. Check that FamilyFund is reachable "
+                    + "and that the daily asset report is running.\n");
+        }
+    }
+
+    /**
+     * Past trading days (today excluded) that are still reported as missing. Today is
+     * excluded because gaps mode runs before today's prices are posted, so it is
+     * expected to be absent here and is not a pipeline failure.
+     */
+    static List<String> unfilledPastGaps(List<String> missingDates, LocalDate today) {
+        List<String> result = new ArrayList<>();
+        if (missingDates == null) {
+            return result;
+        }
+        String todayStr = today.toString(); // ISO-8601 yyyy-MM-dd, matches the API format
+        for (String date : missingDates) {
+            if (date != null && !date.equals(todayStr)) {
+                result.add(date);
+            }
+        }
+        return result;
+    }
+
+    /** Gap-alert threshold from the GAP_ALERT_THRESHOLD env var, or the default. */
+    static int gapAlertThreshold() {
+        String env = System.getenv("GAP_ALERT_THRESHOLD");
+        if (env != null && !env.isBlank()) {
+            try {
+                return Math.max(0, Integer.parseInt(env.trim()));
+            } catch (NumberFormatException e) {
+                log.warn("Invalid GAP_ALERT_THRESHOLD '" + env + "', using default "
+                        + DEFAULT_GAP_ALERT_THRESHOLD);
+            }
+        }
+        return DEFAULT_GAP_ALERT_THRESHOLD;
+    }
+
+    /** Send a gap alert reusing the asset report's SendMail path. Never throws. */
+    private static void sendGapAlert(String runtime, String summary, String body) {
+        try {
+            String subject = "[DSTrader][" + runtime + "] Asset Price Gap Alert - " + summary + " - "
+                    + PortfolioUtils.dateTimeDashFormatter.format(LocalDateTime.now());
+
+            // Attach the run report log if present, but never let a missing log block the alert.
+            String tail = "";
+            try {
+                tail = PortfolioUtils.loadFromFile("logs/run_report.log");
+            } catch (IOException ignored) {
+                // log not available; send the alert without it
+            }
+            String fullBody = body + "\n" + tail;
+            String[] files = existingFiles("logs/dstrader.log", "logs/tws.log");
+
+            SendMail.sendMail(REPORT_RECIPIENTS, subject, fullBody, files);
+        } catch (Exception e) {
+            // Never let alerting break the run.
+            RunReport.loggedError("Failed to send gap alert email: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+    /** Returns only the given paths that currently exist, so a missing log never blocks an alert. */
+    private static String[] existingFiles(String... paths) {
+        List<String> existing = new ArrayList<>();
+        for (String path : paths) {
+            if (new java.io.File(path).exists()) {
+                existing.add(path);
+            }
+        }
+        return existing.toArray(new String[0]);
     }
 
     /**
