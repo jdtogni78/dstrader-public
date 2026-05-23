@@ -45,13 +45,23 @@ sudo ln -sfn $(brew --prefix openjdk)/libexec/openjdk.jdk /Library/Java/JavaVirt
 
 1. Create an IB account (or log in): https://www.interactivebrokers.com
 2. Download **Trader Workstation (TWS)** for Mac: https://www.interactivebrokers.com/en/trading/tws.php
-3. Download the **TWS API source** (IB Gateway / TWS API): https://interactivebrokers.github.io/
-4. Build `TwsApi.jar` from the API source (`source/JavaClient` directory) and note its location — `pom.xml` references `${ib.path}/TwsApi.jar` as a system dependency.
-5. In TWS → Edit → Global Configuration → API → Settings:
+3. Download the **TWS API source** (IB Gateway / TWS API): https://interactivebrokers.github.io/ — pick the version that matches `pom.xml` (currently **10.19.03**).
+4. Build `TwsApi.jar` from the API source (`source/JavaClient` directory).
+5. **Install it into your local Maven repo.** `pom.xml` declares `com.ib:twsapi:10.19.03` as a *normal* dependency (not a `systemPath`), and IB does not publish to Maven Central — so the build can only resolve it from your `~/.m2`:
+   ```bash
+   mvn install:install-file -Dfile=/path/to/TwsApi.jar \
+     -DgroupId=com.ib -DartifactId=twsapi -Dversion=10.19.03 -Dpackaging=jar
+   ```
+   The `-Dversion` must match `pom.xml`. **Skipping this step makes a fresh clone fail to compile** — it's the one dependency not available from a public repo.
+   > Quick local recovery if you can't rebuild from IB source but have a deployed
+   > `DSTrader.jar` (it's a shaded uber-jar that bundles `com/ib/**` unrelocated):
+   > extract those classes (`unzip DSTrader.jar 'com/ib/*'`), `jar` them up, and
+   > `install:install-file` the result under the same coordinates.
+6. In TWS → Edit → Global Configuration → API → Settings:
    - Enable **ActiveX and Socket Clients**
    - Default ports: 7497 (paper) / 7496 (live)
    - Add `127.0.0.1` to Trusted IPs
-6. Enable data subscriptions on IB account (per README):
+7. Enable data subscriptions on IB account (per README):
    - NYSE American, BATS, ARCA, IEX, and Regional Exchanges (Network B)
    - US Securities Snapshot and Futures Value Bundle (waived if monthly commissions ≥ $30)
 
