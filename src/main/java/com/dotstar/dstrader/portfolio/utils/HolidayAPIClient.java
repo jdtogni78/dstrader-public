@@ -39,12 +39,35 @@ public class HolidayAPIClient {
         }
     }
 
+    /**
+     * Bearer token for the auth:sanctum-protected FamilyFund API (#82). Prefer
+     * the FF_API_TOKEN env var; fall back to familyfund.api_token in the
+     * properties file. Returns "" when neither is set.
+     */
+    private static String authToken() {
+        String token = System.getenv("FF_API_TOKEN");
+        if (token != null && !token.isEmpty()) {
+            return token;
+        }
+        try (InputStream in = new FileInputStream("familyfund.properties")) {
+            Properties props = new Properties();
+            props.load(in);
+            return props.getProperty("familyfund.api_token", "");
+        } catch (IOException e) {
+            return "";
+        }
+    }
+
     public static Map<LocalDate, String> fetchHolidays(String exchange, int year) throws IOException {
         String url = String.format("%s/api/exchange_holidays/%s/%d", BASE_URL, exchange, year);
 
         try (CloseableHttpClient client = HttpClients.createDefault()) {
             HttpGet request = new HttpGet(url);
             request.setHeader("Accept", "application/json");
+            String token = authToken();
+            if (!token.isEmpty()) {
+                request.setHeader("Authorization", "Bearer " + token);
+            }
 
             String response = client.execute(request, httpResponse ->
                 EntityUtils.toString(httpResponse.getEntity()));

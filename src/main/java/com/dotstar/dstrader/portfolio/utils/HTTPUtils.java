@@ -1,5 +1,6 @@
 package com.dotstar.dstrader.portfolio.utils;
 
+import org.apache.http.HttpMessage;
 import org.apache.http.HttpResponse;
 import org.apache.http.client.HttpClient;
 import org.apache.http.client.methods.HttpGet;
@@ -30,6 +31,26 @@ public class HTTPUtils {
         properties.load(in);
     }
 
+    /**
+     * Bearer token for the auth:sanctum-protected FamilyFund API (#82). The
+     * FF_API_TOKEN env var wins so the secret stays out of committed config;
+     * familyfund.api_token in the properties file is a fallback only.
+     */
+    static String authToken() {
+        String token = System.getenv("FF_API_TOKEN");
+        if (token == null || token.isEmpty()) {
+            token = properties.getProperty("familyfund.api_token", "");
+        }
+        return token == null ? "" : token;
+    }
+
+    private static void addAuth(HttpMessage request) {
+        String token = authToken();
+        if (!token.isEmpty()) {
+            request.addHeader("Authorization", "Bearer " + token);
+        }
+    }
+
     public void sendPost(String json, String mode) throws IOException, URISyntaxException {
         String base_url = properties.getProperty("familyfund." + mode + "_url");
         URI uri = new URI(base_url);
@@ -40,6 +61,7 @@ public class HTTPUtils {
         HttpClient httpClient = HttpClientBuilder.create().build();
         HttpPost request = new HttpPost(uri);
         request.addHeader("Accept", "application/json");
+        addAuth(request);
         request.setEntity(entity);
 
         HttpResponse response = httpClient.execute(request);
@@ -57,6 +79,7 @@ public class HTTPUtils {
         HttpClient httpClient = HttpClientBuilder.create().build();
         HttpGet request = new HttpGet(uri);
         request.addHeader("Accept", "application/json");
+        addAuth(request);
 
         HttpResponse response = httpClient.execute(request);
         String content = EntityUtils.toString(response.getEntity());
@@ -75,6 +98,7 @@ public class HTTPUtils {
         HttpClient httpClient = HttpClientBuilder.create().build();
         HttpGet request = new HttpGet(uri);
         request.addHeader("Accept", "application/json");
+        addAuth(request);
 
         HttpResponse response = httpClient.execute(request);
         String content = EntityUtils.toString(response.getEntity());
