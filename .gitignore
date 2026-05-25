@@ -17,3 +17,30 @@ exchange_holidays.json
 daily_run.log*
 scheduler.log*
 demoApplication.log
+
+# --- secret/PII hardening (go-public prep, mirrors FamilyFund SECRET-ROTATION-PLAN §5) ---
+# env files: ignore all, keep an example
+.env
+.env.*
+!.env.example
+# credential/property files holding real values
+mail.properties.*
+auto_login.properties
+auto_login.properties.*
+!auto_login.properties.*.encr
+# keys — never commit
+*.pem
+*.key
+*.pgp
+*.gpg
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa
+id_ed25519
+# raw DB datadirs / dumps
+**/datadir*/
+*.ibd
+*.frm
+*.sql.gz

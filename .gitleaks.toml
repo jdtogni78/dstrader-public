@@ -1,0 +1,11 @@
+title = "dstrader Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Build output / vendored code is not ours to secret-scan."
+paths = [
+  '''(^|/)target/''',
+  '''(^|/)out/''',
+]
