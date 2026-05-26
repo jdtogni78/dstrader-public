@@ -139,7 +139,7 @@ curl -s http://localhost:3000/api/exchange_holidays/NYSE/2026 | jq '.'
 
 ### Step 3.1: Build DSTrader
 ```bash
-cd /Users/dtogni/dev/dstrader
+cd ~/dev/dstrader
 mvn clean package -DskipTests
 ```
 

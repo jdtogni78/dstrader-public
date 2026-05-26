@@ -73,7 +73,7 @@ Tests are organized by execution context:
 
 ## Key Dependencies
 
-- **Interactive Brokers API** - System dependency at `${ib.path}/TwsApi.jar`
+- **Interactive Brokers API** - `com.ib:twsapi:10.19.03` installed into the local Maven repo from the IB-distributed `TwsApi.jar` (see `docs/SETUP.md` §"twsapi install"). Not on Maven Central.
 - **Lombok** - Used extensively (`@Getter`, `@Setter`, `@Builder`, `@SneakyThrows`)
 - **TestNG** - Testing framework with `@DataProvider` for parameterized tests
 - **GSON** - JSON serialization with custom adapters for `LocalDate`/`LocalDateTime`

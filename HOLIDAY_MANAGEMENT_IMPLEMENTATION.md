@@ -93,7 +93,7 @@ Tests run: 17, Failures: 0, Errors: 0, Skipped: 0
 ### 1. Deploy FamilyFund Changes
 
 ```bash
-cd /Users/dtogni/dev/FamilyFund/app1/family-fund-app
+cd ~/dev/FamilyFund/app1/family-fund-app
 
 # Run migration (in Docker or staging environment)
 docker exec familyfund php artisan migrate
@@ -127,7 +127,7 @@ curl http://localhost:3000/api/exchange_holidays/NYSE/2026 | jq
 ### 3. Deploy DSTrader
 
 ```bash
-cd /Users/dtogni/dev/dstrader
+cd ~/dev/dstrader
 
 # Build JAR with updated code
 mvn clean package
