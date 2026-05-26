@@ -33,7 +33,7 @@ The Trading Calendar service is already configured in `docker-compose.yml`.
 ### Start the service
 
 ```bash
-cd /Users/dtogni/dev/dstrader-docker
+cd ~/dev/dstrader-docker
 
 # Start all services (including trading-calendar)
 docker compose up -d
@@ -215,7 +215,7 @@ curl -s http://localhost:3000/api/exchange_holidays/NYSE/2026 | jq '.'
 ### 3.5 Test DSTrader Fetch
 
 ```bash
-cd /Users/dtogni/dev/dstrader
+cd ~/dev/dstrader
 
 # Build if needed
 mvn clean package -DskipTests
@@ -310,7 +310,7 @@ curl -X POST http://localhost:3000/api/schedule_jobs \
 
 ### 5.1 Update Docker Compose on Production Server
 
-On your production server (10.0.0.10), ensure the trading-calendar service is added to `docker-compose.yml`:
+On your production server (`<prod-host>`), ensure the trading-calendar service is added to `docker-compose.yml`:
 
 ```bash
 # On production server

@@ -18,6 +18,7 @@ import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
 import java.net.URISyntaxException;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -254,7 +255,7 @@ public class Portfolio extends PortfolioConfig {
 
     public static Portfolio createPortfolioFromFile(String fileName) throws MissingSymbolException, ConfigurationException, IOException, CannotCreateStockInfo {
         Portfolio portfolio = PortfolioUtils.loadJsonFromFile(fileName, Portfolio.class);
-        portfolio.setName(fileName);
+        portfolio.setName(Paths.get(fileName).getFileName().toString());
         portfolio.afterLoad();
         return portfolio;
     }

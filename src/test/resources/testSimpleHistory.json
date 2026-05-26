@@ -2,7 +2,7 @@
   "history": {
     "2021-01-01T10:00": [
       {
-        "name": "/Users/dtogni/dev/dstrader/target/test-classes/portfolio1.json",
+        "name": "portfolio1.json",
         "accountName": "test1a",
         "stocks": [
           {
@@ -66,7 +66,7 @@
     ],
     "2021-01-02T10:00": [
       {
-        "name": "/Users/dtogni/dev/dstrader/target/test-classes/portfolio1.json",
+        "name": "portfolio1.json",
         "accountName": "test1a",
         "stocks": [
           {

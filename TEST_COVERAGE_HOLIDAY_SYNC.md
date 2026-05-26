@@ -266,7 +266,7 @@ mvn test -Dtest="com.dotstar.dstrader.standalone.*"
 
 ```bash
 # Run all holiday sync tests
-cd /Users/dtogni/dev/FamilyFund/app1/family-fund-app
+cd ~/dev/FamilyFund/app1/family-fund-app
 
 # Unit tests
 ./vendor/bin/phpunit tests/Unit/HolidaysSyncTraitTest.php
