@@ -27,8 +27,8 @@ import java.time.LocalDateTime;
 import java.util.function.Consumer;
 
 public class TestUtils {
-    public static final String accountNamePaper = "DU0000001"; // dtogni295
-    public static final String accountNamePaper2 = "DU0000002"; // nokolx666/famfun102/dstrader-p2 - same pw as famfun101
+    public static final String accountNamePaper = "DU0000001";
+    public static final String accountNamePaper2 = "DU0000002";
     public static final String accountNameLive = "U0000005";
     public static final String accountNameLive2 = "U0000003";
 
