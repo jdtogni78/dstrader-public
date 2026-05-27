@@ -44,3 +44,5 @@ id_ed25519
 *.ibd
 *.frm
 *.sql.gz
+# built artefacts — should live in target/ only
+*.jar
