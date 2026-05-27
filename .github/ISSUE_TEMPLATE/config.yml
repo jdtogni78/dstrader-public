@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/jdtogni78/dstrader/security/advisories/new
+    about: Do not file public issues for security bugs. Use GitHub private vulnerability reporting — see SECURITY.md.
