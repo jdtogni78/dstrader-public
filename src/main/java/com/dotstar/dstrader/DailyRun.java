@@ -113,9 +113,9 @@ public class DailyRun {
             }
         } else {
             String fileName = source;
-            nameOnly = Path.of(fileName).getFileName().toString();
-            base = PortfolioUtils.outPath(nameOnly).toString();
             portfolio = Portfolio.createPortfolioFromFile(fileName);
+            nameOnly = "API_" + portfolio.getAccountName();
+            base = PortfolioUtils.outPath(nameOnly).toString();
             runDailyLoopAndSendEmail(runtime, ibWrapper, portfolio, base, nameOnly);
         }
     }
