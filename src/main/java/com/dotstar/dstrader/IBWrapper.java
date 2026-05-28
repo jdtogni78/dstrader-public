@@ -203,6 +203,7 @@ public class IBWrapper implements EWrapper {
 					case "For input string: \"AccountOrGroup\"":
 					case "For input string: \"Cryptocurrency\"":
 					case "For input string: \"AccountReady\"":
+					case "For input string: \"WhatIfPMEnabled\"":
 					case "For input string: \"FullAvailableFunds-P\"":
 					case "For input string: \"AccruedCash\"":
 					case "For input string: \"AccountCode\"":
