@@ -65,10 +65,20 @@ public class HTTPUtils {
         request.setEntity(entity);
 
         HttpResponse response = httpClient.execute(request);
+        int statusCode = response.getStatusLine().getStatusCode();
         String content = EntityUtils.toString(response.getEntity());
-        System.out.println(response.getStatusLine().getStatusCode());
+        System.out.println(statusCode);
         System.out.println(response.getStatusLine());
         System.out.println(content);
+
+        // A 2xx is the only proof FamilyFund actually accepted the update. Any
+        // other status (validation error, 5xx, auth, etc.) means the data did
+        // NOT land -- throw so the daily run is marked "Failed" and the asset
+        // report email captures the issue instead of falsely reporting success.
+        if (statusCode < 200 || statusCode >= 300) {
+            throw new IOException("FamilyFund update FAILED (" + mode + "): HTTP " + statusCode
+                    + " at " + uri + " -> " + content);
+        }
     }
 
     public <T> T sendGet(String mode, String accountName, Class<T> myClass) throws IOException, URISyntaxException {
