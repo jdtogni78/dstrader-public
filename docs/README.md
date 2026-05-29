@@ -40,8 +40,13 @@ from `AGENTS.md` and from each topical doc to its neighbors stay stable.
 | `SECURITY.md` (memory-bank, *not* the root `SECURITY.md`)  | STRIDE threat model + OWASP-Top-10 mapping.                                 |
 | `DOMAIN_GLOSSARY.md`                                       | Trading terms + DSTrader-specific names (ubiquitous language).              |
 | `INTEGRATIONS.md`                                          | IB / FamilyFund / mail / Trading Calendar adapters; anti-corruption layers. |
-| `DECISIONS.md`                                             | ADR index (Nygard template).                                                |
 | `SUBSYSTEM_trading_engine.md` + `SUBSYSTEM_holiday_sync.md`| C4 Level 3 (components) for the two main subsystems.                        |
+
+### Decisions
+
+| Doc                                  | One-liner                                                                                  |
+| ------------------------------------ | ------------------------------------------------------------------------------------------ |
+| [`DECISIONS.md`](DECISIONS.md)       | ADR index (Nygard template); per-decision files under [`adr/`](adr/).                      |
 
 ### Pre-existing topical docs (reorganized from repo root by this ticket)
 
