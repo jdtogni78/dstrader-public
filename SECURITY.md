@@ -1,5 +1,10 @@
 # Security Policy
 
+> For the full threat model, secrets-handling pipeline (SOPS+age, `mail.properties.template`),
+> sensitive paths that must not be logged/committed, and the OWASP/STRIDE mapping, see
+> [`docs/SECURITY.md`](docs/SECURITY.md). This file is kept at the repo root as the
+> conventional GitHub vulnerability-reporting entry point.
+
 ## Supported versions
 
 Only `main` (HEAD) is supported. There are no LTS branches.

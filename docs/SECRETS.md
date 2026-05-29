@@ -1,5 +1,10 @@
 # DSTrader — Secrets & Credentials
 
+> Consolidated into [`docs/SECURITY.md`](SECURITY.md) (memory-bank initiative, #28).
+> That doc is the source of truth for the secret surface, dev/prod handling, the
+> SOPS+age pipeline, and the threat model. This file is kept as a thin pointer for
+> backward-compatible links and the per-field quick-reference below.
+
 This repo's direct secret surface is small. Two consumers:
 
 | File | Used by | Required for |

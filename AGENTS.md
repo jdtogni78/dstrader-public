@@ -193,7 +193,8 @@ and will be added as `docs/<NAME>.md` files.
 | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | [`docs/README.md`](docs/README.md)                                                     | Memory-bank index with one-line summaries (this table, expanded).                          |
 | [`docs/SETUP.md`](docs/SETUP.md)                                                       | From-zero Mac setup: JDK 21, Maven, TWS API local install, property files, build/test/run. |
-| [`docs/SECRETS.md`](docs/SECRETS.md)                                                   | What secrets exist (`mail.properties`, `FF_API_TOKEN`), how dev/prod handle them.          |
+| [`docs/SECURITY.md`](docs/SECURITY.md)                                                 | Consolidated security topic: secret surface, STRIDE + OWASP mapping, layered controls, logging hygiene. |
+| [`docs/SECRETS.md`](docs/SECRETS.md)                                                   | Thin pointer to `docs/SECURITY.md`; per-field quick-reference for `mail.properties` + `FF_API_TOKEN`.   |
 | [`docs/COVERAGE_PLAN.md`](docs/COVERAGE_PLAN.md)                                       | Class-by-class plan to lift test coverage to 70% line.                                     |
 | [`docs/EXCHANGE_HOLIDAY_DATA_SOURCES.md`](docs/EXCHANGE_HOLIDAY_DATA_SOURCES.md)       | Survey of exchange-holiday data sources + the chosen Apptastic self-hosted approach.       |
 | [`docs/HOLIDAY_MANAGEMENT_IMPLEMENTATION.md`](docs/HOLIDAY_MANAGEMENT_IMPLEMENTATION.md) | DB-backed holiday system with three-tier fallback; FamilyFund + DSTrader components.    |
