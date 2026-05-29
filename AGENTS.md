@@ -182,12 +182,9 @@ portfolios/                ← tracked sample/redacted portfolio JSONs; do NOT a
 
 ## docs/ index (memory bank)
 
-The `docs/` tree is this repo's memory bank. As of the initial scaffold, only
-[`docs/SETUP.md`](docs/SETUP.md), [`docs/SECRETS.md`](docs/SECRETS.md), and the
-topical operational docs below exist. The other arc42/C4-style docs
-(ARCHITECTURE, DATABASE, OPERATIONS, DEVELOPMENT, SECURITY, DOMAIN_GLOSSARY,
-INTEGRATIONS, DECISIONS, subsystems) are stubbed by separate sibling tickets
-and will be added as `docs/<NAME>.md` files.
+The `docs/` tree is this repo's memory bank. The per-subsystem deep-dives
+(`docs/SUBSYSTEM_*.md` — trading engine, holiday sync) are still stubbed by
+separate sibling tickets; everything else listed below is landed.
 
 | Doc                                                                                    | Summary                                                                                   |
 | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -195,6 +192,7 @@ and will be added as `docs/<NAME>.md` files.
 | [`docs/SETUP.md`](docs/SETUP.md)                                                       | From-zero Mac setup: JDK 21, Maven, TWS API local install, property files, build/test/run. |
 | [`docs/SECURITY.md`](docs/SECURITY.md)                                                 | Consolidated security topic: secret surface, STRIDE + OWASP mapping, layered controls, logging hygiene. |
 | [`docs/SECRETS.md`](docs/SECRETS.md)                                                   | Thin pointer to `docs/SECURITY.md`; per-field quick-reference for `mail.properties` + `FF_API_TOKEN`.   |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md)                                               | ADR index (Nygard format) — *why* the load-bearing choices are what they are. Files in [`docs/adr/`](docs/adr/). |
 | [`docs/COVERAGE_PLAN.md`](docs/COVERAGE_PLAN.md)                                       | Class-by-class plan to lift test coverage to 70% line.                                     |
 | [`docs/EXCHANGE_HOLIDAY_DATA_SOURCES.md`](docs/EXCHANGE_HOLIDAY_DATA_SOURCES.md)       | Survey of exchange-holiday data sources + the chosen Apptastic self-hosted approach.       |
 | [`docs/HOLIDAY_MANAGEMENT_IMPLEMENTATION.md`](docs/HOLIDAY_MANAGEMENT_IMPLEMENTATION.md) | DB-backed holiday system with three-tier fallback; FamilyFund + DSTrader components.    |
