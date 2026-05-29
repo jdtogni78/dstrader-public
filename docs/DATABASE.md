@@ -22,7 +22,7 @@ This doc is the reference for *which tables dstrader's HTTP traffic touches*, th
 
 dstrader holds none of these credentials — it only knows the FamilyFund HTTP base URL (`familyfund.properties`, `*_url` entries).
 
-> The sibling-repo link `../../FamilyFund/...` is correct when this repo is checked out next to `FamilyFund` in `~/dev/` but resolves *outside* the main checkout when reading from a worktree (`~/dev/dstrader-worktrees/<slug>/`). Treat sibling links as best-effort; the absolute reference is always `/Users/claudio1/dev/FamilyFund`.
+> The sibling-repo link `../../FamilyFund/...` is correct when this repo is checked out next to `FamilyFund` in `~/dev/` but resolves *outside* the main checkout when reading from a worktree (`~/dev/dstrader-worktrees/<slug>/`). Treat sibling links as best-effort; the absolute reference is always `~/dev/FamilyFund`.
 
 ---
 
