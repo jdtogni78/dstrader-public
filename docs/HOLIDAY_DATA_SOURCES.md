@@ -16,7 +16,7 @@ Trading Calendar API (Docker) → FamilyFund DB → DSTrader Local Cache
 - ✅ All 22 unit tests passing
 - ✅ End-to-end integration verified
 
-**See**: [TRADING_CALENDAR_SETUP.md](./TRADING_CALENDAR_SETUP.md) for complete setup guide
+**See**: [TRADING_CALENDAR.md](./TRADING_CALENDAR.md) for complete setup guide
 
 ---
 

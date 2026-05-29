@@ -6,7 +6,7 @@ Thanks for your interest. DSTrader is a working trading bot run by its author â€
 
 For anything beyond a typo or dependency bump, **open an issue first** to discuss the change. Work is tracked on the [Trading & Fund GitHub Project](https://github.com/users/jdtogni78/projects/1) shared with `dstrader-aws`, `dstrader_python`, `DSTraderAnalysis`, and `FamilyFund`.
 
-Read [`CLAUDE.md`](CLAUDE.md) for the architecture overview, package layout, and IB account conventions.
+Read [`AGENTS.md`](AGENTS.md) for the architecture overview, package layout, and IB account conventions.
 
 ## Build & test
 
@@ -37,7 +37,7 @@ PRs must pass `standalone/`. Paper/live results should be reported in the PR bod
 
 - One logical change per PR. Link the tracking issue.
 - Use the PR template â€” at minimum: summary, tracker link, test plan, risk.
-- Don't add comments that just describe what well-named code already says. See [`CLAUDE.md`](CLAUDE.md).
+- Don't add comments that just describe what well-named code already says. See [`AGENTS.md`](AGENTS.md).
 - Don't introduce new top-level dependencies without raising it first.
 
 ## Reporting bugs

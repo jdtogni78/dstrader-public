@@ -12,7 +12,7 @@ In production it is containerized and orchestrated via `dstrader-docker`; for lo
 - **LinearRegression** — momentum overlay using rolling-window linear regression
 - **EasyQuitter** — exit-on-drawdown variant
 
-See [`portfolio.orders`](src/main/java/com/dotstar/dstrader/portfolio/orders) and the architecture overview in [`CLAUDE.md`](CLAUDE.md).
+See [`portfolio.orders`](src/main/java/com/dotstar/dstrader/portfolio/orders) and the architecture overview in [`AGENTS.md`](AGENTS.md).
 
 ## Quick start
 
