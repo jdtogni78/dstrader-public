@@ -209,7 +209,7 @@ Notes on the flow:
   runtimes. Secrets are materialized from a SOPS+age bundle at container
   start (see [`SECRETS.md`](SECRETS.md)); the Java app itself reads plain
   files / env vars.
-- **AWS glue.** `jdtogni78/dstrader-aws` deploys the docker stack; out of
+- **AWS glue.** `jdtogni78/dstrader-docker` deploys the docker stack; out of
   scope for this doc.
 
 ## 6. Cross-cutting concerns

@@ -55,9 +55,8 @@ Same pattern for `FF_API_TOKEN`: the prod runtime injects it as an env var from 
 
 For details on rotating prod credentials and the SOPS+age pipeline, see:
 
-- `jdtogni78/dstrader-docker` — public, containerized runtime + decrypt pipeline
+- `jdtogni78/dstrader-docker` — **private**, containerized runtime + decrypt pipeline + AWS deploy + prod SOPS cutover tickets
 - `jdtogni78/dstrader-secrets` — **private**, deploy runbook + non-ciphertext operational notes
-- `jdtogni78/dstrader-aws` — **private**, AWS deploy + prod SOPS cutover tickets (#10, #11)
 
 ---
 

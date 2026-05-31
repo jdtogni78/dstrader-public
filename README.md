@@ -43,9 +43,8 @@ Tests are split by execution context: `standalone/` (no IB connection — runs e
 
 ## Related repos
 
-- **`dstrader-docker`** — containerized prod runtime (DSTrader + TWS + FamilyFund + MariaDB)
+- **`dstrader-docker`** — containerized prod runtime (DSTrader + TWS + FamilyFund + MariaDB) + AWS deploy glue
 - **`FamilyFund`** — web app companion (member portal + investment ledger)
-- **`dstrader-aws`** — AWS deployment glue
 
 ## Security
 

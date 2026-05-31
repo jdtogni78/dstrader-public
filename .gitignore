@@ -46,3 +46,6 @@ id_ed25519
 *.sql.gz
 # built artefacts — should live in target/ only
 *.jar
+
+# IDE workspace state — not portable across collaborators
+.idea/

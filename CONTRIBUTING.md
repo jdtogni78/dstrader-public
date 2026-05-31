@@ -4,7 +4,7 @@ Thanks for your interest. DSTrader is a working trading bot run by its author â€
 
 ## Before you start
 
-For anything beyond a typo or dependency bump, **open an issue first** to discuss the change. Work is tracked on the [Trading & Fund GitHub Project](https://github.com/users/jdtogni78/projects/1) shared with `dstrader-aws`, `dstrader_python`, `DSTraderAnalysis`, and `FamilyFund`.
+For anything beyond a typo or dependency bump, **open an issue first** to discuss the change. Work is tracked on the [Trading & Fund GitHub Project](https://github.com/users/jdtogni78/projects/1) shared with `dstrader-docker`, `dstrader_python`, `DSTraderAnalysis`, and `FamilyFund`.
 
 Read [`CLAUDE.md`](CLAUDE.md) for the architecture overview, package layout, and IB account conventions.
 

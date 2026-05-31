@@ -331,7 +331,7 @@ encrypted material is the deploy repo, not this one — see `SECRETS.md`.
   listening port. The scheduler drives it.
 - **No message broker.** No Kafka / Redis / SQS / RabbitMQ on the classpath.
 - **No cloud SDKs in this repo.** AWS interactions (if any) belong to
-  `dstrader-aws`.
+  `dstrader-docker`.
 
 ### Cross-references
 

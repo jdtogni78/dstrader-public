@@ -256,7 +256,7 @@ bin/install-git-hooks.sh   # idempotent; sets core.hooksPath -> .githooks
   paths changed), risk + rollback.
 - **Tracking** — work is tracked on the **Trading & Fund** GitHub Project board
   (user-level project [#1](https://github.com/users/jdtogni78/projects/1)),
-  shared with `dstrader-aws`, `dstrader_python`, `DSTraderAnalysis`, and
+  shared with `dstrader-docker`, `dstrader_python`, `DSTraderAnalysis`, and
   `FamilyFund`. CLI requires `gh auth refresh -s project` for the project scope.
 - **Issue templates** — bug report + feature request live in
   `.github/ISSUE_TEMPLATE/`.

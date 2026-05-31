@@ -62,7 +62,7 @@ flowchart LR
   dstrader -->|127.0.0.1:port| tws[IB TWS / Gateway<br/>holds broker login]
 ```
 
-The diagram reflects the current container-on-host runtime; it will need an update after the `dstrader-aws` prod cutover lands.
+The diagram reflects the current container-on-host runtime; it will need an update after the `dstrader-docker` prod cutover lands.
 
 ## Threat model (STRIDE)
 
@@ -131,9 +131,8 @@ Account IDs (`U0000003`, etc.) and holdings **are** present in logs by design �
 
 For details on the SOPS+age pipeline, key custody, and rotation runbooks:
 
-- `jdtogni78/dstrader-docker` — public, containerized runtime + decrypt pipeline
+- `jdtogni78/dstrader-docker` — **private**, containerized runtime + AWS deploy + prod SOPS cutover; future `dstrader-docker-public` will mirror the sanitized subset
 - `jdtogni78/dstrader-secrets` — **private**, deploy runbook + non-ciphertext operational notes
-- `jdtogni78/dstrader-aws` — **private**, AWS deploy + prod SOPS cutover
 
 ## Out of scope
 

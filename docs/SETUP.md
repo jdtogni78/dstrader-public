@@ -2,7 +2,7 @@
 
 Java/Maven trading bot that connects to Interactive Brokers TWS. This doc covers a from-zero Mac setup.
 
-Related repos: [FamilyFund](../../FamilyFund), [dstrader-aws](../../dstrader-aws), [fin-export](../../fin-export).
+Related repos: [FamilyFund](../../FamilyFund), [dstrader-docker](../../dstrader-docker), [fin-export](../../fin-export).
 
 ---
 
@@ -157,6 +157,6 @@ Dry-run / safety env vars:
 
 ## Related
 
-- Deploy to prod server: see [dstrader-aws/docs/SETUP.md](../../dstrader-aws/docs/SETUP.md)
+- Deploy to prod server: see [dstrader-docker/docs/SETUP.md](../../dstrader-docker/docs/SETUP.md)
 - Position sync from banks → FamilyFund: see [fin-export/docs/SETUP.md](../../fin-export/docs/SETUP.md)
 - FamilyFund webapp: see [FamilyFund/docs/SETUP.md](../../FamilyFund/docs/SETUP.md)
