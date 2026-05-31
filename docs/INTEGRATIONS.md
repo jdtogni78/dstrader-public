@@ -114,8 +114,8 @@ patient-connect loop won't log you in.
 
 | Account ID | Name | Strategy |
 |---|---|---|
-| U0000003 | Dani Growth 1 | SimpleRebalance |
-| U0000004 | Dani Growth 2 | LinearRegression |
+| U0000003 | Growth 1 | SimpleRebalance |
+| U0000004 | Growth 2 | LinearRegression |
 | U0000005 | FamilyFund1 | SimpleRebalance |
 
 (Same table as `../AGENTS.md` "IB accounts in use". Live account IDs are

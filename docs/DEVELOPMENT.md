@@ -23,7 +23,7 @@ Required toolchain — versions are load-bearing, do not bump without testing.
 
 Optional:
 
-- **IntelliJ IDEA** — `.idea/` and `DSTrader.iml` are committed; module is a plain Maven project
+- **IntelliJ IDEA** — `DSTrader.iml` is committed (Maven module descriptor); `.idea/` is gitignored, so IntelliJ creates a fresh one on first import
 - **Docker Desktop** — only needed if you rely on gitleaks via Docker or run the `dstrader-docker` containers
 
 ### One-time per clone
@@ -184,15 +184,18 @@ account.** Note this in the PR test plan when you change order-execution code.
 
 ## 5. IDE setup
 
-IntelliJ project files are committed (`.idea/`, `DSTrader.iml`, the multi-repo
-workspace `dstrader.code-workspace`). Open the repo root as a Maven project;
-no extra import wizardry needed.
+The `DSTrader.iml` module descriptor is committed (so IntelliJ picks up the
+Maven module on first open), but `.idea/` itself is gitignored — IntelliJ
+generates a fresh per-user `.idea/` when you import the repo. The multi-repo
+VS Code workspace `dstrader.code-workspace` is also committed. Open the repo
+root as a Maven project; no extra import wizardry needed.
 
 Watch-outs:
 
-- **JDK** — `.idea/misc.xml` may show `openjdk-23` as the project SDK. Override
-  to JDK 21 (Project Structure → Project SDK) or the Lombok crash bites at
-  rebuild time. CLI builds always use `JAVA_HOME`, so they're unaffected.
+- **JDK** — IntelliJ may default to your latest installed JDK (e.g.
+  `openjdk-23`) on first import. Set the project SDK to JDK 21
+  (Project Structure → Project SDK) or the Lombok crash bites at rebuild
+  time. CLI builds always use `JAVA_HOME`, so they're unaffected.
 - **Lombok plugin** — install the JetBrains Lombok plugin and enable annotation
   processing or every `@Getter` field will resolve as red.
 - **TWS API library** — IntelliJ resolves it from `~/.m2`. If you reinstall the
@@ -215,9 +218,9 @@ siblings (`dstrader_python`, `DSTraderAnalysis`, `FamilyFund`, `dstrader-docker`
 There is **no enforced formatter or linter** in `pom.xml`. Conventions are
 upheld by review and a few automated guards:
 
-- **Java style** — IntelliJ's `Default` code style, declared by
-  `.idea/codeStyles/codeStyleConfig.xml`. No checkstyle / spotless /
-  google-java-format.
+- **Java style** — IntelliJ's `Default` code style (no project-level style
+  config is committed, since `.idea/` is gitignored). No checkstyle /
+  spotless / google-java-format.
 - **Lombok** — preferred over hand-written getters/setters/builders. `@SneakyThrows`
   is used in entry-point code paths where checked exceptions are noise.
 - **Comments** — don't add comments that just describe what well-named code

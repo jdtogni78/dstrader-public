@@ -132,8 +132,8 @@ portfolios/                ← tracked sample/redacted portfolio JSONs; do NOT a
 
 | Account ID | Name          | Strategy         |
 | ---------- | ------------- | ---------------- |
-| U0000003   | Dani Growth 1 | SimpleRebalance  |
-| U0000004   | Dani Growth 2 | LinearRegression |
+| U0000003   | Growth 1      | SimpleRebalance  |
+| U0000004   | Growth 2      | LinearRegression |
 | U0000005   | FamilyFund1   | SimpleRebalance  |
 
 ## Code style
