@@ -59,11 +59,9 @@ from `AGENTS.md` and from each topical doc to its neighbors stay stable.
 | [`MANUAL_INTEGRATION_TEST.md`](MANUAL_INTEGRATION_TEST.md)       | End-to-end manual test of the holiday sync path.                                         |
 | [`TEST_COVERAGE_HOLIDAY_SYNC.md`](TEST_COVERAGE_HOLIDAY_SYNC.md) | Test inventory for the holiday-sync subsystem (Java + PHP/Laravel sides).                |
 | [`Investments.md`](Investments.md)                               | Long-form Family Fund investment thesis / philosophy (background, not architectural).    |
-| [`ISSUES_20260102.md`](ISSUES_20260102.md)                       | Snapshot of issues discovered in the 2026-01-02 daily-run log (dated triage notes).      |
 
-> The dated notes (`ISSUES_20260102.md`) and the coverage tracker
-> (`COVERAGE_PLAN.md`) are kept as historical/operational artifacts. Don't
-> retro-edit them; capture follow-ups in new ADRs or issues instead.
+> The coverage tracker (`COVERAGE_PLAN.md`) is kept as a historical/operational
+> artifact. Don't retro-edit it; capture follow-ups in new ADRs or issues instead.
 
 ## How agents should use this
 

@@ -200,7 +200,6 @@ separate sibling tickets; everything else listed below is landed.
 | [`docs/MANUAL_INTEGRATION_TEST.md`](docs/MANUAL_INTEGRATION_TEST.md)                   | End-to-end manual test of the holiday sync path (FamilyFund → DSTrader).                   |
 | [`docs/TEST_COVERAGE_HOLIDAY_SYNC.md`](docs/TEST_COVERAGE_HOLIDAY_SYNC.md)             | Test inventory for the holiday-sync subsystem (Java + PHP/Laravel sides).                  |
 | [`docs/Investments.md`](docs/Investments.md)                                           | Long-form Family Fund investment thesis / philosophy (background).                         |
-| [`docs/ISSUES_20260102.md`](docs/ISSUES_20260102.md)                                   | Snapshot of issues discovered in the 2026-01-02 daily-run log (dated triage notes).        |
 
 Repo-root docs that intentionally stay at the top level (GitHub-convention files):
 
