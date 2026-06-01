@@ -12,13 +12,6 @@ Related repos: [FamilyFund](../../FamilyFund), [dstrader-docker](../../dstrader-
 # Homebrew
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 
-# Claude desktop app
-brew install --cask claude
-
-# Claude Code CLI
-brew install --cask claude-code   # or: npm i -g @anthropic-ai/claude-code
-claude /login                     # sign in with claude.ai account
-
 # GitHub CLI + auth
 brew install gh
 gh auth login                     # GitHub.com → HTTPS → login with browser
@@ -135,15 +128,7 @@ Dry-run / safety env vars:
 | `DSTRADER_DONT_VALIDATE_TRADING_HOURS` | Allow running outside market hours |
 | `DSTRADER_DONT_UPDATE_ACCOUNT_AFTER_RUN` | Skip post-run account update |
 
-## 9. IB accounts in use
-
-| Account ID | Name | Strategy |
-|---|---|---|
-| U0000003 | Growth 1 | SimpleRebalance |
-| U0000004 | Growth 2 | LinearRegression |
-| U0000005  | FamilyFund1 | SimpleRebalance |
-
-## 10. Credentials checklist (what you need before running)
+## 9. Credentials checklist (what you need before running)
 
 - [ ] IB account login (TWS GUI login)
 - [ ] IB data subscriptions enabled (Network B + Snapshot bundle)

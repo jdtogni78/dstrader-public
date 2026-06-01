@@ -110,18 +110,6 @@ Clients*, trust `127.0.0.1`, set the Socket Port to match the runtime arg.
 TWS / IB Gateway must be logged in *before* DSTrader is invoked — the
 patient-connect loop won't log you in.
 
-### IB accounts in use
-
-| Account ID | Name | Strategy |
-|---|---|---|
-| U0000003 | Growth 1 | SimpleRebalance |
-| U0000004 | Growth 2 | LinearRegression |
-| U0000005 | FamilyFund1 | SimpleRebalance |
-
-(Same table as `../AGENTS.md` "IB accounts in use". Live account IDs are
-*not* committed in `portfolios/*.json` — see "Things to avoid" in
-`AGENTS.md`.)
-
 ---
 
 ## 2. FamilyFund web API (portfolios, prices, positions, gaps, holidays)
@@ -289,7 +277,6 @@ The log line tells you which tier hit:
 FamilyFund's `/api/exchange_holidays/...` itself proxies the self-hosted
 **Apptastic Trading Calendar** at `http://trading-calendar:8080`
 (`ARCHITECTURE.md` §1). Deep-dive: [`EXCHANGE_HOLIDAY_DATA_SOURCES.md`](EXCHANGE_HOLIDAY_DATA_SOURCES.md),
-[`HOLIDAY_MANAGEMENT_IMPLEMENTATION.md`](HOLIDAY_MANAGEMENT_IMPLEMENTATION.md),
 [`TRADING_CALENDAR_SETUP.md`](TRADING_CALENDAR_SETUP.md).
 
 ### Known drift
@@ -341,5 +328,3 @@ encrypted material is the deploy repo, not this one — see `SECRETS.md`.
   integrations breaks mid-run.
 - [`SECRETS.md`](SECRETS.md) — `mail.properties` and `FF_API_TOKEN` rotation.
 - [`DATABASE.md`](DATABASE.md) §2 — endpoint → MariaDB table mapping.
-- [`HOLIDAY_MANAGEMENT_IMPLEMENTATION.md`](HOLIDAY_MANAGEMENT_IMPLEMENTATION.md)
-  — full holiday-sync deep dive (Java + PHP/Laravel sides).

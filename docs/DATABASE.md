@@ -14,15 +14,13 @@ This doc is the reference for *which tables dstrader's HTTP traffic touches*, th
 ## 1. Engine
 
 - **MariaDB**, InnoDB tables, mostly `utf8mb4 / utf8mb4_unicode_ci` (a few backup tables in the DDL snapshot use `utf8mb4_uca1400_ai_ci`). Shared with FamilyFund.
-- **Version pin:** `mariadb:lts` (Docker official image, "Long-Term Support"), per [`FamilyFund/app1/docker-compose.yml`](../../FamilyFund/app1/docker-compose.yml) service `mariadb`. dstrader does not pin its own DB version — whatever LTS the FamilyFund stack is running on is what dstrader sees through the API. TODO(verify): note the resolved major.minor (e.g. `11.4.x`) once FamilyFund's `DATABASE.md` lands; resolve at runtime with `docker exec ffacl-mariadb-1 mariadb --version`.
+- **Version pin:** `mariadb:lts` (Docker official image, "Long-Term Support"), per [`FamilyFund/app1/docker-compose.yml`](../../FamilyFund/app1/docker-compose.yml) service `mariadb`. dstrader does not pin its own DB version — whatever LTS the FamilyFund stack is running on is what dstrader sees through the API.
 - **DBs in use** (per `FamilyFund/CLAUDE.md`):
-  - `familyfund_dev` — local dev (compose `mariadb` service, creds `famfun_dev / 1234`).
-  - `familyfund_prod` — production on `<PROD_HOST>`, deployed via `dstrader-docker`.
+  - `familyfund_dev` — local dev (compose `mariadb` service).
+  - `familyfund_prod` — production, deployed via `dstrader-docker`.
   - `familyfund_test0..test9` — isolated per-slot test DBs leased via `~/.familyfund-pool/testpool.sh`.
 
 dstrader holds none of these credentials — it only knows the FamilyFund HTTP base URL (`familyfund.properties`, `*_url` entries).
-
-> The sibling-repo link `../../FamilyFund/...` is correct when this repo is checked out next to `FamilyFund` in `~/dev/` but resolves *outside* the main checkout when reading from a worktree (`~/dev/dstrader-worktrees/<slug>/`). Treat sibling links as best-effort; the absolute reference is always `~/dev/FamilyFund`.
 
 ---
 
@@ -42,7 +40,7 @@ Auth: requests *include* a Sanctum bearer header **only when a token is configur
 
 Error handling differs by direction:
 - **Writes** (`sendPost`): non-2xx throws `IOException` so a silent DB miss surfaces as a failed daily run ([`HTTPUtils.java:78-81`](../src/main/java/com/dotstar/dstrader/portfolio/utils/HTTPUtils.java)).
-- **Reads** (`sendGet` / `sendGetJson`): the response body is JSON-deserialized **without** a status-code check. A 401/500 surfaces only as a downstream parse failure or empty-object behavior. TODO(verify): if this matters for the gaps backfill, audit those callsites.
+- **Reads** (`sendGet` / `sendGetJson`): the response body is JSON-deserialized **without** a status-code check. A 401/500 surfaces only as a downstream parse failure or empty-object behavior.
 
 ```mermaid
 flowchart LR
@@ -80,14 +78,10 @@ The endpoints above touch the following tables (read R / write W):
 
 ### Scope note: orders, fills, calendars
 
-Issue #25's scope bullet lists "positions, orders, fills, holidays, calendars." In the current code:
-
 - **Positions** are in `portfolio_assets` (above) — dstrader writes them nightly.
 - **Holidays** are in `exchange_holidays` (above) — dstrader reads them.
 - **Orders and fills** have **no FamilyFund table**. dstrader places orders directly through the IB Socket API ([`IBOrderExecutor.java`](../src/main/java/com/dotstar/dstrader/portfolio/orders/IBOrderExecutor.java)); IB is the system of record for orders and fills. Only the resulting *positions* round-trip back to MariaDB.
-- **Calendars** has no dedicated table. Trading-day logic is built from `exchange_holidays` plus the NYSE generator fallback. Read the ticket's "calendars" as "exchange-holiday data + local-fallback layer."
-
-TODO(scope-clarify): if a future audit ledger of executed IB orders gets persisted into FF (e.g. `executed_orders`), extend the table above and the diagram.
+- **Calendars** has no dedicated table. Trading-day logic is built from `exchange_holidays` plus the NYSE generator fallback.
 
 `exchange_holiday_sync_log` and `holidays_sync_logs` exist in the DDL but are FF-internal audit tables; dstrader does not touch them.
 
@@ -133,43 +127,33 @@ dstrader itself ships **no migrations**; its `bin/` directory contains only repo
 
 ## 5. Backup / restore (cross-link)
 
-> Canonical authority: TODO once `docs/OPERATIONS.md` lands (sibling ticket #26). Until then the current source is the **Database Backup** section of [`FamilyFund/CLAUDE.md`](../../FamilyFund/CLAUDE.md) (and the more detailed runbooks under `FamilyFund/docs/runbooks/`).
+Canonical authority: the **Database Backup** section of [`FamilyFund/CLAUDE.md`](../../FamilyFund/CLAUDE.md) (and the more detailed runbooks under `FamilyFund/docs/runbooks/`).
 
 Summary so this doc is self-contained for emergencies:
 
 - **DDL dump** — from `FamilyFund/app1/family-fund-app/generators/`:
   ```bash
-  ./dump_ddl.sh dev --host=127.0.0.1 --port=3306 --user=famfun_dev -p1234
+  ./dump_ddl.sh dev --host=127.0.0.1 --port=3306 --user=<dev-user>
   # writes database/familyfund_ddl_YYYYMMDD.sql
   ```
 - **Data dump** — same dir:
   ```bash
-  ./dump_data.sh dev --host=127.0.0.1 --port=3306 --user=famfun_dev -p1234
+  ./dump_data.sh dev --host=127.0.0.1 --port=3306 --user=<dev-user>
   # writes database/dev/familyfund_dev_data_YYYYMMDD.sql
   ```
 - **Prod → dev refresh + anonymize:**
   ```bash
-  mysql -h 127.0.0.1 -u famfun_dev -p1234 familyfund_dev \
+  mysql -h 127.0.0.1 -u <dev-user> familyfund_dev \
     < FamilyFund/database/prod/familyfund_prod_data_*.sql
   FamilyFund/app1/family-fund-app/bin/prod-to-dev.sh
   ```
   The wrapper runs `FamilyFund/database/prod_to_dev.sql` for anonymization, then `migrate --force`, then re-seeds permissions and QA users. Skipping it leaves credit-line tables un-migrated and Spatie perms empty.
-- **Off-host backups:** prod dumps + the legacy GPG bundle live on `melnick` at `~/familyfund_db_backups/`; pull with `scp -O` (Synology drops SFTP).
 
-From dstrader's side there is **nothing in MariaDB to back up directly** — dstrader holds no DB state. The repo's stateful runtime artifacts (logs, optional working-directory `exchange_holidays.json`, `AssetReportRun` output files) are covered by `OPERATIONS.md` (or the existing `MANUAL_INTEGRATION_TEST.md` / `EXCHANGE_HOLIDAY_DATA_SOURCES.md` notes until that doc exists).
-
----
-
-## 6. Drift watch (3-month risk)
-
-- `exchange_holidays` schema is the newest of the dstrader-relevant tables (2026-01). If FF reshapes its JSON response shape, `HolidayAPIClient.parseResponse` will **throw** (it reads required keys `holidays.<date>.name`) rather than degrade silently — break loud, debug fast, but the daily run halts.
-- The `tws_query_id` / `tws_token` columns on `trade_portfolios` (added 2025-01-17) are sourced from IB. If IB's TWS-Query feature is reworked, verify FF still surfaces these in `/api/trade_portfolios`.
-- The bitemporal `(start_dt, end_dt)` invariant on `asset_prices` is enforced server-side via `BulkStoreTrait`. Any new bulk-write path added on the dstrader side must continue to delegate close-then-insert to FF.
-- Doc references to specific files like `FamilyFund/database/familyfund_ddl_20260419.sql` will drift as new dumps are generated. The durable reference is the migrations directory; treat DDL dumps as snapshots only.
+From dstrader's side there is **nothing in MariaDB to back up directly** — dstrader holds no DB state. The repo's stateful runtime artifacts (logs, optional working-directory `exchange_holidays.json`, `AssetReportRun` output files) are covered by `OPERATIONS.md`.
 
 ---
 
-## 7. References
+## 6. References
 
 - Source (this repo):
   - `pom.xml`, `familyfund.properties` (template).
@@ -184,4 +168,4 @@ From dstrader's side there is **nothing in MariaDB to back up directly** — dst
   - `FamilyFund/app1/family-fund-app/app/Http/Controllers/Traits/BulkStoreTrait.php` — bitemporal close-then-insert.
   - `FamilyFund/app1/family-fund-app/app/Http/Controllers/APIv1/{AssetPrice,PortfolioAsset,TradePortfolio}APIControllerExt.php` — the endpoints dstrader hits.
   - `FamilyFund/CLAUDE.md` — backup/restore, testpool slots, deploy entry points.
-- Sibling memory-bank docs (TODO — separate tickets; do not assume they exist yet): `docs/ARCHITECTURE.md` (#24), `docs/OPERATIONS.md` (#26), `docs/INTEGRATIONS.md` (#30), `docs/SECURITY.md` (#28) for `FF_API_TOKEN` handling.
+- Sibling memory-bank docs: `docs/OPERATIONS.md`, `docs/INTEGRATIONS.md`, `docs/SECURITY.md` (for `FF_API_TOKEN` handling).

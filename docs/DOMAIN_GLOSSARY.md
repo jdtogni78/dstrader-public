@@ -213,6 +213,6 @@ graph LR
 - `docs/SECRETS.md` — secrets handling
 - `CLAUDE.md` — architecture overview and IB account table
 - `Investments.md` — investment thesis behind the default leveraged-ETF allocations
-- `EXCHANGE_HOLIDAY_DATA_SOURCES.md`, `HOLIDAY_MANAGEMENT_IMPLEMENTATION.md`, `TRADING_CALENDAR_SETUP.md` — calendar subsystem deep-dives
+- `EXCHANGE_HOLIDAY_DATA_SOURCES.md`, `TRADING_CALENDAR_SETUP.md` — calendar subsystem deep-dives
 - FamilyFund repo `Transactions.md` — the fund-share / beneficiary-account model
 - Industry references: [Investopedia](https://www.investopedia.com/), NYSE [hours & calendars](https://www.nyse.com/markets/hours-calendars), [IB API docs](https://interactivebrokers.github.io/tws-api/)

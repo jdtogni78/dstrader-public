@@ -2,16 +2,6 @@
 
 How to run DSTrader, where its output goes, and what to do when it breaks.
 
-**Service owner:** repo owner (`jdtogni78`). No formal on-call rotation —
-failures surface via the post-run email and the trading account itself.
-**Severity model (informal):**
-
-| Severity | What it looks like | Action window |
-|---|---|---|
-| SEV-1 | Orders placed against the wrong account, or runaway re-submission | Stop the next scheduled run, reconcile in TWS immediately |
-| SEV-2 | Run aborted before placing planned orders (IB disconnect, holiday-sync miss, account-fetch failure) | Recover before the next slot in the same trading day |
-| SEV-3 | Notification email failed; the run itself completed cleanly | Fix before next day |
-
 Production runtime is containerized via **`dstrader-docker`** — this doc
 covers the Java app itself plus the failure modes you'll hit either there
 or in a local run.
@@ -298,8 +288,7 @@ DSTRADER_DONT_VALIDATE_TRADING_HOURS=1 \
 current). Confirm the date in question is correctly classified by
 running `RefreshHolidays` and `grep`-ing the resulting JSON.
 
-More detail: [`HOLIDAY_MANAGEMENT_IMPLEMENTATION.md`](../HOLIDAY_MANAGEMENT_IMPLEMENTATION.md),
-[`TRADING_CALENDAR_SETUP.md`](../TRADING_CALENDAR_SETUP.md).
+More detail: [`TRADING_CALENDAR_SETUP.md`](../TRADING_CALENDAR_SETUP.md).
 
 ### 4.3 Notification email fails to send
 
@@ -393,7 +382,6 @@ Run after each scheduled slot completes:
 
 - [`SETUP.md`](SETUP.md) — local setup (JDK, TWS, properties files).
 - [`SECRETS.md`](SECRETS.md) — what credentials exist and how to rotate.
-- [`../CLAUDE.md`](../CLAUDE.md) — architecture overview + IB account list (until `AGENTS.md` lands via issue jdtogni78/dstrader#23).
-- [`../HOLIDAY_MANAGEMENT_IMPLEMENTATION.md`](../HOLIDAY_MANAGEMENT_IMPLEMENTATION.md), [`../TRADING_CALENDAR_SETUP.md`](../TRADING_CALENDAR_SETUP.md) — holiday-sync deep dive.
+- [`../AGENTS.md`](../AGENTS.md) — project overview, build/test/run commands.
+- [`../TRADING_CALENDAR_SETUP.md`](../TRADING_CALENDAR_SETUP.md) — holiday-sync deep dive.
 - [`../EXCHANGE_HOLIDAY_DATA_SOURCES.md`](../EXCHANGE_HOLIDAY_DATA_SOURCES.md) — upstream holiday-data options.
-- `dstrader-docker/CLAUDE.md` — container-level ops today; superseded by `dstrader-docker/docs/OPERATIONS.md` (issue jdtogni78/dstrader-docker#20) once written.

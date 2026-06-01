@@ -595,22 +595,6 @@ Effort: Integration time varies
 
 ---
 
-## Cost Projections (5-year)
-
-### Scenario: 1,000 syncs/month
-
-| Solution | Year 1 | Year 2-5 | 5-Year Total |
-|----------|--------|----------|--------------|
-| **Hardcoded** | $0 | $0 | $0 |
-| **Finnhub Free** | $0 | $0 | $0 |
-| **Finnhub Paid** | $960 | $960/yr | $4,800 |
-| **Self-hosted** | $120 | $120/yr | $600 |
-| **TradingHours** | $3,000+ | $3,000+/yr | $15,000+ |
-
-\* Assumes free tier limits not exceeded for Finnhub
-
----
-
 ## Final Recommendation Matrix
 
 ### For DSTrader/FamilyFund Project:
@@ -745,9 +729,3 @@ FINNHUB_API_KEY=your_api_key_here
 7. [pandas_market_calendars](https://github.com/rsheftel/pandas_market_calendars)
 8. [CalendarLabs NYSE Holidays](https://www.calendarlabs.com/nyse-market-holidays-2026/)
 
----
-
-**Document Version:** 1.0
-**Last Updated:** 2026-01-17
-**Author:** DSTrader Integration Team
-**Next Review:** When implementing production solution

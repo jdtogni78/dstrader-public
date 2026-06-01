@@ -306,53 +306,6 @@ curl -X POST http://localhost:3000/api/schedule_jobs \
 
 ---
 
-## Step 5: Production Deployment
-
-### 5.1 Update Docker Compose on Production Server
-
-On your production server (`<prod-host>`), ensure the trading-calendar service is added to `docker-compose.yml`:
-
-```bash
-# On production server
-cd /path/to/docker-compose
-vim docker-compose.yml
-
-# Add trading-calendar service (same as shown above)
-
-# Restart services
-docker compose up -d trading-calendar
-```
-
-### 5.2 Run Migrations on Production
-
-```bash
-# On production server
-docker exec familyfund php artisan migrate --force
-docker exec familyfund php artisan db:seed --class=HolidaySyncScheduleSeeder
-```
-
-### 5.3 Initial Data Sync
-
-```bash
-# Sync current year and next year
-docker exec familyfund php artisan holidays:sync NYSE 2026
-docker exec familyfund php artisan holidays:sync NYSE 2027
-```
-
-### 5.4 Add to Cron (Optional)
-
-If you want a backup to Laravel's scheduler:
-
-```bash
-# On production server
-crontab -e
-
-# Add this line to run daily at 2am
-0 2 * * * docker exec familyfund php artisan schedule_jobs:run >> /var/log/familyfund-scheduler.log 2>&1
-```
-
----
-
 ## Troubleshooting
 
 ### Trading Calendar API Not Responding
@@ -439,10 +392,3 @@ curl -s http://localhost:8000/api/v1/markets | jq '.[] | {mic, name}'
 
 ---
 
-## Next Steps
-
-1. Monitor the scheduled job execution in production
-2. Add more exchanges as needed (NASDAQ, AMEX, etc.)
-3. Consider adding early close times to the data model
-4. Set up alerts for failed sync jobs
-5. Document holiday data updates process for operations team

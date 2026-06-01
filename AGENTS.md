@@ -128,14 +128,6 @@ portfolios/                ← tracked sample/redacted portfolio JSONs; do NOT a
                              or keep them on disk only)
 ```
 
-### IB accounts in use
-
-| Account ID | Name          | Strategy         |
-| ---------- | ------------- | ---------------- |
-| U0000003   | Growth 1      | SimpleRebalance  |
-| U0000004   | Growth 2      | LinearRegression |
-| U0000005   | FamilyFund1   | SimpleRebalance  |
-
 ## Code style
 
 - **Lombok-first.** `@Getter`/`@Setter`/`@Builder`/`@SneakyThrows` used pervasively;
@@ -182,9 +174,7 @@ portfolios/                ← tracked sample/redacted portfolio JSONs; do NOT a
 
 ## docs/ index (memory bank)
 
-The `docs/` tree is this repo's memory bank. The per-subsystem deep-dives
-(`docs/SUBSYSTEM_*.md` — trading engine, holiday sync) are still stubbed by
-separate sibling tickets; everything else listed below is landed.
+The `docs/` tree is this repo's memory bank.
 
 | Doc                                                                                    | Summary                                                                                   |
 | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -193,12 +183,8 @@ separate sibling tickets; everything else listed below is landed.
 | [`docs/SECURITY.md`](docs/SECURITY.md)                                                 | Consolidated security topic: secret surface, STRIDE + OWASP mapping, layered controls, logging hygiene. |
 | [`docs/SECRETS.md`](docs/SECRETS.md)                                                   | Thin pointer to `docs/SECURITY.md`; per-field quick-reference for `mail.properties` + `FF_API_TOKEN`.   |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md)                                               | ADR index (Nygard format) — *why* the load-bearing choices are what they are. Files in [`docs/adr/`](docs/adr/). |
-| [`docs/COVERAGE_PLAN.md`](docs/COVERAGE_PLAN.md)                                       | Class-by-class plan to lift test coverage to 70% line.                                     |
 | [`docs/EXCHANGE_HOLIDAY_DATA_SOURCES.md`](docs/EXCHANGE_HOLIDAY_DATA_SOURCES.md)       | Survey of exchange-holiday data sources + the chosen Apptastic self-hosted approach.       |
-| [`docs/HOLIDAY_MANAGEMENT_IMPLEMENTATION.md`](docs/HOLIDAY_MANAGEMENT_IMPLEMENTATION.md) | DB-backed holiday system with three-tier fallback; FamilyFund + DSTrader components.    |
 | [`docs/TRADING_CALENDAR_SETUP.md`](docs/TRADING_CALENDAR_SETUP.md)                     | How to stand up the self-hosted Trading Calendar API in Docker.                            |
-| [`docs/MANUAL_INTEGRATION_TEST.md`](docs/MANUAL_INTEGRATION_TEST.md)                   | End-to-end manual test of the holiday sync path (FamilyFund → DSTrader).                   |
-| [`docs/TEST_COVERAGE_HOLIDAY_SYNC.md`](docs/TEST_COVERAGE_HOLIDAY_SYNC.md)             | Test inventory for the holiday-sync subsystem (Java + PHP/Laravel sides).                  |
 | [`docs/Investments.md`](docs/Investments.md)                                           | Long-form Family Fund investment thesis / philosophy (background).                         |
 
 Repo-root docs that intentionally stay at the top level (GitHub-convention files):
@@ -212,13 +198,3 @@ Repo-root docs that intentionally stay at the top level (GitHub-convention files
 | [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md)     | PR template (memory-bank hygiene checkbox lives here).|
 | [`CLAUDE.md`](CLAUDE.md)                                                   | Thin pointer to this AGENTS.md.                       |
 
-## Project tracking
-
-Work for this repo is tracked on the **Trading & Fund** GitHub Project board —
-user-level project **#1**, shared with `dstrader-docker`, `dstrader_python`,
-`DSTraderAnalysis`, `FamilyFund`.
-
-- Board: <https://github.com/users/jdtogni78/projects/1>
-- Add: `gh issue create --repo jdtogni78/dstrader …` then
-  `gh project item-add 1 --owner jdtogni78 --url <ISSUE_URL>`.
-- Open in browser: `gh project view 1 --owner jdtogni78 --web`.

@@ -52,16 +52,9 @@ from `AGENTS.md` and from each topical doc to its neighbors stay stable.
 
 | Doc                                                              | One-liner                                                                                |
 | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| [`COVERAGE_PLAN.md`](COVERAGE_PLAN.md)                           | Class-by-class plan to lift line coverage to 70% — progress tracker (last update 2026-01-19). |
 | [`EXCHANGE_HOLIDAY_DATA_SOURCES.md`](EXCHANGE_HOLIDAY_DATA_SOURCES.md) | Survey of exchange-holiday data sources + chosen Apptastic self-hosted approach.        |
-| [`HOLIDAY_MANAGEMENT_IMPLEMENTATION.md`](HOLIDAY_MANAGEMENT_IMPLEMENTATION.md) | DB-backed holiday system with three-tier fallback (FamilyFund + DSTrader components). |
 | [`TRADING_CALENDAR_SETUP.md`](TRADING_CALENDAR_SETUP.md)         | Stand-up guide for the self-hosted Trading Calendar API in Docker.                       |
-| [`MANUAL_INTEGRATION_TEST.md`](MANUAL_INTEGRATION_TEST.md)       | End-to-end manual test of the holiday sync path.                                         |
-| [`TEST_COVERAGE_HOLIDAY_SYNC.md`](TEST_COVERAGE_HOLIDAY_SYNC.md) | Test inventory for the holiday-sync subsystem (Java + PHP/Laravel sides).                |
 | [`Investments.md`](Investments.md)                               | Long-form Family Fund investment thesis / philosophy (background, not architectural).    |
-
-> The coverage tracker (`COVERAGE_PLAN.md`) is kept as a historical/operational
-> artifact. Don't retro-edit it; capture follow-ups in new ADRs or issues instead.
 
 ## How agents should use this
 

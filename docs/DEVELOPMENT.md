@@ -138,16 +138,14 @@ phase. The agent arg is interpolated into Surefire's `argLine` — if you
 override `argLine` locally, **preserve `${jacoco.agent.argLine}`** or coverage
 data will be empty.
 
-Coverage targets and the per-class backlog live in
-[`../COVERAGE_PLAN.md`](../COVERAGE_PLAN.md): goal is 70%+ line coverage per
-class. `TestSmallClasses.java`, `TestExceptions.java`, and `TestJsonAdapters.java`
+Coverage target: 70%+ line coverage per class.
+`TestSmallClasses.java`, `TestExceptions.java`, and `TestJsonAdapters.java`
 are the pattern for cheap fill-in tests.
 
 ### Manual / integration
 
-End-to-end happy-path checks against a paper TWS instance are documented in
-[`../MANUAL_INTEGRATION_TEST.md`](../MANUAL_INTEGRATION_TEST.md). Holiday-sync
-specific coverage is in [`../TEST_COVERAGE_HOLIDAY_SYNC.md`](../TEST_COVERAGE_HOLIDAY_SYNC.md).
+End-to-end happy-path checks against a paper TWS instance are run
+out-of-band; CI runs the standalone tier only.
 
 ---
 
@@ -273,8 +271,4 @@ bin/install-git-hooks.sh   # idempotent; sets core.hooksPath -> .githooks
 - [`../CONTRIBUTING.md`](../CONTRIBUTING.md) — contributor expectations (this
   doc is the *how*; CONTRIBUTING is the *social contract*)
 - [`../SECURITY.md`](../SECURITY.md) — vulnerability reporting
-- [`../COVERAGE_PLAN.md`](../COVERAGE_PLAN.md) — per-class coverage backlog
-- [`../MANUAL_INTEGRATION_TEST.md`](../MANUAL_INTEGRATION_TEST.md) — paper-TWS
-  smoke test
-- [`../CLAUDE.md`](../CLAUDE.md) — architecture overview for AI agents (will
-  become a pointer to `AGENTS.md` once the scaffold ticket lands)
+- [`../CLAUDE.md`](../CLAUDE.md) — thin pointer to [`AGENTS.md`](../AGENTS.md), the entry point for AI agents.

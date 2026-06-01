@@ -102,8 +102,6 @@ process starts with fresh data.
 
 - [`docs/EXCHANGE_HOLIDAY_DATA_SOURCES.md`](../EXCHANGE_HOLIDAY_DATA_SOURCES.md)
   — the survey that chose Apptastic Trading Calendar as the upstream.
-- [`docs/HOLIDAY_MANAGEMENT_IMPLEMENTATION.md`](../HOLIDAY_MANAGEMENT_IMPLEMENTATION.md)
-  — Java + PHP/Laravel sides of the sync path.
 - [`docs/TRADING_CALENDAR_SETUP.md`](../TRADING_CALENDAR_SETUP.md) — how
   to stand the Apptastic service up.
 - [`docs/INTEGRATIONS.md`](../INTEGRATIONS.md) §4 — protocol-level view of

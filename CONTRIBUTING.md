@@ -42,19 +42,7 @@ PRs must pass `standalone/`. Paper/live results should be reported in the PR bod
 
 ## Memory-bank updates
 
-Memory-bank docs live under [`docs/`](docs/), with root `AGENTS.md` as the index (added by the [scaffold ticket](https://github.com/jdtogni78/dstrader/issues/23); link may be a stub until that lands). Update the relevant doc in the same PR as the code/config change — stale memory-bank entries are worse than missing ones. The memory-bank is the curated set below; **`docs/SETUP.md` and `docs/SECRETS.md` are historical/setup refs and are not part of it.** Concretely, update:
-
-- `docs/ARCHITECTURE.md` when packages, execution flow, or external boundaries shift;
-- `docs/DATABASE.md` when persisted state, schema, or migrations change;
-- `docs/OPERATIONS.md` when a runbook, alert, env var, or operational procedure changes;
-- `docs/DEVELOPMENT.md` when the build/test/run workflow changes;
-- `docs/SECURITY.md` (memory-bank threat-model overview — distinct from root [`SECURITY.md`](SECURITY.md), which is the vulnerability-reporting policy, and `docs/SECRETS.md`, which is the secrets runbook) when threat model, secrets handling, or trust boundaries change;
-- `docs/DOMAIN_GLOSSARY.md` when a new domain term enters the codebase;
-- `docs/INTEGRATIONS.md` when a vendor or external API integration changes (IB TWS, FamilyFund, mail, etc.);
-- `docs/DECISIONS.md` (ADR index) when an architecturally-significant choice is made — add a new ADR rather than rewriting history;
-- the subsystem doc (`docs/SUBSYSTEM_*.md`) when its component's behavior or boundaries change.
-
-Tick the **"Memory-bank docs"** box in the PR template (and name the file(s) you changed), or explicitly note **N/A** with a one-line reason (typo, dep bump, test-only change, or an internal refactor with no package-boundary, workflow, integration, data, or behavior change).
+Update relevant `docs/` files in the same PR; see the PR template checklist.
 
 ## Reporting bugs
 

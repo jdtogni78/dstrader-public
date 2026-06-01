@@ -51,7 +51,6 @@ link. ADRs are immutable history; the index is the moving picture.
 
 The seed entries above were back-filled from existing
 [`ARCHITECTURE.md`](ARCHITECTURE.md), [`INTEGRATIONS.md`](INTEGRATIONS.md),
-[`SECURITY.md`](SECURITY.md), and [`HOLIDAY_MANAGEMENT_IMPLEMENTATION.md`](HOLIDAY_MANAGEMENT_IMPLEMENTATION.md)
-— they record decisions that were already in force when the ADR practice
-itself was adopted. Going forward, ADRs are written **at the time** of the
+and [`SECURITY.md`](SECURITY.md) — they record decisions that were already
+in force when the ADR practice itself was adopted. Going forward, ADRs are written **at the time** of the
 decision, not after the fact.

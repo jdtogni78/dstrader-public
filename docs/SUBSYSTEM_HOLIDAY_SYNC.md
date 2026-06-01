@@ -7,10 +7,9 @@ centrally-managed list (FamilyFund DB) is exposed over HTTP and consumed by
 DSTrader, with two fallback tiers so a network blip never blocks
 `validateTradingHours()`.
 
-Builds on `../HOLIDAY_MANAGEMENT_IMPLEMENTATION.md` (design summary),
-`../TEST_COVERAGE_HOLIDAY_SYNC.md` (test plan), and
-`../EXCHANGE_HOLIDAY_DATA_SOURCES.md` (data-source survey). This doc is the
-operational picture: where the code is, what calls what, and how it fails.
+Builds on `../EXCHANGE_HOLIDAY_DATA_SOURCES.md` (data-source survey).
+This doc is the operational picture: where the code is, what calls what,
+and how it fails.
 
 ## Consumer side (this repo): `HolidayManager`
 
@@ -153,7 +152,7 @@ DailyRun.runDailyLoop
 | In-process cache | `HolidayManager.holidayCache` | Per JVM (singleton) | `ConcurrentHashMap` |
 | Local file | `./exchange_holidays.json` (CWD) | Across runs on this host | `{ "<EXCH>": { "<year>": { "YYYY-MM-DD": {"name": "...", "early_close": null}, ... }, ... } }` |
 | JAR-bundled seed | `src/main/resources/exchange_holidays.json` | Shipped with the build, used only if no CWD file exists | same JSON shape |
-| Upstream of truth | FamilyFund DB tables `exchange_holidays`, `exchange_holiday_sync_log` | Per environment | see `../HOLIDAY_MANAGEMENT_IMPLEMENTATION.md` |
+| Upstream of truth | FamilyFund DB tables `exchange_holidays`, `exchange_holiday_sync_log` | Per environment | FamilyFund-side authoritative store |
 
 `early_close` is parsed by `HolidayManager` but written as `null` on save
 (`:193`). DSTrader currently treats holidays as full closes only; early-close
@@ -173,9 +172,6 @@ half-days are not modeled in `validateHours()`.
 
 - [SUBSYSTEM_TRADING_ENGINE](SUBSYSTEM_TRADING_ENGINE.md) — the caller of
   `validateTradingHours()`.
-- `../HOLIDAY_MANAGEMENT_IMPLEMENTATION.md` — full design + FamilyFund-side
-  components.
-- `../TEST_COVERAGE_HOLIDAY_SYNC.md` — test matrix.
 - `../EXCHANGE_HOLIDAY_DATA_SOURCES.md` — candidate external data sources.
 - `../TRADING_CALENDAR_SETUP.md` — operational setup of the upstream
   trading-calendar service.

@@ -173,6 +173,3 @@ From `CLAUDE.md` — concrete deployments:
   `validateTradingHours()` knows the market is closed.
 - [SETUP](SETUP.md) — building, running, TWS install.
 - [SECRETS](SECRETS.md) — `mail.properties`, `FF_API_TOKEN`.
-- `../HOLIDAY_MANAGEMENT_IMPLEMENTATION.md`,
-  `../TEST_COVERAGE_HOLIDAY_SYNC.md` — implementation notes referenced from
-  the holiday-sync doc.
